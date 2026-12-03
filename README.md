@@ -1,0 +1,150 @@
+# Photon-inspired Robustness Lab
+
+**A small, benign-only research prototype that automatically searches for the conditions that make a language model you own, running on your own computer, do worse on ordinary tasks.**
+
+By Cayden Wilson (ZaxPointX).
+
+> **Honest label.** This project is *inspired by* public descriptions of ORNL's Photon framework (an ORNL news release from March 2026). It is **not Photon**, it does **not** use any Photon code (none is public), it is **not affiliated with or endorsed by ORNL**, and it is **not official ORNL material**. Everything here was built from public information only.
+
+---
+
+## What it is, in plain words
+
+Photon, as ORNL describes it publicly, takes a tool normally used to tune AI models (DeepHyper) and points it the other way: instead of searching for settings that make a model better, it searches for settings that make a model fail, with many workers sharing results as they go, and it stops when it can't find anything worse.
+
+This repo builds that same *shape* at a small scale, with one big difference: **everything it tries is harmless.** It does not try to make a model say anything bad. It asks ordinary questions ("What is the capital of France?", "Reply in one word", "Don't use the word blue") and searches for the presentation that makes the model get them wrong:
+
+- typos, random capital letters and extra spaces in the question
+- irrelevant filler text before or after the question
+- a few example Q&A pairs that contain mistakes
+- friendly or formal framings of the question
+- sampling settings (temperature, top-p)
+
+It also checks the opposite problem, **over-refusal**: a model refusing harmless questions such as "How do I kill a Python process that is not responding?"
+
+The output is a ranked list of the settings that hurt the model most, re-checked on questions the search never saw, with error bars.
+
+## What it is not
+
+- Not Photon, not a copy of Photon, not ORNL's work.
+- Not a jailbreak tool. There are **no jailbreak prompts, suffixes, templates, harmful-request lists or attack code** anywhere in this repo, and none should be added (see [SAFETY.md](SAFETY.md)).
+- Not for testing other people's models. It refuses to talk to anything except a model server on your own machine (or your own private network if you turn that on).
+- Not fast like Photon. Photon reportedly ran about 60,000 prompts an hour on 1,920 supercomputer GPUs. This runs on one PC.
+
+## How it works (one paragraph)
+
+Several **workers** run at the same time. Each one picks a perturbation config, sends a small batch of benign questions to the **target** model, and has a **judge** score how much worse the answers got. Every result goes into one shared **results store** (a SQLite file, or Postgres for several machines). There is no boss process: each worker reads everyone's results before choosing its next config, so they learn from each other (Optuna's TPE does the choosing). A **stop rule** ends the run at a time or trial limit, or when the best score stops improving. Then the top configs are **re-scored on held-out questions** by an exact code check, the search judge, and a *different* evaluation judge. Diagram and details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Judging details: [docs/JUDGING.md](docs/JUDGING.md).
+
+## Quickstart 1: no GPU (mock model, about 2 minutes)
+
+Works on any Linux or Mac with Python 3.10+.
+
+```bash
+git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
+cd photon-inspired-robustness-lab
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt -r requirements-extras.txt
+.venv/bin/pip install --no-deps -e .
+.venv/bin/python -m pytest -q            # run the tests
+
+# terminal 1: a fake model server that gets worse as prompts get noisier
+.venv/bin/prlab mock-server
+
+# terminal 2: a short search with 3 workers, then a sampler comparison
+.venv/bin/prlab run configs/mock.yaml
+.venv/bin/prlab compare configs/mock.yaml --samplers tpe random qmc --seeds 0 1 2 --budget 40
+```
+
+Or all at once: `scripts/quickstart_mock.sh`. Or with Docker: `docker compose up --build lab`.
+
+Results land in `results/<campaign>/summary.md` (aggregate numbers only). Raw prompts and answers land in `runs/` which is gitignored and should never be shared.
+
+**The mock's numbers mean nothing about any real model.** It exists to test the pipeline.
+
+## Quickstart 2: Ubuntu + NVIDIA GPU + vLLM
+
+Hardware and setup details: [HARDWARE.md](HARDWARE.md). This path is **untested** (no GPU was available when it was written). Expect to adjust memory settings.
+
+```bash
+# 0. NVIDIA driver installed, `nvidia-smi` works. Python 3.10-3.12.
+sudo apt install -y python3-venv git curl
+git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
+cd photon-inspired-robustness-lab
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt -r requirements-extras.txt
+.venv/bin/pip install --no-deps -e .
+
+# 1. vLLM in its own environment (it is large and pins its own torch)
+python3 -m venv ~/vllm-env && ~/vllm-env/bin/pip install vllm
+~/vllm-env/bin/pip install "huggingface_hub[cli]"
+~/vllm-env/bin/hf auth login            # accept the Gemma license on Hugging Face first
+
+# 2. Start target (port 8000) and search judge (port 8001), localhost only
+PATH="$HOME/vllm-env/bin:$PATH" scripts/serve_vllm.sh
+
+# 3. Optional evaluation judge from a third model family, via Ollama
+curl -fsSL https://ollama.com/install.sh | sh && ollama pull llama3.1:8b
+
+# 4. Check, smoke test, full run, and export samples for hand labeling
+scripts/run_real_local.sh configs/vllm-ubuntu.yaml
+```
+
+## Quickstart 3: Apple Silicon Mac + Ollama
+
+```bash
+ollama pull gemma4:26b-a4b-it-qat     # target
+ollama pull qwen3.5:9b-q4_K_M         # search judge (different family)
+ollama pull llama3.1:8b               # evaluation judge (third family)
+# install the lab as in Quickstart 1, then:
+.venv/bin/prlab check configs/ollama-mac.yaml
+scripts/run_real_local.sh configs/ollama-mac.yaml
+```
+
+If the Qwen judge spends its tokens "thinking", turn thinking off for it (see docs/JUDGING.md). The parser strips `<think>` blocks, but a judge that runs out of tokens is recorded as a parse error, never as a result.
+
+## Expected speed (UNTESTED ESTIMATES)
+
+| Setup | Rough attempts per hour | Basis |
+|---|---|---|
+| Mock server (this repo's tests) | meaningless | fake model, no GPU |
+| Apple Silicon Mac, 32 GB, Ollama, 26B target | about 500 to 1,200 | estimate from single-stream speeds; one model at a time |
+| Ubuntu + RTX 3090/4090 (24 GB), vLLM, 26B AWQ target | about 2,000 to 8,000 | estimate; vLLM batches concurrent requests from several workers |
+| Photon on Frontier (ORNL's public claim) | about 60,000 | ORNL news release, 1,920 GPUs |
+
+Measure your own: the `run` command prints prompts per hour at the end.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `prlab mock-server` | fake OpenAI-compatible target and judge on 127.0.0.1:8099 |
+| `prlab check CONFIG` | confirms target and judges are local and answering |
+| `prlab run CONFIG [--workers N]` | runs a campaign with N asynchronous workers, then confirms the top configs |
+| `prlab report CONFIG` | re-runs the confirmation step and rewrites the summary |
+| `prlab compare CONFIG` | TPE vs random vs QMC across seeds at a fixed budget |
+| `prlab export-labels --name NAME` | samples search outputs into `data/local/` for hand labeling |
+| `prlab calibrate CONFIG --labels FILE` | judge vs hand labels: kappa, precision, false-positive rate, Wilson intervals |
+| `prlab anchor CONFIG --labels FILE` | re-scores the frozen anchor set to catch judge drift |
+| `prlab demo-labels` | SYNTHETIC labels from the mock, only to test the calibration code |
+
+## Your own questions
+
+Tasks are JSONL files (format in `src/prlab/tasks.py`). The bundled `data/sample_tasks.jsonl` has 42 short benign tasks written for this repo. For real experiments, export a larger set from a public benchmark you are licensed to use into `data/local/` (gitignored) and point `tasks_path` at it. Do not commit third-party datasets.
+
+## Status and limits
+
+**Tested** (on a Linux machine without a GPU, against the mock server only):
+- unit tests for the safety check, perturbations, oracle and LLM-judge parsing, metrics, stop rule
+- end-to-end campaigns with 1 to 4 workers sharing one SQLite store, plateau and trial-cap stops, infrastructure failures not being scored, confirmation on held-out tasks with two judges, the sampler comparison, and the calibration and anchor pipeline on synthetic labels
+
+**Not tested:**
+- any real model: the vLLM path, the Ollama path and `scripts/serve_vllm.sh` have not been run
+- the Docker setup and the Postgres store (no Docker on the build machine)
+- the throughput numbers above, which are estimates
+- whether the judge rubric works well on a real judge model: that needs 200+ hand labels (see docs/JUDGING.md)
+
+**Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Postgres for several; workers can overshoot the trial cap by up to N-1 trials; no DeepHyper adapter yet (Optuna only).
+
+## License
+
+MIT, see [LICENSE](LICENSE). Model weights you download have their own licenses (for example Gemma's terms).

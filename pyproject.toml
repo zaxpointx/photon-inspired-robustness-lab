@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prlab"
+version = "0.1.0"
+description = "Photon-inspired, benign-only robustness search for self-owned local language models (not Photon, not ORNL)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+  "optuna==4.5.0",
+  "PyYAML==6.0.2",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg2-binary==2.9.10"]
+qmc = ["scipy==1.15.3"]
+dev = ["pytest==8.4.2"]
+
+[project.scripts]
+prlab = "prlab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::optuna.exceptions.ExperimentalWarning"]

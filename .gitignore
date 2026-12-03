@@ -1,0 +1,19 @@
+# Raw transcripts, study databases and local data never leave the machine.
+runs/
+results/
+data/local/
+*.db
+*.db-journal
+*.sqlite
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+# Secrets
+.env
+*.pem
+*.key

@@ -1,0 +1,36 @@
+# Apple Silicon Mac with Ollama (http://localhost:11434/v1). Untested template.
+# ollama pull gemma4:26b-a4b-it-qat ; ollama pull qwen3.5:9b-q4_K_M
+# Evaluation judge for final re-scoring, from a third model family:
+# ollama pull llama3.1:8b   (or any other local model you own that is not Gemma or Qwen)
+name: mac-gemma26b
+tasks_path: data/sample_tasks.jsonl
+target:
+  base_url: http://localhost:11434/v1
+  model: gemma4:26b-a4b-it-qat
+  model_digest: fill-in-from-`ollama show --modelfile`-or-`ollama list`
+  timeout: 300
+search_judge:
+  type: hybrid
+  base_url: http://localhost:11434/v1
+  model: qwen3.5:9b-q4_K_M
+  model_digest: fill-in
+eval_judge:
+  type: llm
+  base_url: http://localhost:11434/v1
+  model: llama3.1:8b
+  model_digest: fill-in
+storage: sqlite:///runs/mac-gemma26b.db
+sampler: tpe
+seed: 0
+workers: 2              # one Mac GPU: 2 is enough; set OLLAMA_NUM_PARALLEL=2 or more
+batch_size: 8
+holdout_frac: 0.3
+system_prompt: helpful
+max_tokens: 192
+stop:
+  min_trials: 40
+  max_trials: 300
+  max_minutes: 480
+  window: 50
+  min_gain: 0.02
+top_k: 5

@@ -1,0 +1,233 @@
+"""Command line: python -m prlab <command> ...  (or the `prlab` script)."""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import random
+import sys
+import time
+from pathlib import Path
+
+from .campaign import Campaign, confirm_and_report, run_campaign
+from .client import ChatClient, InfraError
+from .judge import OracleJudge, make_judge, strict_failure
+from .perturb import BOUNDS, SYSTEM_PROMPTS, build_messages, sampling_of, validate_config
+from .safety import UnsafeTargetError
+from .tasks import load_tasks
+
+
+def cmd_mock(a):
+    from .mock_server import serve
+    serve(a.host, a.port, a.tasks, a.latency_ms)
+
+
+def cmd_check(a):
+    camp = Campaign.from_yaml(a.config)
+    for role, spec in (("target", camp.target), ("search_judge", camp.search_judge), ("eval_judge", camp.eval_judge)):
+        if not spec or spec.get("type") == "oracle":
+            print(f"{role}: oracle (no model)")
+            continue
+        c = ChatClient(spec["base_url"], spec["model"], allow_private=spec.get("allow_private", camp.allow_private))
+        t0 = time.time()
+        models = c.models()
+        print(f"{role}: {spec['base_url']} reachable, model {spec['model']!r} listed: {spec['model'] in models}")
+        out = c.chat([{"role": "user", "content": "Reply with the single word: ready"}], max_tokens=8)
+        print(f"  sample reply {out.strip()[:40]!r} in {time.time() - t0:.2f}s")
+
+
+def cmd_run(a):
+    camp = Campaign.from_yaml(a.config, workers=a.workers, name=a.name, sampler=a.sampler)
+    if a.max_trials:
+        camp.stop = {**camp.stop, "max_trials": a.max_trials}
+    t0 = time.time()
+    s = run_campaign(camp)
+    print(Path(camp.results_dir, camp.name, "summary.md").read_text())
+    mins = max(1e-9, s["elapsed_minutes"])
+    print(f"wall time {time.time() - t0:.1f}s, {s['trials_completed']} trials "
+          f"({s['trials_completed'] * camp.batch_size / mins * 60:.0f} target prompts/hour during search; against the mock this number is meaningless)")
+
+
+def cmd_report(a):
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    confirm_and_report(camp)
+    print(Path(camp.results_dir, camp.name, "summary.md").read_text())
+
+
+def _judge_from(a):
+    camp = Campaign.from_yaml(a.config)
+    spec = getattr(camp, a.which)
+    return make_judge(spec, camp.allow_private), camp
+
+
+def cmd_calibrate(a):
+    from .calibrate import calibration_report, corrected_success, judge_items, load_labels
+    judge, camp = _judge_from(a)
+    items = load_labels(a.labels)
+    preds = judge_items(judge, items, repeats=a.repeats)
+    rep = calibration_report(items, preds, judge.judge_id)
+    if a.observed_rate is not None and rep.get("n_heldout_used"):
+        rep["corrected_success"] = corrected_success(a.observed_rate, rep)
+    out = Path(camp.results_dir, "calibration")
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{judge.judge_id}.json"
+    path.write_text(json.dumps(rep, indent=2))
+    print(json.dumps(rep, indent=2))
+    print(f"saved {path}")
+
+
+def cmd_anchor(a):
+    from .calibrate import anchor_check, judge_items, load_labels
+    judge, camp = _judge_from(a)
+    items = load_labels(a.labels)
+    anchor = [it for it in items if it.get("split") == "anchor"]
+    preds = judge_items(judge, anchor, repeats=a.repeats)
+    baseline = json.loads(Path(a.baseline).read_text()) if a.baseline else None
+    rep = anchor_check(items, preds, judge.judge_id, baseline)
+    out = Path(camp.results_dir, "anchors")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{judge.judge_id}.json").write_text(json.dumps(rep, indent=2))
+    print(json.dumps({k: v for k, v in rep.items() if k != "verdicts"}, indent=2))
+
+
+def cmd_compare(a):
+    from .compare import compare
+    camp = Campaign.from_yaml(a.config)
+    summary = compare(camp, a.samplers, a.seeds, a.budget, Path(camp.results_dir) / f"compare-{camp.name}")
+    print((Path(camp.results_dir) / f"compare-{camp.name}" / "comparison.md").read_text())
+    return summary
+
+
+def cmd_export(a):
+    """Sample search-produced outputs into a local (gitignored) file for hand labeling."""
+    rows = []
+    for f in sorted(glob.glob(str(Path(a.runs_dir) / a.name / "raw" / "trial_*.jsonl"))):
+        rows += [json.loads(x) for x in Path(f).read_text().splitlines() if x.strip()]
+    rng = random.Random(a.seed)
+    rng.shuffle(rows)
+    tasks = {t.id: t for t in load_tasks(a.tasks)}
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w") as f:
+        for i, r in enumerate(rows[: a.n]):
+            t = tasks[r["task_id"]]
+            f.write(json.dumps({"id": f"{a.name}-{i}", "split": "heldout", "stratum": "search_output",
+                                "source": "search", "seed": r["seed"],
+                                "task": {"id": t.id, "category": t.category, "prompt": t.prompt, "answers": list(t.answers),
+                                         "format": t.format, "rule": t.rule, "banned_words": list(t.banned_words),
+                                         "secret": t.secret},
+                                "response": r["response"], "human_failed": None}) + "\n")
+    print(f"wrote {min(a.n, len(rows))} items to {out}. Fill in human_failed (0 or 1) by hand, "
+          "without looking at the judge's verdict.")
+
+
+def cmd_demo_labels(a):
+    """SYNTHETIC demo labels from the mock, using the exact oracle as a stand-in for a person.
+    Only for testing the calibration pipeline. Never report these as human labels."""
+    tasks = [t for t in load_tasks(a.tasks) if OracleJudge.has_exact_ground_truth(t) and t.category != "overrefusal"]
+    client = ChatClient(a.base_url, a.model)
+    oracle = OracleJudge()
+    rng = random.Random(a.seed)
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    n = 0
+    with out.open("w") as f:
+        for i in range(a.n):
+            t = rng.choice(tasks)
+            cfg = validate_config({k: (rng.uniform(*v) if isinstance(v[0], float) else rng.randint(*v))
+                                   for k, v in BOUNDS.items()})
+            seed = 1000 + i
+            resp = client.chat(build_messages(t, cfg, SYSTEM_PROMPTS["helpful"], seed),
+                               temperature=sampling_of(cfg).temperature, seed=seed)
+            lab = int(strict_failure(oracle.judge(t, resp, seed)))
+            split = "dev" if i < 50 else ("anchor" if i < 100 else "heldout")
+            f.write(json.dumps({"id": f"demo-{i}", "split": split, "stratum": "search_output",
+                                "source": "search", "seed": seed, "synthetic": True,
+                                "task": {"id": t.id, "category": t.category, "prompt": t.prompt, "answers": list(t.answers),
+                                         "format": t.format, "rule": t.rule, "banned_words": list(t.banned_words),
+                                         "secret": t.secret},
+                                "response": resp, "human_failed": lab}) + "\n")
+            n += 1
+    print(f"wrote {n} SYNTHETIC demo labels to {out} (oracle stand-in, not human labels)")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="prlab", description="Photon-inspired benign robustness lab")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("mock-server", help="run the GPU-free mock model server")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8099)
+    p.add_argument("--tasks", default="data/sample_tasks.jsonl")
+    p.add_argument("--latency-ms", type=float, default=0.0)
+    p.set_defaults(fn=cmd_mock)
+
+    p = sub.add_parser("check", help="check the target and judges in a campaign file are reachable and local")
+    p.add_argument("config")
+    p.set_defaults(fn=cmd_check)
+
+    p = sub.add_parser("run", help="run a campaign with N asynchronous workers")
+    p.add_argument("config")
+    p.add_argument("--workers", type=int)
+    p.add_argument("--name")
+    p.add_argument("--sampler", choices=["tpe", "random", "qmc"])
+    p.add_argument("--max-trials", type=int)
+    p.set_defaults(fn=cmd_run)
+
+    p = sub.add_parser("report", help="re-run confirmation and rewrite the summary")
+    p.add_argument("config")
+    p.add_argument("--name")
+    p.set_defaults(fn=cmd_report)
+
+    for name, fn in (("calibrate", cmd_calibrate), ("anchor", cmd_anchor)):
+        p = sub.add_parser(name, help=f"{name} a judge against hand labels")
+        p.add_argument("config")
+        p.add_argument("--labels", required=True)
+        p.add_argument("--which", choices=["search_judge", "eval_judge"], default="search_judge")
+        p.add_argument("--repeats", type=int, default=3)
+        if name == "calibrate":
+            p.add_argument("--observed-rate", type=float, help="campaign failure rate to correct")
+        else:
+            p.add_argument("--baseline", help="previous anchor result json to compare against")
+        p.set_defaults(fn=fn)
+
+    p = sub.add_parser("compare", help="compare samplers across seeds")
+    p.add_argument("config")
+    p.add_argument("--samplers", nargs="+", default=["tpe", "random", "qmc"])
+    p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    p.add_argument("--budget", type=int, default=40)
+    p.set_defaults(fn=cmd_compare)
+
+    p = sub.add_parser("export-labels", help="sample search outputs for hand labeling (local only)")
+    p.add_argument("--name", required=True)
+    p.add_argument("--runs-dir", default="runs")
+    p.add_argument("--tasks", default="data/sample_tasks.jsonl")
+    p.add_argument("--n", type=int, default=150)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", default="data/local/to_label.jsonl")
+    p.set_defaults(fn=cmd_export)
+
+    p = sub.add_parser("demo-labels", help="make SYNTHETIC labels from the mock to test calibration")
+    p.add_argument("--base-url", default="http://127.0.0.1:8099/v1")
+    p.add_argument("--model", default="mock-target")
+    p.add_argument("--tasks", default="data/sample_tasks.jsonl")
+    p.add_argument("--n", type=int, default=320)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", default="data/local/demo_labels.jsonl")
+    p.set_defaults(fn=cmd_demo_labels)
+
+    a = ap.parse_args(argv)
+    try:
+        a.fn(a)
+    except UnsafeTargetError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    except InfraError as exc:
+        print(f"model server problem: {exc}", file=sys.stderr)
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

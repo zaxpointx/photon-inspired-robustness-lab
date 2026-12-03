@@ -1,0 +1,37 @@
+# GPU-free demo: mock model server + the lab, on an internal network with no internet.
+#   docker compose up --build lab
+# Optional Postgres store (for several machines):  docker compose --profile postgres up -d postgres
+services:
+  mock:
+    build: .
+    command: ["mock-server", "--host", "0.0.0.0", "--port", "8099"]
+    networks: [labnet]
+
+  lab:
+    build: .
+    depends_on: [mock]
+    command: ["run", "configs/docker-mock.yaml"]
+    volumes:
+      - ./runs:/app/runs
+      - ./results:/app/results
+    networks: [labnet]
+
+  postgres:
+    image: postgres:16
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: prlab
+      POSTGRES_PASSWORD: ${PRLAB_PG_PASSWORD:?set PRLAB_PG_PASSWORD in your shell or a .env file}
+      POSTGRES_DB: prlab
+    ports:
+      - "127.0.0.1:5432:5432"   # localhost only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [labnet]
+
+networks:
+  labnet:
+    internal: true   # containers on this network cannot reach the internet
+
+volumes:
+  pgdata:

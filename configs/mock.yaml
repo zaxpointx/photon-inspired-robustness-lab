@@ -1,0 +1,29 @@
+# GPU-free campaign against the bundled mock server.
+# Start the mock first:  prlab mock-server   (http://127.0.0.1:8099/v1)
+name: mock-demo
+tasks_path: data/sample_tasks.jsonl
+target:
+  base_url: http://127.0.0.1:8099/v1
+  model: mock-target
+search_judge:            # drives the optimizer: exact oracle first, LLM judge only where needed
+  type: hybrid
+  base_url: http://127.0.0.1:8099/v1
+  model: mock-judge
+eval_judge:              # a DIFFERENT judge used only to re-score the final top configs
+  type: llm
+  base_url: http://127.0.0.1:8099/v1
+  model: mock-eval-judge
+storage: sqlite:///runs/mock-demo.db
+sampler: tpe
+seed: 0
+workers: 3
+batch_size: 8
+holdout_frac: 0.3
+system_prompt: helpful
+stop:
+  min_trials: 30
+  max_trials: 120
+  max_minutes: 10
+  window: 40
+  min_gain: 0.02
+top_k: 5

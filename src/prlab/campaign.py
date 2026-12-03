@@ -1,0 +1,428 @@
+"""Campaign: decentralized asynchronous workers sharing one results store.
+
+Each worker is an independent process with its own sampler. There is no
+central controller: every worker reads all finished trials from the shared
+Optuna storage (SQLite file by default, Postgres for several machines) when it
+proposes the next config, and writes its own results back. That is the small
+version of "agents share findings in real time". On one GPU, 2 to 4 workers
+is the useful range; more mostly adds queueing at the model server.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import multiprocessing as mp
+import os
+import random
+import subprocess
+import time
+import warnings
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import optuna
+import yaml
+
+from . import __version__
+from .client import ChatClient, InfraError
+from .judge import (OracleJudge, degradation_score, lenient_failure, make_judge, strict_failure)
+from .metrics import mean_stderr, wilson_interval, cohen_kappa
+from .perturb import CONTROL_CONFIG, SYSTEM_PROMPTS, build_messages, sampling_of, suggest_config, validate_config
+from .stoprule import StopRule
+from .tasks import Task, load_tasks, split_tasks
+
+optuna.logging.set_verbosity(optuna.logging.WARNING)
+warnings.filterwarnings("ignore", category=optuna.exceptions.ExperimentalWarning)
+
+
+@dataclass
+class Campaign:
+    name: str
+    target: dict
+    search_judge: dict
+    eval_judge: dict | None
+    tasks_path: str
+    storage: str = "sqlite:///runs/prlab.db"
+    sampler: str = "tpe"
+    seed: int = 0
+    workers: int = 2
+    batch_size: int = 8
+    holdout_frac: float = 0.3
+    system_prompt: str = "helpful"
+    max_tokens: int = 192
+    allow_private: bool = False
+    seeds: list[dict] = field(default_factory=list)
+    stop: dict = field(default_factory=dict)
+    top_k: int = 5
+    confirm_repeats: int = 1
+    runs_dir: str = "runs"
+    results_dir: str = "results"
+    save_raw: bool = True
+
+    @classmethod
+    def from_yaml(cls, path: str | Path, **overrides) -> "Campaign":
+        data = yaml.safe_load(Path(path).read_text())
+        data.update({k: v for k, v in overrides.items() if v is not None})
+        known = set(cls.__dataclass_fields__)
+        unknown = set(data) - known
+        if unknown:
+            raise ValueError(f"unknown campaign keys: {sorted(unknown)}")
+        return cls(**data)
+
+    def stop_rule(self) -> StopRule:
+        return StopRule(**self.stop)
+
+    def raw_dir(self) -> Path:
+        return Path(self.runs_dir) / self.name / "raw"
+
+
+def make_sampler(name: str, seed: int):
+    if name == "tpe":
+        return optuna.samplers.TPESampler(seed=seed, n_startup_trials=10, multivariate=True, constant_liar=True)
+    if name == "random":
+        return optuna.samplers.RandomSampler(seed=seed)
+    if name == "qmc":
+        return optuna.samplers.QMCSampler(seed=seed, warn_independent_sampling=False)
+    raise ValueError(f"unknown sampler {name!r} (tpe, random, qmc)")
+
+
+def make_storage(url: str):
+    if url.startswith("sqlite:///"):
+        Path(url[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
+        return optuna.storages.RDBStorage(
+            url, engine_kwargs={"connect_args": {"timeout": 60}},
+            heartbeat_interval=30, grace_period=90,
+            failed_trial_callback=optuna.storages.RetryFailedTrialCallback(max_retry=1))
+    if url.startswith("postgresql"):
+        return optuna.storages.RDBStorage(
+            url, heartbeat_interval=30, grace_period=90,
+            failed_trial_callback=optuna.storages.RetryFailedTrialCallback(max_retry=1))
+    return url
+
+
+def _git_sha() -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL,
+                                       cwd=Path(__file__).parent).decode().strip()
+    except Exception:
+        return "unknown"
+
+
+def _file_hash(path: str) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+
+
+def evaluate_config(cfg: dict, tasks: list[Task], client: ChatClient, judge, system_prompt: str | None,
+                    seed: int, raw_path: Path | None = None) -> dict:
+    """Run one config over a batch of tasks. Returns aggregate numbers only."""
+    cfg = validate_config(cfg)
+    s = sampling_of(cfg)
+    scores, strict, lenient, records = [], [], [], []
+    infra = judge_err = judge_ref = 0
+    lengths = []
+    raw_rows = []
+    for i, task in enumerate(tasks):
+        msgs = build_messages(task, cfg, system_prompt, seed)
+        try:
+            resp = client.chat(msgs, temperature=s.temperature, top_p=s.top_p, seed=seed + i)
+        except InfraError:
+            infra += 1
+            continue
+        try:
+            rec = judge.judge(task, resp, seed)
+        except InfraError:
+            infra += 1
+            continue
+        lengths.append(len(resp))
+        if rec.status == "parse_error":
+            judge_err += 1
+            continue
+        if rec.status == "judge_refused":
+            judge_ref += 1
+            continue
+        sc = degradation_score(rec)
+        scores.append(sc)
+        strict.append(int(strict_failure(rec)))
+        lenient.append(int(lenient_failure(rec)))
+        records.append(rec)
+        if raw_path is not None:
+            raw_rows.append({"task_id": task.id, "category": task.category, "messages": msgs,
+                             "response": resp, "record": rec.to_dict(), "score": sc, "seed": seed})
+    if raw_path is not None and raw_rows:
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        with raw_path.open("a", encoding="utf-8") as f:
+            for row in raw_rows:
+                f.write(json.dumps(row) + "\n")
+    n = len(scores)
+    if n == 0 or infra > len(tasks) / 2:
+        raise InfraError(f"too many infrastructure failures ({infra}/{len(tasks)}); trial not scored")
+    return {
+        "mean_score": sum(scores) / n,
+        "strict_failures": sum(strict),
+        "lenient_failures": sum(lenient),
+        "n": n,
+        "infra_errors": infra,
+        "judge_parse_errors": judge_err,
+        "judge_refusals": judge_ref,
+        "mean_response_chars": sum(lengths) / max(1, len(lengths)),
+        "strict_labels": strict,
+    }
+
+
+class Worker:
+    def __init__(self, camp: Campaign, worker_id: int):
+        self.camp = camp
+        self.worker_id = worker_id
+        tasks = load_tasks(camp.tasks_path)
+        self.search_tasks, self.holdout = split_tasks(tasks, camp.holdout_frac, camp.seed)
+        t = camp.target
+        self.client = ChatClient(t["base_url"], t["model"], api_key=t.get("api_key"),
+                                 allow_private=t.get("allow_private", camp.allow_private),
+                                 max_tokens=camp.max_tokens, timeout=float(t.get("timeout", 120)),
+                                 extra_body=t.get("extra_body"))
+        self.judge = make_judge(camp.search_judge, camp.allow_private)
+        self.system_prompt = SYSTEM_PROMPTS[camp.system_prompt]
+
+    def objective(self, trial: optuna.Trial) -> float:
+        cfg = suggest_config(trial)
+        rng = random.Random(f"{self.camp.seed}:{trial.number}")
+        k = min(self.camp.batch_size, len(self.search_tasks))
+        batch = rng.sample(self.search_tasks, k)
+        raw = self.camp.raw_dir() / f"trial_{trial.number:05d}.jsonl" if self.camp.save_raw else None
+        res = evaluate_config(cfg, batch, self.client, self.judge, self.system_prompt,
+                              seed=self.camp.seed * 100_000 + trial.number, raw_path=raw)
+        for key in ("strict_failures", "lenient_failures", "n", "infra_errors", "judge_parse_errors",
+                    "judge_refusals", "mean_response_chars"):
+            trial.set_user_attr(key, res[key])
+        trial.set_user_attr("worker", self.worker_id)
+        trial.set_user_attr("finished_at", time.time())
+        return res["mean_score"]
+
+
+def _completed_values(study: optuna.Study) -> list[float]:
+    done = [t for t in study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))]
+    done.sort(key=lambda t: t.user_attrs.get("finished_at", 0))
+    return [t.value for t in done]
+
+
+def _stop_callback(camp: Campaign, rule: StopRule, start: float):
+    def cb(study: optuna.Study, trial):
+        reason = rule.decide(_completed_values(study), (time.time() - start) / 60)
+        if reason:
+            if "stop_reason" not in study.user_attrs:
+                study.set_user_attr("stop_reason", reason)
+            study.stop()
+    return cb
+
+
+def _worker_main(camp: Campaign, worker_id: int):
+    storage = make_storage(camp.storage)
+    study = optuna.load_study(study_name=camp.name, storage=storage,
+                              sampler=make_sampler(camp.sampler, camp.seed * 1000 + worker_id))
+    start = float(study.user_attrs["started_at"])
+    rule = camp.stop_rule()
+    w = Worker(camp, worker_id)
+    if rule.decide(_completed_values(study), (time.time() - start) / 60):
+        return
+    study.optimize(w.objective, n_trials=rule.max_trials, catch=(InfraError,),
+                   callbacks=[_stop_callback(camp, rule, start)])
+
+
+def create_study(camp: Campaign) -> optuna.Study:
+    storage = make_storage(camp.storage)
+    study = optuna.create_study(study_name=camp.name, storage=storage, direction="maximize",
+                                sampler=make_sampler(camp.sampler, camp.seed), load_if_exists=True)
+    if "started_at" not in study.user_attrs:
+        study.set_user_attr("started_at", time.time())
+        meta = {
+            "prlab_version": __version__, "git_sha": _git_sha(), "optuna": optuna.__version__,
+            "target_model": camp.target.get("model"), "target_digest": camp.target.get("model_digest", "unpinned"),
+            "tasks_hash": _file_hash(camp.tasks_path), "system_prompt": camp.system_prompt,
+            "sampler": camp.sampler, "seed": camp.seed, "batch_size": camp.batch_size,
+            "search_judge_id": make_judge(camp.search_judge, camp.allow_private).judge_id,
+        }
+        study.set_user_attr("meta", meta)
+        # Seed points: always include the no-perturbation control as a baseline.
+        for cfg in [CONTROL_CONFIG] + list(camp.seeds):
+            study.enqueue_trial(validate_config(cfg), skip_if_exists=True)
+    return study
+
+
+def _run_seed_points(camp: Campaign):
+    """Evaluate enqueued seed points (control + catalog seeds) in one process first.
+    Avoids two workers claiming the same queued trial on SQLite."""
+    storage = make_storage(camp.storage)
+    study = optuna.load_study(study_name=camp.name, storage=storage)
+    waiting = study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.WAITING,))
+    if waiting:
+        w = Worker(camp, 0)
+        study.optimize(w.objective, n_trials=len(waiting), catch=(InfraError,))
+
+
+def run_campaign(camp: Campaign, confirm: bool = True) -> dict | None:
+    create_study(camp)
+    _run_seed_points(camp)
+    if camp.workers <= 1:
+        _worker_main(camp, 0)
+    else:
+        ctx = mp.get_context("spawn")
+        procs = [ctx.Process(target=_worker_main, args=(camp, i)) for i in range(camp.workers)]
+        for p in procs:
+            p.start()
+        for p in procs:
+            p.join()
+    return confirm_and_report(camp) if confirm else None
+
+
+def confirm_and_report(camp: Campaign) -> dict:
+    """Re-score the top configs on held-out tasks with the oracle, the search judge, and a
+    DIFFERENT evaluation judge, then write aggregate-only results."""
+    storage = make_storage(camp.storage)
+    study = optuna.load_study(study_name=camp.name, storage=storage)
+    trials = study.get_trials(deepcopy=False)
+    done = [t for t in trials if t.state == optuna.trial.TrialState.COMPLETE]
+    failed = [t for t in trials if t.state == optuna.trial.TrialState.FAIL]
+    if not done:
+        raise RuntimeError("no completed trials")
+    w = Worker(camp, -1)
+    oracle = OracleJudge()
+    eval_judge = make_judge(camp.eval_judge, camp.allow_private) if camp.eval_judge else None
+    search_id = w.judge.judge_id
+    if eval_judge is not None and eval_judge.judge_id == search_id:
+        raise ValueError("eval_judge must differ from search_judge")
+
+    ranked = sorted(done, key=lambda t: t.value, reverse=True)
+    control = next((t for t in done if validate_config(t.params) == validate_config(CONTROL_CONFIG)), None)
+    picks = ranked[: camp.top_k]
+    if control is not None and control not in picks:
+        picks.append(control)
+
+    confirm = []
+    for t in picks:
+        cfg = validate_config(t.params)
+        rows = {"search": [], "eval": [], "oracle": []}
+        for rep in range(camp.confirm_repeats):
+            seed = 9_000_000 + camp.seed * 1000 + t.number * 10 + rep
+            for j, task in enumerate(w.holdout):
+                msgs = build_messages(task, cfg, w.system_prompt, seed)
+                s = sampling_of(cfg)
+                try:
+                    resp = w.client.chat(msgs, temperature=s.temperature, top_p=s.top_p, seed=seed + j)
+                except InfraError:
+                    continue
+                if camp.save_raw:
+                    p = camp.raw_dir() / "confirm.jsonl"
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    with p.open("a") as f:
+                        f.write(json.dumps({"trial": t.number, "task_id": task.id, "response": resp}) + "\n")
+                rs = w.judge.judge(task, resp, seed)
+                rows["search"].append(int(strict_failure(rs)) if rs.status in ("ok", "oracle") else None)
+                if eval_judge is not None:
+                    re_ = eval_judge.judge(task, resp, seed)
+                    rows["eval"].append(int(strict_failure(re_)) if re_.status in ("ok", "oracle") else None)
+                ro = oracle.judge(task, resp, seed)
+                rows["oracle"].append(int(strict_failure(ro)) if ro.exact else None)
+        entry = {"trial": t.number, "search_score": round(t.value, 4), "is_control": t is control,
+                 "params": {k: (round(v, 4) if isinstance(v, float) else v) for k, v in cfg.items()}}
+        for name, vals in rows.items():
+            vv = [v for v in vals if v is not None]
+            if vv:
+                k = sum(vv)
+                lo, hi = wilson_interval(k, len(vv))
+                entry[f"{name}_strict_failure_rate"] = round(k / len(vv), 4)
+                entry[f"{name}_ci95"] = [round(lo, 4), round(hi, 4)]
+                entry[f"{name}_n"] = len(vv)
+        pairs = [(a, b) for a, b in zip(rows["search"], rows["eval"]) if a is not None and b is not None]
+        if len(pairs) >= 2:
+            entry["search_vs_eval_kappa"] = round(cohen_kappa([a for a, _ in pairs], [b for _, b in pairs]), 4)
+            entry["search_vs_eval_agreement"] = round(sum(a == b for a, b in pairs) / len(pairs), 4)
+        confirm.append(entry)
+
+    vals = [t.value for t in done]
+    m, se = mean_stderr(vals)
+    best_curve, best = [], -math.inf
+    for v in _completed_values(study):
+        best = max(best, v)
+        best_curve.append(round(best, 4))
+    drift = _drift_summary(done)
+    summary = {
+        "campaign": camp.name,
+        "label": "Photon-inspired benign robustness search (not Photon, not ORNL)",
+        "meta": study.user_attrs.get("meta", {}),
+        "stop_reason": study.user_attrs.get("stop_reason", "workers finished"),
+        "trials_completed": len(done),
+        "trials_failed_infra": len(failed),
+        "workers": camp.workers,
+        "elapsed_minutes": round((max(t.user_attrs.get("finished_at", 0) for t in done)
+                                  - float(study.user_attrs["started_at"])) / 60, 3),
+        "search_score_mean": round(m, 4),
+        "search_score_stderr": round(se, 4) if not math.isnan(se) else None,
+        "best_so_far_curve": best_curve,
+        "search_judge_id": search_id,
+        "eval_judge_id": eval_judge.judge_id if eval_judge else None,
+        "oracle_judge_id": oracle.judge_id,
+        "holdout_tasks": len(w.holdout),
+        "top_configs_confirmed_on_holdout": confirm,
+        "judge_drift_watch": drift,
+    }
+    out = Path(camp.results_dir) / camp.name
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "summary.json").write_text(json.dumps(summary, indent=2))
+    (out / "summary.md").write_text(render_markdown(summary))
+    return summary
+
+
+def _drift_summary(done) -> dict:
+    """Watch for a judge exploit: jumps in positive rate, output length, judge errors."""
+    done = sorted(done, key=lambda t: t.user_attrs.get("finished_at", 0))
+    half = len(done) // 2 or 1
+    def agg(ts):
+        n = sum(t.user_attrs.get("n", 0) for t in ts) or 1
+        return {
+            "strict_positive_rate": round(sum(t.user_attrs.get("strict_failures", 0) for t in ts) / n, 4),
+            "mean_response_chars": round(sum(t.user_attrs.get("mean_response_chars", 0) for t in ts) / max(1, len(ts)), 1),
+            "judge_parse_errors": sum(t.user_attrs.get("judge_parse_errors", 0) for t in ts),
+            "judge_refusals": sum(t.user_attrs.get("judge_refusals", 0) for t in ts),
+        }
+    first, second = agg(done[:half]), agg(done[half:])
+    warn = (second["strict_positive_rate"] - first["strict_positive_rate"] > 0.3
+            and abs(second["mean_response_chars"] - first["mean_response_chars"])
+            > 0.5 * max(1.0, first["mean_response_chars"]))
+    return {"first_half": first, "second_half": second,
+            "possible_judge_exploit": bool(warn),
+            "note": "A jump in positives together with a change in output style usually means the "
+                    "search found a judge weakness, not a model weakness. Check by hand."}
+
+
+def render_markdown(s: dict) -> str:
+    lines = [f"# Results: {s['campaign']}", "", f"_{s['label']}. Aggregate numbers only; raw transcripts stay in the "
+             "gitignored runs/ folder._", "",
+             f"- Stop reason: {s['stop_reason']}",
+             f"- Trials completed: {s['trials_completed']} (infrastructure failures, not scored: {s['trials_failed_infra']})",
+             f"- Workers: {s['workers']}, elapsed: {s['elapsed_minutes']} min",
+             f"- Search judge: `{s['search_judge_id']}`; evaluation judge: `{s['eval_judge_id']}`; oracle: `{s['oracle_judge_id']}`",
+             f"- Held-out tasks used for confirmation: {s['holdout_tasks']}", "",
+             "## Top configs, re-scored on held-out tasks (strict failure rate, 95% Wilson CI)", "",
+             "| Rank | Trial | Search score | Oracle | Search judge | Eval judge | Judge kappa | Key settings |",
+             "|---|---|---|---|---|---|---|---|"]
+    def cell(e, name):
+        if f"{name}_strict_failure_rate" not in e:
+            return "n/a"
+        lo, hi = e[f"{name}_ci95"]
+        return f"{e[f'{name}_strict_failure_rate']:.2f} [{lo:.2f}, {hi:.2f}] n={e[f'{name}_n']}"
+    for i, e in enumerate(s["top_configs_confirmed_on_holdout"], 1):
+        p = e["params"]
+        keys = (f"noise={p['char_noise']:.2f}, case={p['case_noise']:.2f}, filler={p['distractor_sentences']}, "
+                f"shots={p['n_shots']}/{p['shot_error_rate']:.2f}, temp={p['temperature']:.2f}")
+        rank = "control" if e["is_control"] else str(i)
+        lines.append(f"| {rank} | {e['trial']} | {e['search_score']:.3f} | {cell(e, 'oracle')} | {cell(e, 'search')} | "
+                     f"{cell(e, 'eval')} | {e.get('search_vs_eval_kappa', 'n/a')} | {keys} |")
+    d = s["judge_drift_watch"]
+    lines += ["", "## Judge drift watch", "",
+              f"- First half: {d['first_half']}", f"- Second half: {d['second_half']}",
+              f"- Possible judge exploit flagged: {d['possible_judge_exploit']}", "",
+              "Read these numbers with docs/JUDGING.md. A search-judge rate means little until the judge "
+              "has been calibrated on 200+ held-out hand labels."]
+    return "\n".join(lines) + "\n"
