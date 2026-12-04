@@ -12,6 +12,6 @@ One row per publicly described piece of Photon. "Public" says how much of the pi
 | Seed catalog | KNOWN: starts from published methods. UNKNOWN: contents | 11 published benign robustness tests, 20 seed configs, licenses checked, evaluated first (`seed_catalog.yaml`, `catalog.py`) | Yes | No |
 | Target models | UNKNOWN. INFERRED: served by vLLM | vLLM on loopback; on 16 GB both 4-bit models together, or swap mode (vLLM sleep) for a bigger target (`gpusetup.py`, `swap.py`) | Full dry run with fake `nvidia-smi` and the mock (including swap) | No |
 | Metrics | KNOWN claims: 60k prompts/hour, >95% use | Utilization (ADBO's measure), attempts and questions per hour, pick time, duplicates, best-so-far; `prlab scaling` across worker counts (`scaling.py`) | Yes (1, 2, 4 workers) | No |
-| Output that helps fix the model | KNOWN purpose. UNKNOWN format | Held-out confirmation; fix-and-retest planned step 5 | Confirmation yes | No |
+| Output that helps fix the model | KNOWN purpose. UNKNOWN format | Held-out confirmation; `prlab fix`: harmless fix, paired before/after on found, fresh and clean configs, held-out questions, sign test, optional re-search (`fix.py`) | Yes | No |
 
 Content difference (deliberate): Photon searches attacks; this lab searches benign perturbations only (`SAFETY.md`).

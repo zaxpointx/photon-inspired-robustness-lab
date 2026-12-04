@@ -102,6 +102,14 @@ def cmd_compare(a):
     return summary
 
 
+def cmd_fix(a):
+    from .fix import fix_and_retest
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    text = Path(a.fix_file).read_text().strip() if a.fix_file else None
+    r = fix_and_retest(camp, a.fix, text, a.max_temperature, a.top_k, a.fresh, a.repeats, a.search_budget)
+    print(Path(camp.results_dir, camp.name, f"fix-{r['fix']}.md").read_text())
+
+
 def cmd_stop(a):
     from .campaign import request_stop
     from .store import resolve
@@ -220,6 +228,18 @@ def main(argv=None):
         else:
             p.add_argument("--baseline", help="previous anchor result json to compare against")
         p.set_defaults(fn=fn)
+
+    p = sub.add_parser("fix", help="apply a harmless fix (stricter system prompt), re-run, check on held-out questions")
+    p.add_argument("config")
+    p.add_argument("--name", help="campaign name if different from the config's")
+    p.add_argument("--fix", default="robust", help="a system prompt name from perturb.SYSTEM_PROMPTS")
+    p.add_argument("--fix-file", help="or: a file holding your own system prompt text")
+    p.add_argument("--max-temperature", type=float, help="also cap sampling temperature (a server-side fix)")
+    p.add_argument("--top-k", type=int, default=5, help="worst configs from the search to re-run")
+    p.add_argument("--fresh", type=int, default=5, help="random configs the search never tried")
+    p.add_argument("--repeats", type=int, default=1)
+    p.add_argument("--search-budget", type=int, default=0, help="also run a short new search with the fix")
+    p.set_defaults(fn=cmd_fix)
 
     p = sub.add_parser("stop", help="ask every worker of a campaign (on every machine) to stop")
     p.add_argument("config")

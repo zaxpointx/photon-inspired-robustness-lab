@@ -16,8 +16,10 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 
 - Step 4: seed catalog (`data/seed_catalog.yaml`, `src/prlab/catalog.py`). 11 published benign robustness tests (Belinkov and Bisk 2018, NL-Augmenter, CheckList, HELM, PromptBench, GSM-IC, Lost in the Middle, Min et al. 2022, FormatSpread, sampling temperature, zero-shot reasoning), 20 seed configs. `catalog: true` in a config enqueues them before the optimizer starts, tagged with `catalog_id`; the report ranks how each seed scored. Skipped on purpose: XSTest and OR-Bench (they contain harmful prompts), and any jailbreak or harmful-behavior benchmark.
 
+- Step 5: fix and retest (`prlab fix CONFIG`, `src/prlab/fix.py`). Applies a harmless fix (the new `robust` system prompt, your own prompt text with `--fix-file`, and optionally a temperature cap) and re-runs, with the same questions and seeds before and after: the worst configs the search found, fresh configs it never tried, and the clean control, each on search questions and on held-out questions. Scored by the code check first, then the evaluation judge (not the search judge). Reports failure rates with confidence intervals, how many answers the fix fixed and broke, a sign test, a verdict pooled over held-out questions, and a warning if clean answers got worse. `--search-budget N` also runs a short new search with the fix in place. Mock example: 15 fixed vs 2 broken on held-out questions (p=0.002), but the search's very worst configs stay hard.
+
 ## Next
-- Step 5: fix-and-retest (stricter system prompt, re-run, held-out check, before/after report).
+- Step 6: BYRON.md, README and docs pass, final summary.
 
 ## Untested (needs Byron's PC or real services)
 - Everything on a real GPU: vLLM install, model downloads, real throughput, real judge quality.
@@ -37,4 +39,5 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 - Both machines run the same base model (Llama 3.1 8B, 4-bit) so their scores are comparable; they still record different model ids and judge ids, and the scaling section lists both.
 - The Optuna journal on Redis has no heartbeat, so an attempt on a machine that crashes stays "running" forever; the head waits at most 15 minutes for running attempts before reporting.
 - Catalog: nothing is copied from any source (no code, data or prompts); we take the kind of perturbation and choose our own setting inside the search space. Licenses were read from each repository with the GitHub API; sources with no license file are marked "none found (linked only)". All seeds run first, on the head machine, before any worker picks (Photon's "begins by applying publicly known attacks"); splitting the catalog across agents was not done because the catalog is small. Duplicate seeds across entries are evaluated once and keep the first entry's id.
+- A fix is chosen by a person from the search-question rows; the held-out rows are the final check (written into the report so nobody tunes fixes on them). The mock was taught to respond to the `robust` prompt (it reads past typos and is less thrown by noise); that behavior is invented so the pipeline can be tested, and says nothing about real models.
 - Lab test environment on the Mac is `.venv-lab/` (Python 3.12). `.venv/` belongs to photonlab and is left alone.

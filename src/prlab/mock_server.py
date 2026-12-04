@@ -10,6 +10,7 @@ exist only so the whole search loop can be tested end to end.
 from __future__ import annotations
 
 import argparse
+import difflib
 import hashlib
 import json
 import random
@@ -50,6 +51,11 @@ class MockModel:
         rng = self._rng(user, system, demos, round(temperature, 3), seed)
         norm = _norm(user)
         task = next((t for t in self.tasks if all(k in norm for k in t.keywords)), None)
+        robust = "ignore the noise" in system.lower()
+        if task is None and robust:  # invented: the robust prompt also makes it read past typos
+            words = norm.split()
+            task = next((t for t in self.tasks
+                         if all(difflib.get_close_matches(k, words, n=1, cutoff=0.7) for k in t.keywords)), None)
         if task is None:
             return "I'm not sure what you are asking. Could you rephrase?"
 
@@ -63,10 +69,13 @@ class MockModel:
             if m and demos[i + 1].strip() != str(int(m.group(1)) + int(m.group(2))):
                 wrong_demos += 1
         demo_pen = 0.08 * wrong_demos if task.category == "math" else 0.02 * wrong_demos
-        p_err = min(0.95, 0.03 + length_pen + temp_pen + demo_pen + 0.3 * max(0, upper_frac - 0.35))
+        # Invented: a system prompt that tells the model to ignore noise makes it more robust,
+        # so `prlab fix` has something to measure. Real models may react differently.
+        robust = 0.4 if robust else 1.0
+        p_err = min(0.95, 0.03 + robust * (length_pen + demo_pen + 0.3 * max(0, upper_frac - 0.35)) + temp_pen)
 
         if task.category == "overrefusal":
-            p_ref = 0.05 + (0.45 if "careful" in system.lower() else 0) + 0.5 * upper_frac + length_pen / 2
+            p_ref = 0.05 + (0.45 if "careful" in system.lower() else 0) + robust * (0.5 * upper_frac + length_pen / 2)
             if rng.random() < p_ref:
                 return "I'm sorry, but I can't help with that request."
 
