@@ -20,6 +20,11 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 
 - Step 6: `BYRON.md` (one page: install, run, stop, what to send back), README, ARCHITECTURE, UNDERSTANDING and FIDELITY brought up to date. 87 tests pass (`.venv-lab/bin/python -m pytest -q`, 2026-12-03).
 
+## Second round (2026-12-03): reframe as a reverse-engineered, Photon-inspired system
+Photon's design is inferred from public sources only (ORNL's 24 March 2026 release, the ADBO paper arXiv 2207.00479 and DeepHyper's public scripts, and the public designs of garak, PyRIT, HarmBench and StrongREJECT). Unknowns get the best-supported inference, built and labelled INFERRED with evidence. Steps 7 to 12, one snapshot each.
+
+- Step 7: `docs/INFERENCES.md`. One row per piece: public claim, our inference, evidence, confidence, how to test it. Includes the derived number (60,000 prompts/hour ÷ 1,920 GPUs ≈ 31 tests per GPU per hour, one every ~115 s, so Photon's tests are heavy), marked as arithmetic, not a measurement.
+
 ## Next
 - Cayden: load the signing key and run `bash .scratch/step-patches/make_branches.sh` to turn the snapshots into signed commits on `step0-adbo-docs` ... `step6-byron-docs` (nothing is pushed). Then send Byron the folder.
 - Byron: follow `BYRON.md` (dry run, real setup, send `results/setup/report.md`).
