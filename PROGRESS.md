@@ -18,11 +18,15 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 
 - Step 5: fix and retest (`prlab fix CONFIG`, `src/prlab/fix.py`). Applies a harmless fix (the new `robust` system prompt, your own prompt text with `--fix-file`, and optionally a temperature cap) and re-runs, with the same questions and seeds before and after: the worst configs the search found, fresh configs it never tried, and the clean control, each on search questions and on held-out questions. Scored by the code check first, then the evaluation judge (not the search judge). Reports failure rates with confidence intervals, how many answers the fix fixed and broke, a sign test, a verdict pooled over held-out questions, and a warning if clean answers got worse. `--search-budget N` also runs a short new search with the fix in place. Mock example: 15 fixed vs 2 broken on held-out questions (p=0.002), but the search's very worst configs stay hard.
 
+- Step 6: `BYRON.md` (one page: install, run, stop, what to send back), README, ARCHITECTURE, UNDERSTANDING and FIDELITY brought up to date. 87 tests pass (`.venv-lab/bin/python -m pytest -q`, 2026-12-03).
+
 ## Next
-- Step 6: BYRON.md, README and docs pass, final summary.
+- Cayden: load the signing key and run `bash .scratch/step-patches/make_branches.sh` to turn the snapshots into signed commits on `step0-adbo-docs` ... `step6-byron-docs` (nothing is pushed). Then send Byron the folder.
+- Byron: follow `BYRON.md` (dry run, real setup, send `results/setup/report.md`).
+- After the first real report: check the model fit and swap mode against the report, label 200+ real outputs to calibrate the judge (`docs/JUDGING.md`), then run a full campaign, `prlab scaling` and `prlab fix` on the real model.
 
 ## Untested (needs Byron's PC or real services)
-- Everything on a real GPU: vLLM install, model downloads, real throughput, real judge quality.
+- Everything on a real GPU: vLLM 0.33.0 install with his driver and CUDA, model downloads, both servers starting on 127.0.0.1, real throughput, real judge quality.
 - Whether the memory fit estimates hold on Byron's card (they are estimates; the smoke test is the proof).
 - A real Redis server (tests used fakeredis's TCP server, which speaks the Redis protocol), Redis over Tailscale, the Mac joining, ufw rules, and the store comparison on real hardware.
 - Swap mode on real vLLM: the `/sleep` and `/wake_up` endpoints (need `VLLM_SERVER_DEV_MODE=1`, which setup sets), how long a wake takes, and whether the judge starts while the target sleeps. Only tested against the mock, which imitates sleep mode.

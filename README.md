@@ -33,7 +33,7 @@ The output is a ranked list of the settings that hurt the model most, re-checked
 
 ## How it works (one paragraph)
 
-Several **workers** run at the same time. Each one picks a perturbation config, sends a small batch of benign questions to the **target** model, and has a **judge** score how much worse the answers got. Every result goes into one shared **results store** (a SQLite file, or Postgres for several machines). There is no boss process: each worker reads everyone's results before choosing its next config, so they learn from each other. Two search engines are available: Optuna's TPE (the default), or DeepHyper's decentralized Bayesian optimization (`sampler: adbo`), the method Photon is publicly described as built on, where each worker is its own DeepHyper agent with its own exploration level. A **stop rule** ends the run at a time or trial limit, or when the best score stops improving. Then the top configs are **re-scored on held-out questions** by an exact code check, the search judge, and a *different* evaluation judge. Diagram and details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Judging details: [docs/JUDGING.md](docs/JUDGING.md).
+Several **workers** run at the same time. Each one picks a perturbation config, sends a small batch of benign questions to the **target** model, and has a **judge** score how much worse the answers got. Every result goes into one shared **results store** (a SQLite file on one machine, or Redis when several machines search together, as in DeepHyper's public 1,920-worker setup). There is no boss process: each worker reads everyone's results before choosing its next config, so they learn from each other. Two search engines are available: Optuna's TPE (the default), or DeepHyper's decentralized Bayesian optimization (`sampler: adbo`), the method Photon is publicly described as built on, where each worker is its own DeepHyper agent with its own exploration level. The search starts from a **seed catalog** of published, benign robustness tests ([data/seed_catalog.yaml](data/seed_catalog.yaml)). A **stop rule** ends the run at a time or trial limit, or when the best score stops improving; any worker or `prlab stop` can end it for every machine. Then the top configs are **re-scored on held-out questions** by an exact code check, the search judge, and a *different* evaluation judge. Diagram and details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Judging details: [docs/JUDGING.md](docs/JUDGING.md). Every summary also reports utilization, attempts per hour and the best-so-far curve, measured like DeepHyper's scaling paper, and `prlab fix` checks whether a harmless fix holds up on held-out questions. How each piece maps to Photon's public description, and what stays unknown: [docs/UNDERSTANDING.md](docs/UNDERSTANDING.md), [docs/FIDELITY.md](docs/FIDELITY.md).
 
 ## Quickstart 1: no GPU (mock model, about 2 minutes)
 
@@ -67,6 +67,8 @@ Results land in `results/<campaign>/summary.md` (aggregate numbers only). Raw pr
 **The mock's numbers mean nothing about any real model.** It exists to test the pipeline.
 
 ## Quickstart 2: Ubuntu + NVIDIA GPU + vLLM
+
+**One command:** `bash scripts/byron_setup.sh` detects the GPU, picks a target and judge that fit (on 16 GB: both 4-bit models at once, or `--swap` for a bigger target that takes turns with the judge), installs vLLM, runs a real-model smoke test and writes `results/setup/report.md` with no hostname or IP addresses. `--dry-run` tests the whole script with fake `nvidia-smi` output and no installs. Plain-words guide: [BYRON.md](BYRON.md). The manual steps below do the same by hand.
 
 Hardware and setup details: [HARDWARE.md](HARDWARE.md). This path is **untested** (no GPU was available when it was written). Expect to adjust memory settings.
 
@@ -125,6 +127,12 @@ Measure your own: the `run` command prints prompts per hour at the end.
 | `prlab mock-server` | fake OpenAI-compatible target and judge on 127.0.0.1:8099 |
 | `prlab check CONFIG` | confirms target and judges are local and answering |
 | `prlab run CONFIG [--workers N]` | runs a campaign with N asynchronous workers, then confirms the top configs |
+| `prlab launch CONFIG` | same as `run`; on a second machine with the same name and shared store, joins the campaign |
+| `prlab stop CONFIG` | stops every worker of a campaign, on every machine, after its current attempt |
+| `prlab scaling CONFIG --workers 1 2 4` | utilization, attempts/hour, best-so-far at several worker counts (and `--store` to compare stores) |
+| `prlab fix CONFIG` | applies a harmless fix (stricter system prompt, optional temperature cap), re-runs, checks held-out questions |
+| `python -m prlab.gpusetup run` | the GPU setup (`scripts/byron_setup.sh` wraps it) |
+| `scripts/redis_tailscale.sh start [--tailnet]` | the shared Redis store: loopback, plus Tailscale only with `--tailnet`, always with a password |
 | `prlab report CONFIG` | re-runs the confirmation step and rewrites the summary |
 | `prlab compare CONFIG` | TPE vs random vs QMC (and `adbo`, DeepHyper) across seeds at a fixed budget |
 | `prlab export-labels --name NAME` | samples search outputs into `data/local/` for hand labeling |
@@ -140,15 +148,19 @@ Tasks are JSONL files (format in `src/prlab/tasks.py`). The bundled `data/sample
 
 **Tested** (on a Linux machine without a GPU, against the mock server only):
 - unit tests for the safety check, perturbations, oracle and LLM-judge parsing, metrics, stop rule
+- the GPU setup script end to end with fake `nvidia-smi` output (16 GB together, 10 GB swap mode), the report scrubber
+- Redis as the store through fakeredis's Redis-protocol server (no Redis server on the build machine): several workers, two simulated machines joining one campaign, the shared stop flag, SQLite vs Redis at 1 to 8 workers ([docs/STORE_COMPARISON.md](docs/STORE_COMPARISON.md))
+- the seed catalog, the scaling measurements, and fix-and-retest
 - end-to-end campaigns with 1 to 4 workers sharing one SQLite store, plateau and trial-cap stops, infrastructure failures not being scored, confirmation on held-out tasks with two judges, the DeepHyper ADBO engine with 3 workers (on an Apple Silicon Mac; separate exploration levels per agent, each reading the others' results), the sampler comparison, and the calibration and anchor pipeline on synthetic labels
 
 **Not tested:**
-- any real model: the vLLM path, the Ollama path and `scripts/serve_vllm.sh` have not been run
+- any real model: the vLLM path, the Ollama path and `scripts/serve_vllm.sh` have not been run; nor swap mode on real vLLM
+- a real Redis server, Redis over Tailscale, and a second real machine joining
 - the Docker setup and the Postgres store (no Docker on the build machine)
 - the throughput numbers above, which are estimates
 - whether the judge rubric works well on a real judge model: that needs 200+ hand labels (see docs/JUDGING.md)
 
-**Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Postgres for several; workers can overshoot the trial cap by up to N-1 trials; the DeepHyper engine shares results through the lab's SQLite/Postgres store rather than Redis, and is compared with one worker per run, so the comparison does not yet measure the benefit of decentralization.
+**Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Redis for several; workers can overshoot the trial cap by up to N-1 trials; `prlab compare` runs one worker per run, so it does not measure the benefit of decentralization (`prlab scaling` measures throughput and utilization instead); the Redis store has no heartbeat, so an attempt on a machine that crashes stays "running".
 
 ## License
 

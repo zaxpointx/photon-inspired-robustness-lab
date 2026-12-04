@@ -21,12 +21,12 @@ A concrete picture: think of 1,920 people searching a huge dark field for the lo
 ### 2. The shared store
 - KNOWN: agents "coordinate their findings with the others" and "learn in real time".
 - INFERRED: a Redis server on the head node, as in ADBO's paper and the public 1,920-worker script.
-- Here: Redis is the shared store when `storage: redis://...` (Optuna journal on Redis). SQLite stays the fallback for one machine. Every attempt records which machine (a hashed name, never the raw hostname) and which model ran it. See `src/prlab/store.py` (step 3).
+- Here: Redis is the shared store when `storage: redis://...` (Optuna journal on Redis). SQLite stays the fallback for one machine. Every attempt records which machine (a label you choose, or a hash of the hostname, never the raw name) and which model and judge ran it. A second machine (Cayden's Mac) joins over Tailscale only, with a password. See `src/prlab/store.py`, and `docs/STORE_COMPARISON.md` for SQLite vs Redis measured on the mock.
 
 ### 3. Worker scaling
 - KNOWN as a claim: 1,920 GPUs, above 95% resource use, "still downtime when resources are waiting for what to do next".
 - INFERRED: utilization is measured like ADBO's paper: the share of each worker's time spent evaluating rather than idle. 1,920 GPUs most likely means 480 Frontier nodes with 4 GPUs each.
-- Here: workers are processes; one launcher starts them on one PC or several (`prlab launch`, step 3). We measure busy time, attempts per hour and the best-so-far curve the same way (`src/prlab/scaling.py`, step 2). We cannot test thousands of workers; one GPU is bottlenecked by the model server, not by a manager.
+- Here: workers are processes; one launcher starts them on one PC or several (`prlab launch`). We measure utilization, attempts per hour and the best-so-far curve the same way ADBO's paper does (`src/prlab/scaling.py`, `prlab scaling`). We cannot test thousands of workers; one GPU is bottlenecked by the model server, not by a manager.
 
 ### 4. The judge (how "worse" is scored)
 - UNKNOWN: Photon's objective and judge are not public.
@@ -46,12 +46,12 @@ A concrete picture: think of 1,920 people searching a huge dark field for the lo
 ### 7. The target models
 - UNKNOWN: which models Photon tests.
 - INFERRED: served with vLLM (OLCF's inference service uses vLLM), each agent talking to a nearby server.
-- Here: open-weight models we run ourselves, served by vLLM on Byron's PC on loopback only, picked to fit a 16 GB card. `src/prlab/gpusetup.py` (step 1). Model servers stay local on each machine; only the result store is shared.
+- Here: open-weight models we run ourselves, served by vLLM on Byron's PC on loopback only, picked to fit a 16 GB card: both 4-bit models at once by default, or a bigger target that takes turns with the judge (vLLM sleep mode). `src/prlab/gpusetup.py`, `src/prlab/swap.py`. Model servers stay local on each machine; only the result store is shared.
 
 ### 8. Metrics and output
 - KNOWN: 60,000 prompts an hour, above 95% use, and the goal of helping developers fix the model.
 - INFERRED: a Photon "prompt" is a heavy unit (about one every 115 seconds per GPU), and output is ranked configurations plus their scores.
-- Here: utilization, attempts per hour and best-so-far, a held-out confirmation of the top configs, and a fix-and-retest loop: apply a harmless fix (a stricter system prompt), re-run the worst configs, and check on held-out tasks that the fix generalizes (`prlab fix`, step 5).
+- Here: utilization, attempts per hour and best-so-far, a held-out confirmation of the top configs, and a fix-and-retest loop: apply a harmless fix (a stricter system prompt), re-run the worst configs, and check on held-out questions and on fresh configs that the fix generalizes, with the clean control watched for side effects (`prlab fix`).
 
 ## The one deliberate difference
 
@@ -71,7 +71,8 @@ Where the lab fills a gap, the choice is ours and written in `PROGRESS.md` under
 
 - No run on a real GPU yet. Everything is tested on the mock server and with fake `nvidia-smi` output. The mock's numbers mean nothing about a real model.
 - No test above a handful of workers, so nothing here says anything about Photon's 1,920-GPU scaling.
-- Redis has been tested with an in-memory fake on the Mac (no Redis server installed); a real Redis server, and the Mac joining over Tailscale, are untested.
+- Redis has been tested with fakeredis's Redis-protocol server on the Mac (no Redis server installed); a real Redis server, and the Mac joining over Tailscale, are untested.
+- Swap mode has only been tested against the mock's imitation of vLLM sleep mode.
 - The judge has not been calibrated on real model outputs.
 
 The per-piece status table is `docs/FIDELITY.md`.

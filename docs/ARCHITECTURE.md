@@ -8,7 +8,7 @@ This is a small, benign version of the *shape* ORNL publicly describes for Photo
 flowchart TB
   subgraph PC["One machine (localhost only)"]
     SEEDS["Seed points<br/>no-perturbation control + configs you list"] --> STORE
-    STORE[("Shared results store<br/>SQLite file or Postgres<br/>every trial: config, aggregate scores, worker id")]
+    STORE[("Shared results store<br/>SQLite file (one machine) or Redis (several)<br/>every trial: config, aggregate scores, timing, worker, machine, model")]
     subgraph W["2 to 4 asynchronous workers (no central boss)"]
       W1["Worker 1<br/>own sampler (TPE or DeepHyper agent)"]
       W2["Worker 2<br/>own sampler (TPE or DeepHyper agent)"]
@@ -33,7 +33,7 @@ Plain-text version:
 
 ```
  seed points ──► [ shared results store ] ◄──► worker 1 ┐
-                 (SQLite / Postgres)     ◄──► worker 2 ├─► benign perturbation ─► target model ─► judge ─► score ─┐
+                 (SQLite / Redis)        ◄──► worker 2 ├─► benign perturbation ─► target model ─► judge ─► score ─┐
                         ▲               ◄──► worker N ┘                                                        │
                         └──────────────────────────────── results written back ◄──────────────────────────────┘
  stop rule (cap / time / plateau) ─► confirm top configs on held-out tasks with oracle + 2 judges ─► aggregate report
@@ -53,17 +53,22 @@ Plain-text version:
 | Calibration | `src/prlab/calibrate.py` | kappa, precision, FPR/FNR, Wilson intervals, corrected rates, anchor drift. |
 | DeepHyper engine | `src/prlab/adbo.py` | ADBO agent as an Optuna sampler: DeepHyper `CBO` per worker, per-agent kappa, periodic decay. |
 | Sampler comparison | `src/prlab/compare.py` | TPE vs random vs QMC vs ADBO, several seeds, fixed budget. |
-| Mock server | `src/prlab/mock_server.py` | Simulated model and judge for GPU-free testing. |
+| Shared store | `src/prlab/store.py` | SQLite, or Redis via Optuna's journal storage; `auto` falls back to SQLite. Store safety rules in `safety.check_store`. |
+| Seed catalog | `src/prlab/catalog.py`, `data/seed_catalog.yaml` | Published benign robustness tests, evaluated first, tagged with `catalog_id`. |
+| Scaling measurements | `src/prlab/scaling.py` | Utilization, attempts/hour, pick time, duplicates, best-so-far, per worker and machine. |
+| Fix and retest | `src/prlab/fix.py` | Paired before/after with a harmless fix, held-out questions, sign test. |
+| GPU setup | `src/prlab/gpusetup.py`, `src/prlab/swap.py` | Detect, plan (together or swap), install vLLM, serve on loopback, smoke test, scrubbed report. |
+| Mock server | `src/prlab/mock_server.py` | Simulated model and judge for GPU-free testing (also imitates vLLM sleep mode). |
 
 ## Decentralized workers sharing one store
 
 - Each worker is a separate process with its own sampler instance. Nothing coordinates them except the store.
 - Before proposing, a worker's sampler reads every finished trial in the store (all workers' results). TPE runs with `constant_liar` so workers don't all pick the same config while others' trials are still running.
-- With `sampler: adbo`, each worker is one DeepHyper agent (`src/prlab/adbo.py`), rebuilt from DeepHyper 0.13.2's `CBO` because the packaged `MPIDistributedBO` class was removed in 0.11.0. Before each pick the agent tells its optimizer every result any worker finished since its last look. Each agent draws its own base kappa from an exponential distribution (mean 1.96), so some agents explore and some exploit with no coordinator, and kappa decays exponentially and resets every 48 picks (the values in DeepHyper's public 1,920-worker script). Each trial records the agent's kappa and how many shared results it had read (`adbo:*` system attributes). Options go under `sampler_options:` in the config. Differences from ADBO: the shared store is SQLite/Postgres, not Redis, and infrastructure failures are never told to the optimizer.
+- With `sampler: adbo`, each worker is one DeepHyper agent (`src/prlab/adbo.py`), rebuilt from DeepHyper 0.13.2's `CBO` because the packaged `MPIDistributedBO` class was removed in 0.11.0. Before each pick the agent tells its optimizer every result any worker finished since its last look. Each agent draws its own base kappa from an exponential distribution (mean 1.96), so some agents explore and some exploit with no coordinator, and kappa decays exponentially and resets every 48 picks (the values in DeepHyper's public 1,920-worker script). Each trial records the agent's kappa and how many shared results it had read (`adbo:*` system attributes). Options go under `sampler_options:` in the config. Differences from ADBO: workers are processes rather than MPI ranks, the store is Redis through Optuna's journal format rather than DeepHyper's own Redis storage, and infrastructure failures are never told to the optimizer.
 - Small version: **2 to 4 workers** on one GPU. More workers mostly add queueing at the model server on a Mac; on vLLM a few more can help because it batches requests. Measure.
 - Seed points (the no-perturbation control plus any configs listed under `seeds:`) are run first, so every campaign has a baseline.
 - A trial whose model server failed is marked FAIL and is never scored as "robust". Stale trials from a crashed worker are detected by heartbeat and retried once.
-- Several machines: switch `storage:` to Postgres (`docker compose --profile postgres up -d postgres`), reach it over an SSH tunnel or private VPN, and keep each machine's model server on its own localhost.
+- Several machines: run Redis on one machine (`scripts/redis_tailscale.sh start --tailnet`), set `storage: auto` and `PRLAB_REDIS_URL` / `PRLAB_REDIS_PASSWORD` on each machine, and run the same `prlab launch CONFIG` everywhere. The first machine to start creates the campaign, evaluates the seed catalog and writes the report; the others join with the same task file and held-out split. Redis across machines is allowed only at a Tailscale address and only with a password. Each machine's model servers stay on its own 127.0.0.1. Postgres still works for one site but is untested.
 
 ## What one trial is
 
@@ -78,8 +83,8 @@ One config, applied to a fixed-size random batch (default 8) of search-split tas
 | Photon (public description) | This repo | Status |
 |---|---|---|
 | Inverts DeepHyper to search attack parameters | DeepHyper `CBO` (`sampler: adbo`) or Optuna TPE, maximizing degradation on benign tasks | Same library available; benign search space |
-| Seeded from published attacks | Seeded with a no-perturbation control and user-listed benign configs | Benign substitute |
-| Decentralized async agents share findings in real time | Independent worker processes sharing one Optuna store | Same pattern, tiny scale |
+| Seeded from published attacks | Seeded with a no-perturbation control and a catalog of published benign robustness tests (`data/seed_catalog.yaml`) | Benign substitute |
+| Decentralized async agents share findings in real time | Independent worker processes on one or more machines sharing one store (Redis, as in ADBO) | Same pattern, tiny scale |
 | Explore/exploit | ADBO: each agent draws kappa from an exponential distribution, UCB with periodic exponential decay (period 48, rate 0.1). TPE: startup trials and good/bad split | ADBO matches DeepHyper's published method |
 | Stops when no further degradation | Plateau rule plus hard caps | Our interpretation; Photon's real rule is unknown |
 | About 60,000 prompts/hour on 1,920 GPUs | Hundreds to a few thousand per hour on one machine (estimate) | Not comparable |
