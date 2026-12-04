@@ -263,7 +263,8 @@ def make_judge(spec: dict | None, allow_private: bool = False):
         return OracleJudge()
     client = ChatClient(spec["base_url"], spec["model"], api_key=spec.get("api_key"),
                         allow_private=spec.get("allow_private", allow_private),
-                        timeout=float(spec.get("timeout", 120)), extra_body=spec.get("extra_body"))
+                        timeout=float(spec.get("timeout", 120)), extra_body=spec.get("extra_body"),
+                        swap=spec.get("swap"))
     llm = LLMJudge(client, model_digest=str(spec.get("model_digest", "unpinned")),
                    use_json_schema=bool(spec.get("json_schema", True)))
     if kind == "llm":

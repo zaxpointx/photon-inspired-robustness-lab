@@ -22,8 +22,12 @@ class InfraError(RuntimeError):
 class ChatClient:
     def __init__(self, base_url: str, model: str, *, api_key: str | None = None,
                  timeout: float = 120.0, retries: int = 3, allow_private: bool = False,
-                 max_tokens: int = 192, extra_body: dict | None = None):
+                 max_tokens: int = 192, extra_body: dict | None = None, swap: dict | None = None):
         check_endpoint(base_url, allow_private=allow_private)
+        self.swap = None
+        if swap:  # GPU swap mode: see prlab.swap
+            from .swap import SwapGate
+            self.swap = SwapGate(swap["lock_file"], swap["me"], list(swap.get("others", [])), allow_private)
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
@@ -60,7 +64,11 @@ class ChatClient:
         }
         if seed is not None:
             payload["seed"] = seed
-        body = self._post("/chat/completions", payload)
+        if self.swap:
+            with self.swap.hold():
+                body = self._post("/chat/completions", payload)
+        else:
+            body = self._post("/chat/completions", payload)
         try:
             return body["choices"][0]["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as exc:

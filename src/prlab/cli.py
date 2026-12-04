@@ -29,7 +29,8 @@ def cmd_check(a):
         if not spec or spec.get("type") == "oracle":
             print(f"{role}: oracle (no model)")
             continue
-        c = ChatClient(spec["base_url"], spec["model"], allow_private=spec.get("allow_private", camp.allow_private))
+        c = ChatClient(spec["base_url"], spec["model"], allow_private=spec.get("allow_private", camp.allow_private),
+                       swap=spec.get("swap"))
         t0 = time.time()
         models = c.models()
         print(f"{role}: {spec['base_url']} reachable, model {spec['model']!r} listed: {spec['model'] in models}")

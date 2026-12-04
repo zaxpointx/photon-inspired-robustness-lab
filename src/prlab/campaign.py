@@ -195,7 +195,7 @@ class Worker:
         self.client = ChatClient(t["base_url"], t["model"], api_key=t.get("api_key"),
                                  allow_private=t.get("allow_private", camp.allow_private),
                                  max_tokens=camp.max_tokens, timeout=float(t.get("timeout", 120)),
-                                 extra_body=t.get("extra_body"))
+                                 extra_body=t.get("extra_body"), swap=t.get("swap"))
         self.judge = make_judge(camp.search_judge, camp.allow_private)
         self.system_prompt = SYSTEM_PROMPTS[camp.system_prompt]
 

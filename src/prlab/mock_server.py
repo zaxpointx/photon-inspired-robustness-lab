@@ -35,6 +35,8 @@ class MockModel:
     def __init__(self, tasks: list[Task], latency_ms: float = 0.0):
         self.tasks = [t for t in tasks if t.keywords]
         self.latency = latency_ms / 1000.0
+        self.sleeping = False  # imitates vLLM sleep mode (POST /sleep, /wake_up)
+        self.sleeps = 0
 
     def _rng(self, *parts) -> random.Random:
         h = hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
@@ -146,12 +148,25 @@ def make_handler(model: MockModel):
             self.wfile.write(data)
 
         def do_GET(self):
-            if self.path.rstrip("/").endswith("/models"):
+            if self.path.rstrip("/").endswith("/is_sleeping"):
+                self._send(200, {"is_sleeping": model.sleeping, "sleeps": model.sleeps})
+            elif self.path.rstrip("/").endswith("/models"):
                 self._send(200, {"object": "list", "data": [{"id": m, "object": "model"} for m in MODELS]})
             else:
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            path = self.path.split("?")[0].rstrip("/")
+            if path in ("/sleep", "/wake_up"):
+                n = int(self.headers.get("Content-Length", "0"))
+                self.rfile.read(n)
+                model.sleeping = path == "/sleep"
+                model.sleeps += path == "/sleep"
+                self._send(200, {})
+                return
+            if model.sleeping and path.endswith("/chat/completions"):
+                self._send(503, {"error": "model is asleep (sleep mode)"})
+                return
             if not self.path.rstrip("/").endswith("/chat/completions"):
                 self._send(404, {"error": "not found"})
                 return
