@@ -11,7 +11,7 @@ One row per publicly described piece of Photon. "Public" says how much of the pi
 | Stop rule | KNOWN: "until no further degradation". UNKNOWN: the rule | Patience on best score plus trial and time caps | Yes | No |
 | Seed catalog | KNOWN: starts from published methods. UNKNOWN: contents | Benign robustness methods only; planned step 4 | Not yet | No |
 | Target models | UNKNOWN. INFERRED: served by vLLM | vLLM on loopback; on 16 GB both 4-bit models together, or swap mode (vLLM sleep) for a bigger target (`gpusetup.py`, `swap.py`) | Full dry run with fake `nvidia-smi` and the mock (including swap) | No |
-| Metrics | KNOWN claims: 60k prompts/hour, >95% use | Planned step 2: busy time, attempts/hour, best-so-far | Not yet | No |
+| Metrics | KNOWN claims: 60k prompts/hour, >95% use | Utilization (ADBO's measure), attempts and questions per hour, pick time, duplicates, best-so-far; `prlab scaling` across worker counts (`scaling.py`) | Yes (1, 2, 4 workers) | No |
 | Output that helps fix the model | KNOWN purpose. UNKNOWN format | Held-out confirmation; fix-and-retest planned step 5 | Confirmation yes | No |
 
 Content difference (deliberate): Photon searches attacks; this lab searches benign perturbations only (`SAFETY.md`).

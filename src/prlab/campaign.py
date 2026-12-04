@@ -16,6 +16,7 @@ import math
 import multiprocessing as mp
 import os
 import random
+import socket
 import subprocess
 import time
 import warnings
@@ -105,6 +106,18 @@ def make_storage(url: str):
             url, heartbeat_interval=30, grace_period=90,
             failed_trial_callback=optuna.storages.RetryFailedTrialCallback(max_retry=1))
     return url
+
+
+def machine_id() -> str:
+    """Which machine ran an attempt, without revealing its hostname.
+
+    PRLAB_MACHINE (e.g. "byron-pc", "cayden-mac") wins if set; otherwise a short
+    hash of the hostname, stable per machine but not reversible to the name.
+    """
+    name = os.environ.get("PRLAB_MACHINE", "").strip()
+    if name:
+        return name[:40]
+    return "m-" + hashlib.sha256(socket.gethostname().encode()).hexdigest()[:8]
 
 
 def _git_sha() -> str:
@@ -201,6 +214,7 @@ class Worker:
 
     def objective(self, trial: optuna.Trial) -> float:
         cfg = suggest_config(trial)
+        eval_started = time.time()  # everything before this is the optimizer's pick time
         rng = random.Random(f"{self.camp.seed}:{trial.number}")
         k = min(self.camp.batch_size, len(self.search_tasks))
         batch = rng.sample(self.search_tasks, k)
@@ -210,8 +224,13 @@ class Worker:
         for key in ("strict_failures", "lenient_failures", "n", "infra_errors", "judge_parse_errors",
                     "judge_refusals", "mean_response_chars"):
             trial.set_user_attr(key, res[key])
+        finished = time.time()
         trial.set_user_attr("worker", self.worker_id)
-        trial.set_user_attr("finished_at", time.time())
+        trial.set_user_attr("machine", machine_id())
+        trial.set_user_attr("target_model", self.camp.target.get("model"))
+        trial.set_user_attr("eval_started", eval_started)
+        trial.set_user_attr("eval_finished", finished)
+        trial.set_user_attr("finished_at", finished)
         return res["mean_score"]
 
 
@@ -365,6 +384,9 @@ def confirm_and_report(camp: Campaign) -> dict:
         best = max(best, v)
         best_curve.append(round(best, 4))
     drift = _drift_summary(done)
+    from .scaling import measure
+    scaling = measure(trials, float(study.user_attrs["started_at"]), camp.workers)
+    scaling.pop("per_worker", None)
     summary = {
         "campaign": camp.name,
         "label": "Photon-inspired benign robustness search (not Photon, not ORNL)",
@@ -384,6 +406,7 @@ def confirm_and_report(camp: Campaign) -> dict:
         "holdout_tasks": len(w.holdout),
         "top_configs_confirmed_on_holdout": confirm,
         "judge_drift_watch": drift,
+        "scaling": scaling,
     }
     out = Path(camp.results_dir) / camp.name
     out.mkdir(parents=True, exist_ok=True)
@@ -414,6 +437,11 @@ def _drift_summary(done) -> dict:
                     "search found a judge weakness, not a model weakness. Check by hand."}
 
 
+def _scaling_lines(m: dict | None) -> list[str]:
+    from .scaling import render
+    return render(m or {})
+
+
 def render_markdown(s: dict) -> str:
     lines = [f"# Results: {s['campaign']}", "", f"_{s['label']}. Aggregate numbers only; raw transcripts stay in the "
              "gitignored runs/ folder._", "",
@@ -422,6 +450,8 @@ def render_markdown(s: dict) -> str:
              f"- Workers: {s['workers']}, elapsed: {s['elapsed_minutes']} min",
              f"- Search judge: `{s['search_judge_id']}`; evaluation judge: `{s['eval_judge_id']}`; oracle: `{s['oracle_judge_id']}`",
              f"- Held-out tasks used for confirmation: {s['holdout_tasks']}", "",
+             "## Throughput and utilization (measured like DeepHyper's ADBO paper)", "",
+             *_scaling_lines(s.get("scaling")), "",
              "## Top configs, re-scored on held-out tasks (strict failure rate, 95% Wilson CI)", "",
              "| Rank | Trial | Search score | Oracle | Search judge | Eval judge | Judge kappa | Key settings |",
              "|---|---|---|---|---|---|---|---|"]

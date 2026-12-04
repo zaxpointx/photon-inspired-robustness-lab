@@ -100,6 +100,15 @@ def cmd_compare(a):
     return summary
 
 
+def cmd_scaling(a):
+    from .scaling import scaling_experiment
+    camp = Campaign.from_yaml(a.config, sampler=a.sampler)
+    stores = dict(x.split("=", 1) for x in a.store) if a.store else None
+    out = Path(camp.results_dir) / f"scaling-{camp.name}"
+    scaling_experiment(camp, a.workers, a.budget, out, stores)
+    print((out / "scaling.md").read_text())
+
+
 def cmd_export(a):
     """Sample search-produced outputs into a local (gitignored) file for hand labeling."""
     rows = []
@@ -192,6 +201,15 @@ def main(argv=None):
         else:
             p.add_argument("--baseline", help="previous anchor result json to compare against")
         p.set_defaults(fn=fn)
+
+    p = sub.add_parser("scaling", help="utilization, attempts/hour and best-so-far at several worker counts")
+    p.add_argument("config")
+    p.add_argument("--workers", nargs="+", type=int, default=[1, 2, 4])
+    p.add_argument("--budget", type=int, default=40, help="attempts per run")
+    p.add_argument("--sampler", choices=["tpe", "random", "qmc", "adbo"])
+    p.add_argument("--store", nargs="+", metavar="LABEL=URL",
+                   help="compare stores, e.g. sqlite=sqlite:///runs/{name}.db redis=redis://127.0.0.1:6379/0")
+    p.set_defaults(fn=cmd_scaling)
 
     p = sub.add_parser("compare", help="compare samplers across seeds")
     p.add_argument("config")

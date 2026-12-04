@@ -35,12 +35,12 @@ def test_plateau_stop(campaign_yaml):
     assert "plateau" in s["stop_reason"] and s["trials_completed"] < 200
 
 
-def test_infra_failure_not_scored(campaign_yaml):
+def test_infra_failure_not_scored(campaign_yaml, monkeypatch):
     camp = Campaign.from_yaml(campaign_yaml("down", workers=1, max_trials=3))
     camp.target = {"base_url": "http://127.0.0.1:9/v1", "model": "none", "timeout": 1}
     from prlab.campaign import create_study, _worker_main
     import prlab.client as c
-    c.time.sleep = lambda *_: None
+    monkeypatch.setattr(c.time, "sleep", lambda *_: None)  # restored after the test
     create_study(camp)
     _worker_main(camp, 0)
     study = optuna.load_study(study_name="down", storage=camp.storage)
