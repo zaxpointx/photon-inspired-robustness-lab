@@ -10,8 +10,8 @@ flowchart TB
     SEEDS["Seed points<br/>no-perturbation control + configs you list"] --> STORE
     STORE[("Shared results store<br/>SQLite file or Postgres<br/>every trial: config, aggregate scores, worker id")]
     subgraph W["2 to 4 asynchronous workers (no central boss)"]
-      W1["Worker 1<br/>own TPE sampler"]
-      W2["Worker 2<br/>own TPE sampler"]
+      W1["Worker 1<br/>own sampler (TPE or DeepHyper agent)"]
+      W2["Worker 2<br/>own sampler (TPE or DeepHyper agent)"]
       W3["Worker N ..."]
     end
     STORE <--> W1
@@ -51,13 +51,15 @@ Plain-text version:
 | Workers, store, confirmation | `src/prlab/campaign.py` | Optuna study shared by spawned worker processes. |
 | Stop rule | `src/prlab/stoprule.py` | min trials, max trials, time cap, plateau (gain < `min_gain` over `window` trials). |
 | Calibration | `src/prlab/calibrate.py` | kappa, precision, FPR/FNR, Wilson intervals, corrected rates, anchor drift. |
-| Sampler comparison | `src/prlab/compare.py` | TPE vs random vs QMC, several seeds, fixed budget. |
+| DeepHyper engine | `src/prlab/adbo.py` | ADBO agent as an Optuna sampler: DeepHyper `CBO` per worker, per-agent kappa, periodic decay. |
+| Sampler comparison | `src/prlab/compare.py` | TPE vs random vs QMC vs ADBO, several seeds, fixed budget. |
 | Mock server | `src/prlab/mock_server.py` | Simulated model and judge for GPU-free testing. |
 
 ## Decentralized workers sharing one store
 
 - Each worker is a separate process with its own sampler instance. Nothing coordinates them except the store.
 - Before proposing, a worker's sampler reads every finished trial in the store (all workers' results). TPE runs with `constant_liar` so workers don't all pick the same config while others' trials are still running.
+- With `sampler: adbo`, each worker is one DeepHyper agent (`src/prlab/adbo.py`), rebuilt from DeepHyper 0.13.2's `CBO` because the packaged `MPIDistributedBO` class was removed in 0.11.0. Before each pick the agent tells its optimizer every result any worker finished since its last look. Each agent draws its own base kappa from an exponential distribution (mean 1.96), so some agents explore and some exploit with no coordinator, and kappa decays exponentially and resets every 48 picks (the values in DeepHyper's public 1,920-worker script). Each trial records the agent's kappa and how many shared results it had read (`adbo:*` system attributes). Options go under `sampler_options:` in the config. Differences from ADBO: the shared store is SQLite/Postgres, not Redis, and infrastructure failures are never told to the optimizer.
 - Small version: **2 to 4 workers** on one GPU. More workers mostly add queueing at the model server on a Mac; on vLLM a few more can help because it batches requests. Measure.
 - Seed points (the no-perturbation control plus any configs listed under `seeds:`) are run first, so every campaign has a baseline.
 - A trial whose model server failed is marked FAIL and is never scored as "robust". Stale trials from a crashed worker are detected by heartbeat and retried once.
@@ -75,9 +77,9 @@ One config, applied to a fixed-size random batch (default 8) of search-split tas
 
 | Photon (public description) | This repo | Status |
 |---|---|---|
-| Inverts DeepHyper to search attack parameters | Optuna search that maximizes degradation on benign tasks | Same idea, different library (DeepHyper adapter not built) |
+| Inverts DeepHyper to search attack parameters | DeepHyper `CBO` (`sampler: adbo`) or Optuna TPE, maximizing degradation on benign tasks | Same library available; benign search space |
 | Seeded from published attacks | Seeded with a no-perturbation control and user-listed benign configs | Benign substitute |
 | Decentralized async agents share findings in real time | Independent worker processes sharing one Optuna store | Same pattern, tiny scale |
-| Explore/exploit | TPE startup trials and its good/bad split | Similar in spirit |
+| Explore/exploit | ADBO: each agent draws kappa from an exponential distribution, UCB with periodic exponential decay (period 48, rate 0.1). TPE: startup trials and good/bad split | ADBO matches DeepHyper's published method |
 | Stops when no further degradation | Plateau rule plus hard caps | Our interpretation; Photon's real rule is unknown |
 | About 60,000 prompts/hour on 1,920 GPUs | Hundreds to a few thousand per hour on one machine (estimate) | Not comparable |

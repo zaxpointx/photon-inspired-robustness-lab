@@ -20,7 +20,8 @@ eval_judge:
   model: llama3.1:8b
   model_digest: fill-in
 storage: sqlite:///runs/mac-gemma26b.db
-sampler: tpe
+sampler: tpe               # or adbo: DeepHyper decentralized BO (pip install -r requirements-deephyper.txt)
+# sampler_options: {kappa: 1.96, period: 48, rate: 0.1}   # adbo only; these are the defaults
 seed: 0
 workers: 2              # one Mac GPU: 2 is enough; set OLLAMA_NUM_PARALLEL=2 or more
 batch_size: 8

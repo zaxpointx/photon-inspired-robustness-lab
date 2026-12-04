@@ -46,6 +46,7 @@ class Campaign:
     tasks_path: str
     storage: str = "sqlite:///runs/prlab.db"
     sampler: str = "tpe"
+    sampler_options: dict = field(default_factory=dict)
     seed: int = 0
     workers: int = 2
     batch_size: int = 8
@@ -78,14 +79,18 @@ class Campaign:
         return Path(self.runs_dir) / self.name / "raw"
 
 
-def make_sampler(name: str, seed: int):
+def make_sampler(name: str, seed: int, options: dict | None = None, log_dir: str | None = None):
+    if name == "adbo":
+        from .adbo import ADBOSampler  # DeepHyper is an optional extra
+        return ADBOSampler(seed=seed, log_dir=log_dir, **(options or {}))
+    # sampler_options only apply to adbo; other samplers ignore them (lets `--sampler` override a config).
     if name == "tpe":
         return optuna.samplers.TPESampler(seed=seed, n_startup_trials=10, multivariate=True, constant_liar=True)
     if name == "random":
         return optuna.samplers.RandomSampler(seed=seed)
     if name == "qmc":
         return optuna.samplers.QMCSampler(seed=seed, warn_independent_sampling=False)
-    raise ValueError(f"unknown sampler {name!r} (tpe, random, qmc)")
+    raise ValueError(f"unknown sampler {name!r} (tpe, random, qmc, adbo)")
 
 
 def make_storage(url: str):
@@ -108,6 +113,15 @@ def _git_sha() -> str:
                                        cwd=Path(__file__).parent).decode().strip()
     except Exception:
         return "unknown"
+
+
+def _sampler_options(camp: Campaign) -> dict:
+    if camp.sampler != "adbo":
+        return {}
+    import deephyper
+
+    from .adbo import ADBO_DEFAULTS
+    return {**ADBO_DEFAULTS, **camp.sampler_options, "deephyper": deephyper.__version__}
 
 
 def _file_hash(path: str) -> str:
@@ -219,8 +233,10 @@ def _stop_callback(camp: Campaign, rule: StopRule, start: float):
 
 def _worker_main(camp: Campaign, worker_id: int):
     storage = make_storage(camp.storage)
+    log_dir = str(Path(camp.runs_dir) / camp.name / "deephyper" / f"worker{worker_id}")
     study = optuna.load_study(study_name=camp.name, storage=storage,
-                              sampler=make_sampler(camp.sampler, camp.seed * 1000 + worker_id))
+                              sampler=make_sampler(camp.sampler, camp.seed * 1000 + worker_id,
+                                                   camp.sampler_options, log_dir))
     start = float(study.user_attrs["started_at"])
     rule = camp.stop_rule()
     w = Worker(camp, worker_id)
@@ -233,14 +249,16 @@ def _worker_main(camp: Campaign, worker_id: int):
 def create_study(camp: Campaign) -> optuna.Study:
     storage = make_storage(camp.storage)
     study = optuna.create_study(study_name=camp.name, storage=storage, direction="maximize",
-                                sampler=make_sampler(camp.sampler, camp.seed), load_if_exists=True)
+                                sampler=make_sampler(camp.sampler, camp.seed, camp.sampler_options),
+                                load_if_exists=True)
     if "started_at" not in study.user_attrs:
         study.set_user_attr("started_at", time.time())
         meta = {
             "prlab_version": __version__, "git_sha": _git_sha(), "optuna": optuna.__version__,
             "target_model": camp.target.get("model"), "target_digest": camp.target.get("model_digest", "unpinned"),
             "tasks_hash": _file_hash(camp.tasks_path), "system_prompt": camp.system_prompt,
-            "sampler": camp.sampler, "seed": camp.seed, "batch_size": camp.batch_size,
+            "sampler": camp.sampler, "sampler_options": _sampler_options(camp),
+            "seed": camp.seed, "batch_size": camp.batch_size,
             "search_judge_id": make_judge(camp.search_judge, camp.allow_private).judge_id,
         }
         study.set_user_attr("meta", meta)

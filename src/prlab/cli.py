@@ -171,7 +171,7 @@ def main(argv=None):
     p.add_argument("config")
     p.add_argument("--workers", type=int)
     p.add_argument("--name")
-    p.add_argument("--sampler", choices=["tpe", "random", "qmc"])
+    p.add_argument("--sampler", choices=["tpe", "random", "qmc", "adbo"])
     p.add_argument("--max-trials", type=int)
     p.set_defaults(fn=cmd_run)
 
@@ -194,7 +194,8 @@ def main(argv=None):
 
     p = sub.add_parser("compare", help="compare samplers across seeds")
     p.add_argument("config")
-    p.add_argument("--samplers", nargs="+", default=["tpe", "random", "qmc"])
+    p.add_argument("--samplers", nargs="+", default=["tpe", "random", "qmc"],
+                   choices=["tpe", "random", "qmc", "adbo"])
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     p.add_argument("--budget", type=int, default=40)
     p.set_defaults(fn=cmd_compare)

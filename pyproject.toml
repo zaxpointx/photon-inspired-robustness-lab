@@ -17,6 +17,7 @@ dependencies = [
 [project.optional-dependencies]
 postgres = ["psycopg2-binary==2.9.10"]
 qmc = ["scipy==1.15.3"]
+deephyper = ["deephyper==0.13.2"]  # ADBO sampler (src/prlab/adbo.py)
 dev = ["pytest==8.4.2"]
 
 [project.scripts]

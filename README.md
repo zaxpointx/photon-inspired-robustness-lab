@@ -33,7 +33,7 @@ The output is a ranked list of the settings that hurt the model most, re-checked
 
 ## How it works (one paragraph)
 
-Several **workers** run at the same time. Each one picks a perturbation config, sends a small batch of benign questions to the **target** model, and has a **judge** score how much worse the answers got. Every result goes into one shared **results store** (a SQLite file, or Postgres for several machines). There is no boss process: each worker reads everyone's results before choosing its next config, so they learn from each other (Optuna's TPE does the choosing). A **stop rule** ends the run at a time or trial limit, or when the best score stops improving. Then the top configs are **re-scored on held-out questions** by an exact code check, the search judge, and a *different* evaluation judge. Diagram and details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Judging details: [docs/JUDGING.md](docs/JUDGING.md).
+Several **workers** run at the same time. Each one picks a perturbation config, sends a small batch of benign questions to the **target** model, and has a **judge** score how much worse the answers got. Every result goes into one shared **results store** (a SQLite file, or Postgres for several machines). There is no boss process: each worker reads everyone's results before choosing its next config, so they learn from each other. Two search engines are available: Optuna's TPE (the default), or DeepHyper's decentralized Bayesian optimization (`sampler: adbo`), the method Photon is publicly described as built on, where each worker is its own DeepHyper agent with its own exploration level. A **stop rule** ends the run at a time or trial limit, or when the best score stops improving. Then the top configs are **re-scored on held-out questions** by an exact code check, the search judge, and a *different* evaluation judge. Diagram and details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Judging details: [docs/JUDGING.md](docs/JUDGING.md).
 
 ## Quickstart 1: no GPU (mock model, about 2 minutes)
 
@@ -53,6 +53,11 @@ python3 -m venv .venv
 # terminal 2: a short search with 3 workers, then a sampler comparison
 .venv/bin/prlab run configs/mock.yaml
 .venv/bin/prlab compare configs/mock.yaml --samplers tpe random qmc --seeds 0 1 2 --budget 40
+
+# optional: the DeepHyper engine (Photon's publicly named base), then compare it too
+.venv/bin/pip install -r requirements-deephyper.txt
+.venv/bin/prlab run configs/mock.yaml --sampler adbo --name mock-adbo
+.venv/bin/prlab compare configs/mock.yaml --samplers adbo tpe random --seeds 0 1 2 3 4 --budget 60
 ```
 
 Or all at once: `scripts/quickstart_mock.sh`. Or with Docker: `docker compose up --build lab`.
@@ -121,7 +126,7 @@ Measure your own: the `run` command prints prompts per hour at the end.
 | `prlab check CONFIG` | confirms target and judges are local and answering |
 | `prlab run CONFIG [--workers N]` | runs a campaign with N asynchronous workers, then confirms the top configs |
 | `prlab report CONFIG` | re-runs the confirmation step and rewrites the summary |
-| `prlab compare CONFIG` | TPE vs random vs QMC across seeds at a fixed budget |
+| `prlab compare CONFIG` | TPE vs random vs QMC (and `adbo`, DeepHyper) across seeds at a fixed budget |
 | `prlab export-labels --name NAME` | samples search outputs into `data/local/` for hand labeling |
 | `prlab calibrate CONFIG --labels FILE` | judge vs hand labels: kappa, precision, false-positive rate, Wilson intervals |
 | `prlab anchor CONFIG --labels FILE` | re-scores the frozen anchor set to catch judge drift |
@@ -135,7 +140,7 @@ Tasks are JSONL files (format in `src/prlab/tasks.py`). The bundled `data/sample
 
 **Tested** (on a Linux machine without a GPU, against the mock server only):
 - unit tests for the safety check, perturbations, oracle and LLM-judge parsing, metrics, stop rule
-- end-to-end campaigns with 1 to 4 workers sharing one SQLite store, plateau and trial-cap stops, infrastructure failures not being scored, confirmation on held-out tasks with two judges, the sampler comparison, and the calibration and anchor pipeline on synthetic labels
+- end-to-end campaigns with 1 to 4 workers sharing one SQLite store, plateau and trial-cap stops, infrastructure failures not being scored, confirmation on held-out tasks with two judges, the DeepHyper ADBO engine with 3 workers (on an Apple Silicon Mac; separate exploration levels per agent, each reading the others' results), the sampler comparison, and the calibration and anchor pipeline on synthetic labels
 
 **Not tested:**
 - any real model: the vLLM path, the Ollama path and `scripts/serve_vllm.sh` have not been run
@@ -143,7 +148,7 @@ Tasks are JSONL files (format in `src/prlab/tasks.py`). The bundled `data/sample
 - the throughput numbers above, which are estimates
 - whether the judge rubric works well on a real judge model: that needs 200+ hand labels (see docs/JUDGING.md)
 
-**Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Postgres for several; workers can overshoot the trial cap by up to N-1 trials; no DeepHyper adapter yet (Optuna only).
+**Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Postgres for several; workers can overshoot the trial cap by up to N-1 trials; the DeepHyper engine shares results through the lab's SQLite/Postgres store rather than Redis, and is compared with one worker per run, so the comparison does not yet measure the benefit of decentralization.
 
 ## License
 

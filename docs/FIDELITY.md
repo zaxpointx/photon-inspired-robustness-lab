@@ -1,0 +1,17 @@
+# Fidelity: Photon's public pieces vs this lab
+
+One row per publicly described piece of Photon. "Public" says how much of the piece ORNL has made public; the rest is our choice. No percentage is given on purpose: the unknown parts are the ones that decide Photon's results. Mock = the built-in fake model server. Real GPU = Byron's PC (not run yet).
+
+| Piece | Public vs unknown | Built here | Tested on mock | Tested on real GPU |
+|---|---|---|---|---|
+| Search method | KNOWN: inverted DeepHyper, explore/exploit. INFERRED: ADBO (per-agent CBO, kappa ~ Exp(1.96), decay period 48, rate 0.1). UNKNOWN: real settings | Yes: DeepHyper `CBO` per worker (`adbo.py`), plus Optuna TPE as baseline | Yes (3 workers) | No |
+| Shared store | KNOWN: agents share findings in real time. INFERRED: Redis | Planned step 3: Redis (Optuna journal), SQLite fallback | Not yet | No |
+| Worker scaling | KNOWN claim: 1,920 GPUs, >95% use. UNKNOWN: how measured | Workers as processes; launcher for 1 or more PCs planned step 3 | 1 to 4 workers | No |
+| Judge / objective | UNKNOWN | Oracle first, LLM judge record, separate eval judge, calibration, drift watch | Yes (mock judges) | No |
+| Stop rule | KNOWN: "until no further degradation". UNKNOWN: the rule | Patience on best score plus trial and time caps | Yes | No |
+| Seed catalog | KNOWN: starts from published methods. UNKNOWN: contents | Benign robustness methods only; planned step 4 | Not yet | No |
+| Target models | UNKNOWN. INFERRED: served by vLLM | vLLM on loopback, models sized for 16 GB (`gpusetup.py`) | Plan and report with fake `nvidia-smi` | No |
+| Metrics | KNOWN claims: 60k prompts/hour, >95% use | Planned step 2: busy time, attempts/hour, best-so-far | Not yet | No |
+| Output that helps fix the model | KNOWN purpose. UNKNOWN format | Held-out confirmation; fix-and-retest planned step 5 | Confirmation yes | No |
+
+Content difference (deliberate): Photon searches attacks; this lab searches benign perturbations only (`SAFETY.md`).

@@ -17,3 +17,7 @@ dist/
 .env
 *.pem
 *.key
+configs/generated/
+logs/
+.venv-vllm/
+.venv-lab/

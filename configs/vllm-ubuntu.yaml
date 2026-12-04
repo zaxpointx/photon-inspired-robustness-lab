@@ -20,7 +20,8 @@ eval_judge:      # a third model family (not Gemma, not Qwen); Ollama on the sam
 storage: sqlite:///runs/vllm-gemma26b.db
 # For several machines, use Postgres instead (see docs/ARCHITECTURE.md):
 # storage: postgresql://prlab:CHANGE_ME@127.0.0.1:5432/prlab
-sampler: tpe
+sampler: tpe               # or adbo: DeepHyper decentralized BO (pip install -r requirements-deephyper.txt)
+# sampler_options: {kappa: 1.96, period: 48, rate: 0.1}   # adbo only; these are the defaults
 seed: 0
 workers: 4               # vLLM batches concurrent requests; try 4, then 8, and measure
 batch_size: 8
