@@ -59,3 +59,53 @@ def check_endpoint(url: str, allow_private: bool = False) -> str:
             f"self-hosted local address{hint}"
         )
     return host
+
+
+# ------------------------------------------------------------ shared store
+
+TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")        # Tailscale's CGNAT range
+TAILSCALE_V6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")  # Tailscale's IPv6 range
+
+
+def is_tailscale(addr) -> bool:
+    return addr in TAILSCALE_V4 if addr.version == 4 else addr in TAILSCALE_V6
+
+
+class UnsafeStoreError(UnsafeTargetError):
+    """Raised when a shared results store would be reachable outside this machine or the tailnet."""
+
+
+def check_store(url: str) -> None:
+    """Rules for the shared results store (model endpoints keep the stricter rules above).
+
+      * sqlite: a local file, always fine
+      * redis on loopback: fine (password optional)
+      * redis on another machine: only over Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48,
+        or a *.ts.net name that resolves there), and only with a password
+      * anything else (a LAN address, the public internet, an unknown scheme) is refused
+      * postgres keeps its old rule: loopback or a private LAN address
+    """
+    parsed = urlparse(url)
+    scheme = parsed.scheme
+    if scheme == "sqlite":
+        return
+    if scheme.startswith("postgresql"):
+        check_endpoint("http://" + (parsed.hostname or "") + "/", allow_private=True)
+        return
+    if scheme not in ("redis", "rediss"):
+        raise UnsafeStoreError(f"unsupported store scheme {scheme!r} (sqlite, redis, postgresql)")
+    host = parsed.hostname
+    if not host:
+        raise UnsafeStoreError("redis URL has no host")
+    addrs = _resolve(host)
+    if addrs and all(a.is_loopback for a in addrs):
+        return
+    bad = [a for a in addrs if not is_tailscale(a)]
+    if not addrs or bad:
+        raise UnsafeStoreError(
+            f"refusing redis store at {host}: it resolves to {bad or addrs}, which is not a Tailscale "
+            "address. A shared store must be on this machine (127.0.0.1) or on the Tailscale network.")
+    if not parsed.password:
+        raise UnsafeStoreError(
+            f"refusing redis store at {host} without a password. Set PRLAB_REDIS_PASSWORD "
+            "(or put it in the URL) when the store is on another machine.")

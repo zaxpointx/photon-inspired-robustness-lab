@@ -5,8 +5,8 @@ One row per publicly described piece of Photon. "Public" says how much of the pi
 | Piece | Public vs unknown | Built here | Tested on mock | Tested on real GPU |
 |---|---|---|---|---|
 | Search method | KNOWN: inverted DeepHyper, explore/exploit. INFERRED: ADBO (per-agent CBO, kappa ~ Exp(1.96), decay period 48, rate 0.1). UNKNOWN: real settings | Yes: DeepHyper `CBO` per worker (`adbo.py`), plus Optuna TPE as baseline | Yes (3 workers) | No |
-| Shared store | KNOWN: agents share findings in real time. INFERRED: Redis | Planned step 3: Redis (Optuna journal), SQLite fallback | Not yet | No |
-| Worker scaling | KNOWN claim: 1,920 GPUs, >95% use. UNKNOWN: how measured | Workers as processes; launcher for 1 or more PCs planned step 3 | 1 to 4 workers | No |
+| Shared store | KNOWN: agents share findings in real time. INFERRED: Redis | Redis (Optuna journal) with SQLite fallback; Tailscale-only with password for a second machine; shared stop flag (`store.py`) | Yes, with fakeredis's Redis-protocol server: 3 workers, two "machines" joining one campaign, SQLite vs Redis at 1 to 8 workers | No (no real Redis server yet) |
+| Worker scaling | KNOWN claim: 1,920 GPUs, >95% use. UNKNOWN: how measured | Workers as processes; one launcher (`prlab launch`) for one PC or several; records machine and model per attempt | 1 to 8 workers, two simulated machines | No |
 | Judge / objective | UNKNOWN | Oracle first, LLM judge record, separate eval judge, calibration, drift watch | Yes (mock judges) | No |
 | Stop rule | KNOWN: "until no further degradation". UNKNOWN: the rule | Patience on best score plus trial and time caps | Yes | No |
 | Seed catalog | KNOWN: starts from published methods. UNKNOWN: contents | Benign robustness methods only; planned step 4 | Not yet | No |

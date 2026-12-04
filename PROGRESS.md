@@ -12,12 +12,15 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 - Step 2: scaling measurements like DeepHyper's ADBO paper (`src/prlab/scaling.py`). Every attempt records `eval_started`, `eval_finished`, worker, machine and target model. Every summary now has utilization (share of worker time spent evaluating), attempts and questions per hour, optimizer pick time, duplicate rate and the best-so-far curve. `prlab scaling CONFIG --workers 1 2 4 --budget N` runs the same campaign at several worker counts. Mock example (40 ms per request, 30 attempts): 1 worker 93% utilization, 7.5k attempts/hour; 4 workers 66%, 22k attempts/hour. Short runs undercount utilization because process start-up counts as idle.
 - Fixed two test-suite problems found on the way: a test that switched off `time.sleep` for the whole test run, and a free-port race between mock servers.
 
+- Step 3: Redis shared store (`src/prlab/store.py`, Optuna journal on Redis), SQLite fallback (`storage: auto` uses `PRLAB_REDIS_URL` if reachable, else a local SQLite file). One launcher, `prlab launch CONFIG` (same as `run`), works the same on one PC or several: the first machine creates the campaign and later writes the report, others join, add their workers, and share one stop flag (`prlab stop CONFIG` stops every worker everywhere). Joiners must use the same task file and automatically use the head's held-out split. Each attempt records machine, target model and judge id. `scripts/redis_tailscale.sh` runs Redis on Byron's PC: 127.0.0.1 only, or also its Tailscale address with `--tailnet`, always with a password, risky admin commands off, port 6380. `configs/team-byron.yaml` and `configs/team-mac.yaml` are the two sides. SQLite vs Redis comparison: `docs/STORE_COMPARISON.md`.
+
 ## Next
-- Step 3: Redis shared store, SQLite fallback, one launcher, Mac over Tailscale.
+- Step 4: seed catalog of benign, licensed robustness tests.
 
 ## Untested (needs Byron's PC or real services)
 - Everything on a real GPU: vLLM install, model downloads, real throughput, real judge quality.
 - Whether the memory fit estimates hold on Byron's card (they are estimates; the smoke test is the proof).
+- A real Redis server (tests used fakeredis's TCP server, which speaks the Redis protocol), Redis over Tailscale, the Mac joining, ufw rules, and the store comparison on real hardware.
 - Swap mode on real vLLM: the `/sleep` and `/wake_up` endpoints (need `VLLM_SERVER_DEV_MODE=1`, which setup sets), how long a wake takes, and whether the judge starts while the target sleeps. Only tested against the mock, which imitates sleep mode.
 
 ## Decisions
@@ -27,4 +30,8 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 - The report keeps 127.0.0.1 (loopback, not his address), driver and GPU model, and paths relative to the repo.
 - Utilization follows ADBO: busy time is only model + judge work; the optimizer's pick, store reads and writes, and process start-up count as idle. Window = campaign start to last finished attempt.
 - Machine id is `PRLAB_MACHINE` if set (e.g. `byron-pc`), else `m-` plus 8 hex chars of a SHA-256 of the hostname, so attempts can be told apart without revealing the name.
+- Store safety (`safety.check_store`): Redis on loopback is always fine; Redis on another machine only at a Tailscale address (100.64.0.0/10, fd7a:115c:a1e0::/48, or a name resolving there) and only with a password. LAN and internet addresses are refused. Model endpoints keep the old loopback-only rule, so a model server can never be reached over Tailscale.
+- Redis runs on Byron's PC (always on, has the GPU) on port 6380 so it never collides with a system Redis on 6379. The password lives in `runs/redis/password` (gitignored) and goes to Cayden privately, never in a report.
+- Both machines run the same base model (Llama 3.1 8B, 4-bit) so their scores are comparable; they still record different model ids and judge ids, and the scaling section lists both.
+- The Optuna journal on Redis has no heartbeat, so an attempt on a machine that crashes stays "running" forever; the head waits at most 15 minutes for running attempts before reporting.
 - Lab test environment on the Mac is `.venv-lab/` (Python 3.12). `.venv/` belongs to photonlab and is left alone.

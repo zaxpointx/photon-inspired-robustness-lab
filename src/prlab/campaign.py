@@ -49,6 +49,7 @@ class Campaign:
     sampler: str = "tpe"
     sampler_options: dict = field(default_factory=dict)
     seed: int = 0
+    split_seed: int | None = None  # which tasks are held out; None = seed. Joiners take the head's.
     workers: int = 2
     batch_size: int = 8
     holdout_frac: float = 0.3
@@ -95,17 +96,8 @@ def make_sampler(name: str, seed: int, options: dict | None = None, log_dir: str
 
 
 def make_storage(url: str):
-    if url.startswith("sqlite:///"):
-        Path(url[len("sqlite:///"):]).parent.mkdir(parents=True, exist_ok=True)
-        return optuna.storages.RDBStorage(
-            url, engine_kwargs={"connect_args": {"timeout": 60}},
-            heartbeat_interval=30, grace_period=90,
-            failed_trial_callback=optuna.storages.RetryFailedTrialCallback(max_retry=1))
-    if url.startswith("postgresql"):
-        return optuna.storages.RDBStorage(
-            url, heartbeat_interval=30, grace_period=90,
-            failed_trial_callback=optuna.storages.RetryFailedTrialCallback(max_retry=1))
-    return url
+    from .store import make_storage as _make
+    return _make(url)
 
 
 def machine_id() -> str:
@@ -203,7 +195,8 @@ class Worker:
         self.camp = camp
         self.worker_id = worker_id
         tasks = load_tasks(camp.tasks_path)
-        self.search_tasks, self.holdout = split_tasks(tasks, camp.holdout_frac, camp.seed)
+        split = camp.seed if camp.split_seed is None else camp.split_seed
+        self.search_tasks, self.holdout = split_tasks(tasks, camp.holdout_frac, split)
         t = camp.target
         self.client = ChatClient(t["base_url"], t["model"], api_key=t.get("api_key"),
                                  allow_private=t.get("allow_private", camp.allow_private),
@@ -228,6 +221,7 @@ class Worker:
         trial.set_user_attr("worker", self.worker_id)
         trial.set_user_attr("machine", machine_id())
         trial.set_user_attr("target_model", self.camp.target.get("model"))
+        trial.set_user_attr("judge_id", self.judge.judge_id)
         trial.set_user_attr("eval_started", eval_started)
         trial.set_user_attr("eval_finished", finished)
         trial.set_user_attr("finished_at", finished)
@@ -242,6 +236,9 @@ def _completed_values(study: optuna.Study) -> list[float]:
 
 def _stop_callback(camp: Campaign, rule: StopRule, start: float):
     def cb(study: optuna.Study, trial):
+        if "stop_reason" in study.user_attrs:  # another worker, machine or `prlab stop` decided
+            study.stop()
+            return
         reason = rule.decide(_completed_values(study), (time.time() - start) / 60)
         if reason:
             if "stop_reason" not in study.user_attrs:
@@ -259,7 +256,7 @@ def _worker_main(camp: Campaign, worker_id: int):
     start = float(study.user_attrs["started_at"])
     rule = camp.stop_rule()
     w = Worker(camp, worker_id)
-    if rule.decide(_completed_values(study), (time.time() - start) / 60):
+    if "stop_reason" in study.user_attrs or rule.decide(_completed_values(study), (time.time() - start) / 60):
         return
     study.optimize(w.objective, n_trials=rule.max_trials, catch=(InfraError,),
                    callbacks=[_stop_callback(camp, rule, start)])
@@ -272,19 +269,52 @@ def create_study(camp: Campaign) -> optuna.Study:
                                 load_if_exists=True)
     if "started_at" not in study.user_attrs:
         study.set_user_attr("started_at", time.time())
+        study.set_user_attr("head_machine", machine_id())  # this machine writes the final report
         meta = {
             "prlab_version": __version__, "git_sha": _git_sha(), "optuna": optuna.__version__,
             "target_model": camp.target.get("model"), "target_digest": camp.target.get("model_digest", "unpinned"),
             "tasks_hash": _file_hash(camp.tasks_path), "system_prompt": camp.system_prompt,
             "sampler": camp.sampler, "sampler_options": _sampler_options(camp),
             "seed": camp.seed, "batch_size": camp.batch_size,
+            "split_seed": camp.seed if camp.split_seed is None else camp.split_seed,
+            "holdout_frac": camp.holdout_frac,
             "search_judge_id": make_judge(camp.search_judge, camp.allow_private).judge_id,
         }
         study.set_user_attr("meta", meta)
         # Seed points: always include the no-perturbation control as a baseline.
         for cfg in [CONTROL_CONFIG] + list(camp.seeds):
             study.enqueue_trial(validate_config(cfg), skip_if_exists=True)
+    else:  # joining a study another machine started: same questions, or the scores mean nothing together
+        theirs = study.user_attrs.get("meta", {}).get("tasks_hash")
+        if theirs and theirs != _file_hash(camp.tasks_path):
+            raise ValueError(f"{camp.tasks_path} differs from the task file this campaign started with "
+                             f"(hash {theirs}); every machine must use the same task file")
+        meta = study.user_attrs.get("meta", {})
+        if "split_seed" in meta:  # search on the same tasks and keep the same held-out set
+            camp.split_seed, camp.holdout_frac = meta["split_seed"], meta["holdout_frac"]
     return study
+
+
+def is_head(camp: Campaign) -> bool:
+    study = optuna.load_study(study_name=camp.name, storage=make_storage(camp.storage))
+    return study.user_attrs.get("head_machine", machine_id()) == machine_id()
+
+
+def request_stop(camp: Campaign, reason: str = "stopped by hand") -> None:
+    """Shared stop flag: every worker on every machine stops after its current attempt."""
+    study = optuna.load_study(study_name=camp.name, storage=make_storage(camp.storage))
+    if "stop_reason" not in study.user_attrs:
+        study.set_user_attr("stop_reason", reason)
+
+
+def _wait_for_running(camp: Campaign, timeout_s: float = 900) -> None:
+    """Before reporting, let attempts still running on other machines finish."""
+    study = optuna.load_study(study_name=camp.name, storage=make_storage(camp.storage))
+    t0 = time.time()
+    while time.time() - t0 < timeout_s:
+        if not study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.RUNNING,)):
+            return
+        time.sleep(2)
 
 
 def _run_seed_points(camp: Campaign):
@@ -299,6 +329,13 @@ def _run_seed_points(camp: Campaign):
 
 
 def run_campaign(camp: Campaign, confirm: bool = True) -> dict | None:
+    """The launcher. Runs the same way on one machine or several: the first machine to
+    start a campaign creates it and later writes the report; machines that start the same
+    campaign (same name and shared store) afterwards just add their workers to it."""
+    from .store import resolve
+    camp.storage, note = resolve(camp.storage, camp.name)
+    if note:
+        print(f"[prlab] {note}", flush=True)
     create_study(camp)
     _run_seed_points(camp)
     if camp.workers <= 1:
@@ -310,12 +347,21 @@ def run_campaign(camp: Campaign, confirm: bool = True) -> dict | None:
             p.start()
         for p in procs:
             p.join()
-    return confirm_and_report(camp) if confirm else None
+    if not confirm:
+        return None
+    if not is_head(camp):
+        print(f"[prlab] this machine ({machine_id()}) joined campaign {camp.name!r}; the machine that "
+              "started it writes the report", flush=True)
+        return None
+    _wait_for_running(camp)
+    return confirm_and_report(camp)
 
 
 def confirm_and_report(camp: Campaign) -> dict:
     """Re-score the top configs on held-out tasks with the oracle, the search judge, and a
     DIFFERENT evaluation judge, then write aggregate-only results."""
+    from .store import resolve
+    camp.storage, _ = resolve(camp.storage, camp.name)
     storage = make_storage(camp.storage)
     study = optuna.load_study(study_name=camp.name, storage=storage)
     trials = study.get_trials(deepcopy=False)

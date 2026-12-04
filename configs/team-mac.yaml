@@ -1,0 +1,37 @@
+# Two-machine campaign, Cayden's Mac side (joins the campaign Byron's PC started).
+# Same `name` and `tasks_path` as configs/team-byron.yaml. The store is Byron's Redis,
+# reached over Tailscale only, with the password Byron sent privately:
+#   export PRLAB_REDIS_URL=redis://<byron-tailscale-ip-or-name.ts.net>:6380/0
+#   export PRLAB_REDIS_PASSWORD=<password>  PRLAB_MACHINE=cayden-mac
+#   .venv/bin/prlab launch configs/team-mac.yaml
+# Model servers stay on the Mac (Ollama on 127.0.0.1). The target is the same base model as
+# Byron's (Llama 3.1 8B) in a different 4-bit format; every attempt records machine and model,
+# so results can be split per machine. UNTESTED on real hardware.
+#   ollama pull llama3.1:8b ; ollama pull qwen2.5:3b ; ollama pull gemma3:4b
+name: team-llama8b
+tasks_path: data/sample_tasks.jsonl
+target:
+  base_url: http://127.0.0.1:11434/v1
+  model: llama3.1:8b
+  model_digest: fill-in-from-`ollama list`
+  timeout: 300
+search_judge:
+  type: hybrid
+  base_url: http://127.0.0.1:11434/v1
+  model: qwen2.5:3b
+  model_digest: fill-in
+eval_judge:
+  type: llm
+  base_url: http://127.0.0.1:11434/v1
+  model: gemma3:4b
+  model_digest: fill-in
+storage: auto
+sampler: adbo
+seed: 1                              # different seed so the Mac's agents explore differently
+workers: 2                           # set OLLAMA_NUM_PARALLEL=2 or more
+batch_size: 8
+holdout_frac: 0.3
+system_prompt: helpful
+max_tokens: 192
+stop: {min_trials: 50, max_trials: 600, max_minutes: 480, window: 60, min_gain: 0.02}
+top_k: 5

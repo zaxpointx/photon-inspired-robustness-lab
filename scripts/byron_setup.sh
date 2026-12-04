@@ -32,7 +32,8 @@ export PATH="$HOME/.local/bin:$PATH"
 if [[ ! -x .venv/bin/python ]]; then
   uv venv -q .venv --python 3.12
 fi
-uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-extras.txt
+uv pip install -q --python .venv/bin/python -r requirements.txt -r requirements-extras.txt \
+  -r requirements-redis.txt -r requirements-deephyper.txt
 uv pip install -q --python .venv/bin/python --no-deps -e .
 
 exec .venv/bin/python -m prlab.gpusetup run "$@"

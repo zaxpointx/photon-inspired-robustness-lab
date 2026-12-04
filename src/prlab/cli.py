@@ -44,6 +44,8 @@ def cmd_run(a):
         camp.stop = {**camp.stop, "max_trials": a.max_trials}
     t0 = time.time()
     s = run_campaign(camp)
+    if s is None:  # joined another machine's campaign
+        return
     print(Path(camp.results_dir, camp.name, "summary.md").read_text())
     mins = max(1e-9, s["elapsed_minutes"])
     print(f"wall time {time.time() - t0:.1f}s, {s['trials_completed']} trials "
@@ -98,6 +100,15 @@ def cmd_compare(a):
     summary = compare(camp, a.samplers, a.seeds, a.budget, Path(camp.results_dir) / f"compare-{camp.name}")
     print((Path(camp.results_dir) / f"compare-{camp.name}" / "comparison.md").read_text())
     return summary
+
+
+def cmd_stop(a):
+    from .campaign import request_stop
+    from .store import resolve
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    camp.storage, _ = resolve(camp.storage, camp.name)
+    request_stop(camp, a.reason)
+    print(f"stop requested for {camp.name!r}: every worker on every machine stops after its current attempt")
 
 
 def cmd_scaling(a):
@@ -177,6 +188,14 @@ def main(argv=None):
     p.add_argument("config")
     p.set_defaults(fn=cmd_check)
 
+    p = sub.add_parser("launch", help="same as run: start a campaign, or join one another machine started")
+    p.add_argument("config")
+    p.add_argument("--workers", type=int)
+    p.add_argument("--name")
+    p.add_argument("--sampler", choices=["tpe", "random", "qmc", "adbo"])
+    p.add_argument("--max-trials", type=int)
+    p.set_defaults(fn=cmd_run)
+
     p = sub.add_parser("run", help="run a campaign with N asynchronous workers")
     p.add_argument("config")
     p.add_argument("--workers", type=int)
@@ -201,6 +220,12 @@ def main(argv=None):
         else:
             p.add_argument("--baseline", help="previous anchor result json to compare against")
         p.set_defaults(fn=fn)
+
+    p = sub.add_parser("stop", help="ask every worker of a campaign (on every machine) to stop")
+    p.add_argument("config")
+    p.add_argument("--name")
+    p.add_argument("--reason", default="stopped by hand")
+    p.set_defaults(fn=cmd_stop)
 
     p = sub.add_parser("scaling", help="utilization, attempts/hour and best-so-far at several worker counts")
     p.add_argument("config")
