@@ -14,8 +14,10 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 
 - Step 3: Redis shared store (`src/prlab/store.py`, Optuna journal on Redis), SQLite fallback (`storage: auto` uses `PRLAB_REDIS_URL` if reachable, else a local SQLite file). One launcher, `prlab launch CONFIG` (same as `run`), works the same on one PC or several: the first machine creates the campaign and later writes the report, others join, add their workers, and share one stop flag (`prlab stop CONFIG` stops every worker everywhere). Joiners must use the same task file and automatically use the head's held-out split. Each attempt records machine, target model and judge id. `scripts/redis_tailscale.sh` runs Redis on Byron's PC: 127.0.0.1 only, or also its Tailscale address with `--tailnet`, always with a password, risky admin commands off, port 6380. `configs/team-byron.yaml` and `configs/team-mac.yaml` are the two sides. SQLite vs Redis comparison: `docs/STORE_COMPARISON.md`.
 
+- Step 4: seed catalog (`data/seed_catalog.yaml`, `src/prlab/catalog.py`). 11 published benign robustness tests (Belinkov and Bisk 2018, NL-Augmenter, CheckList, HELM, PromptBench, GSM-IC, Lost in the Middle, Min et al. 2022, FormatSpread, sampling temperature, zero-shot reasoning), 20 seed configs. `catalog: true` in a config enqueues them before the optimizer starts, tagged with `catalog_id`; the report ranks how each seed scored. Skipped on purpose: XSTest and OR-Bench (they contain harmful prompts), and any jailbreak or harmful-behavior benchmark.
+
 ## Next
-- Step 4: seed catalog of benign, licensed robustness tests.
+- Step 5: fix-and-retest (stricter system prompt, re-run, held-out check, before/after report).
 
 ## Untested (needs Byron's PC or real services)
 - Everything on a real GPU: vLLM install, model downloads, real throughput, real judge quality.
@@ -34,4 +36,5 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 - Redis runs on Byron's PC (always on, has the GPU) on port 6380 so it never collides with a system Redis on 6379. The password lives in `runs/redis/password` (gitignored) and goes to Cayden privately, never in a report.
 - Both machines run the same base model (Llama 3.1 8B, 4-bit) so their scores are comparable; they still record different model ids and judge ids, and the scaling section lists both.
 - The Optuna journal on Redis has no heartbeat, so an attempt on a machine that crashes stays "running" forever; the head waits at most 15 minutes for running attempts before reporting.
+- Catalog: nothing is copied from any source (no code, data or prompts); we take the kind of perturbation and choose our own setting inside the search space. Licenses were read from each repository with the GitHub API; sources with no license file are marked "none found (linked only)". All seeds run first, on the head machine, before any worker picks (Photon's "begins by applying publicly known attacks"); splitting the catalog across agents was not done because the catalog is small. Duplicate seeds across entries are evaluated once and keep the first entry's id.
 - Lab test environment on the Mac is `.venv-lab/` (Python 3.12). `.venv/` belongs to photonlab and is left alone.

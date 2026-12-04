@@ -383,7 +383,7 @@ def write_configs(plan: Plan | None, target: Server, judge: Server, out_dir: Pat
                          "model_digest": digest(plan and plan.judge)},
         "eval_judge": None,
         "storage": f"sqlite:///{runs_dir / (name + '.db')}",
-        "sampler": "tpe", "seed": 0, "workers": 4, "batch_size": 8, "holdout_frac": 0.3,
+        "sampler": "tpe", "catalog": True, "seed": 0, "workers": 4, "batch_size": 8, "holdout_frac": 0.3,
         "system_prompt": "helpful", "max_tokens": 192,
         "runs_dir": str(runs_dir), "results_dir": str(results_dir),
         "stop": {"min_trials": 50, "max_trials": 600, "max_minutes": 480, "window": 60, "min_gain": 0.02},
@@ -398,7 +398,7 @@ def write_configs(plan: Plan | None, target: Server, judge: Server, out_dir: Pat
     full = out_dir / f"{name}.yaml"
     full.write_text("# Written by `python -m prlab.gpusetup run`. Re-run setup to regenerate.\n"
                     + yaml.safe_dump(base, sort_keys=False))
-    smoke = dict(base, name=name + "-smoke", eval_judge=None, workers=1, batch_size=4,
+    smoke = dict(base, name=name + "-smoke", eval_judge=None, workers=1, batch_size=4, catalog=None,
                  storage=f"sqlite:///{runs_dir / (name + '-smoke.db')}",
                  stop={"min_trials": 12, "max_trials": 12, "max_minutes": 20, "window": 1000,
                        "min_gain": 0.02}, top_k=2)

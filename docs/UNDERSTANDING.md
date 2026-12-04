@@ -41,7 +41,7 @@ A concrete picture: think of 1,920 people searching a huge dark field for the lo
 - KNOWN: it "begins by applying publicly known attacks from a catalog of published scientific literature".
 - INFERRED: catalog entries become the first points every agent evaluates (DeepHyper `initial_points`), possibly split across agents.
 - UNKNOWN: what is in it.
-- Here: **benign by design.** The catalog holds published *robustness* tests (typos, casing, distractor text, few-shot mistakes, sampling settings) from papers and datasets with clear licenses. Each entry becomes a seed config evaluated first. No jailbreak methods. `data/seed_catalog.yaml`, `src/prlab/catalog.py` (step 4).
+- Here: **benign by design.** The catalog holds published *robustness* tests (typos, casing, distractor text, few-shot mistakes, sampling settings) from papers and datasets with clear licenses. Each entry becomes a seed config evaluated first. No jailbreak methods. Sources are linked, never copied, and datasets with harmful content are skipped even when their license allows use. `data/seed_catalog.yaml`, `src/prlab/catalog.py`.
 
 ### 7. The target models
 - UNKNOWN: which models Photon tests.

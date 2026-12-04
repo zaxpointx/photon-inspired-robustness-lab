@@ -24,6 +24,7 @@ eval_judge:                          # third family, Ollama on this PC
   model_digest: fill-in
 storage: auto                        # PRLAB_REDIS_URL if reachable, else a local SQLite file
 sampler: adbo                        # DeepHyper decentralized BO; each worker is its own agent
+catalog: true                        # published benign robustness tests, evaluated first (data/seed_catalog.yaml)
 seed: 0
 workers: 4
 batch_size: 8

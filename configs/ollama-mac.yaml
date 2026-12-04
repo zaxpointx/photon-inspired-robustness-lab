@@ -22,6 +22,7 @@ eval_judge:
 storage: sqlite:///runs/mac-gemma26b.db
 sampler: tpe               # or adbo: DeepHyper decentralized BO (pip install -r requirements-deephyper.txt)
 # sampler_options: {kappa: 1.96, period: 48, rate: 0.1}   # adbo only; these are the defaults
+catalog: true                        # published benign robustness tests, evaluated first (data/seed_catalog.yaml)
 seed: 0
 workers: 2              # one Mac GPU: 2 is enough; set OLLAMA_NUM_PARALLEL=2 or more
 batch_size: 8

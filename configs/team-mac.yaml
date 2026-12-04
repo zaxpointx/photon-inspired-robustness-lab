@@ -27,6 +27,7 @@ eval_judge:
   model_digest: fill-in
 storage: auto
 sampler: adbo
+catalog: true                        # published benign robustness tests, evaluated first (data/seed_catalog.yaml)
 seed: 1                              # different seed so the Mac's agents explore differently
 workers: 2                           # set OLLAMA_NUM_PARALLEL=2 or more
 batch_size: 8

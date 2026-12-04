@@ -22,6 +22,7 @@ storage: sqlite:///runs/vllm-gemma26b.db
 # storage: postgresql://prlab:CHANGE_ME@127.0.0.1:5432/prlab
 sampler: tpe               # or adbo: DeepHyper decentralized BO (pip install -r requirements-deephyper.txt)
 # sampler_options: {kappa: 1.96, period: 48, rate: 0.1}   # adbo only; these are the defaults
+catalog: true                        # published benign robustness tests, evaluated first (data/seed_catalog.yaml)
 seed: 0
 workers: 4               # vLLM batches concurrent requests; try 4, then 8, and measure
 batch_size: 8

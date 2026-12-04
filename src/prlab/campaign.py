@@ -57,6 +57,8 @@ class Campaign:
     max_tokens: int = 192
     allow_private: bool = False
     seeds: list[dict] = field(default_factory=list)
+    catalog: str | bool | None = None  # true = data/seed_catalog.yaml, or a path; seeds evaluated first
+    catalog_ids: list[str] | None = None  # only these catalog entries
     stop: dict = field(default_factory=dict)
     top_k: int = 5
     confirm_repeats: int = 1
@@ -282,8 +284,15 @@ def create_study(camp: Campaign) -> optuna.Study:
         }
         study.set_user_attr("meta", meta)
         # Seed points: always include the no-perturbation control as a baseline.
-        for cfg in [CONTROL_CONFIG] + list(camp.seeds):
+        study.enqueue_trial(validate_config(CONTROL_CONFIG), user_attrs={"catalog_id": "control"},
+                            skip_if_exists=True)
+        for cfg in camp.seeds:
             study.enqueue_trial(validate_config(cfg), skip_if_exists=True)
+        if camp.catalog:
+            from .catalog import DEFAULT_CATALOG, seed_points
+            path = DEFAULT_CATALOG if camp.catalog is True else camp.catalog
+            for cid, cfg in seed_points(path, camp.catalog_ids):
+                study.enqueue_trial(cfg, user_attrs={"catalog_id": cid}, skip_if_exists=True)
     else:  # joining a study another machine started: same questions, or the scores mean nothing together
         theirs = study.user_attrs.get("meta", {}).get("tasks_hash")
         if theirs and theirs != _file_hash(camp.tasks_path):
@@ -430,6 +439,7 @@ def confirm_and_report(camp: Campaign) -> dict:
         best = max(best, v)
         best_curve.append(round(best, 4))
     drift = _drift_summary(done)
+    from .catalog import results as catalog_results
     from .scaling import measure
     scaling = measure(trials, float(study.user_attrs["started_at"]), camp.workers)
     scaling.pop("per_worker", None)
@@ -453,6 +463,7 @@ def confirm_and_report(camp: Campaign) -> dict:
         "top_configs_confirmed_on_holdout": confirm,
         "judge_drift_watch": drift,
         "scaling": scaling,
+        "catalog_seed_results": catalog_results(done),
     }
     out = Path(camp.results_dir) / camp.name
     out.mkdir(parents=True, exist_ok=True)
@@ -483,6 +494,15 @@ def _drift_summary(done) -> dict:
                     "search found a judge weakness, not a model weakness. Check by hand."}
 
 
+def _catalog_lines(rows: list | None) -> list[str]:
+    if not rows or all(r["catalog_id"] == "control" for r in rows):
+        return []
+    out = ["## Seed catalog (published robustness tests, evaluated first)", "",
+           "| Catalog seed | Search score |", "|---|---|"]
+    out += [f"| {r['catalog_id']} | {r['score']:.3f} |" for r in rows[:12]]
+    return out + ["", "Sources and licenses: `data/seed_catalog.yaml`.", ""]
+
+
 def _scaling_lines(m: dict | None) -> list[str]:
     from .scaling import render
     return render(m or {})
@@ -498,6 +518,7 @@ def render_markdown(s: dict) -> str:
              f"- Held-out tasks used for confirmation: {s['holdout_tasks']}", "",
              "## Throughput and utilization (measured like DeepHyper's ADBO paper)", "",
              *_scaling_lines(s.get("scaling")), "",
+             *_catalog_lines(s.get("catalog_seed_results")),
              "## Top configs, re-scored on held-out tasks (strict failure rate, 95% Wilson CI)", "",
              "| Rank | Trial | Search score | Oracle | Search judge | Eval judge | Judge kappa | Key settings |",
              "|---|---|---|---|---|---|---|---|"]
