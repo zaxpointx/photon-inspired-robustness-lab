@@ -46,7 +46,7 @@ Photon's design is inferred from public sources only (ORNL's 24 March 2026 relea
 
 ## Next
 - Cayden: `bash scripts/mac_run.sh full` (1 to 3 hours), then `bash scripts/mac_run.sh fix`. See `MAC.md`.
-- Cayden: load the signing key and run `bash .scratch/step-patches/make_branches.sh`. It turns the snapshots into signed commits on `step0-adbo-docs` ... `step6-byron-docs`, then `step7-inferences` ... `step14-mac-real-models`, stacked in order (main untouched). Then push them to the private GitHub repo and send Byron the folder.
+- Done 2026-12-04: the step snapshots are signed commits on stacked branches `step0-adbo-docs` ... `step14-mac-real-models` (main untouched), plus a cleanup commit; the top branch is pushed to GitHub. Next: open a pull request from it into `main`, then send Byron the repo.
 - Open work for agent sessions is in `docs/TASKS.md`; rules in `AGENTS.md`.
 - Byron: follow `BYRON.md` (dry run, real setup, send `results/setup/report.md`; after a campaign also `consistency.md`).
 - After the first real report: run `prlab consistency` on the smoke run, check the model fit and swap mode, hand-label 200+ real outputs (including search outputs) to calibrate the judge, then a full campaign, `prlab scaling` (1 2 4 8 workers, enough budget for 10+ attempts per worker) and `prlab fix`.
@@ -62,7 +62,8 @@ Photon's design is inferred from public sources only (ORNL's 24 March 2026 relea
 - Swap mode on real vLLM: the `/sleep` and `/wake_up` endpoints (need `VLLM_SERVER_DEV_MODE=1`, which setup sets), how long a wake takes, and whether the judge starts while the target sleeps. Only tested against the mock, which imitates sleep mode.
 
 ## Decisions
-- GitHub: private repo `zaxpointx/photon-inspired-robustness-lab`, added here as remote `github` (`origin` stays the local bundle). Holds `main` (the first commit) and, once signed, the stacked step branches. `docs/research/`, `photonlab/`, `CLAUDE.md` and `.scratch/` are not in it.
+- GitHub: private repo `zaxpointx/photon-inspired-robustness-lab`, added here as remote `github` (`origin` stays the local bundle). Holds `main` (the first commit) and the stacked step branches. `CLAUDE.md` is a short pointer to `AGENTS.md` (the one rules file); machine notes are in `CLAUDE.local.md`, which stays local with `docs/research/`, `photonlab/` and `.scratch/`.
+- Research dossiers are split into section files (`docs/research/INDEX.md`, gitignored) so a session reads a few KB instead of 160 KB. Originals stay in `~/Documents/`.
 - Commits: commit signing on this Mac needs Cayden's SSH key passphrase, which an agent can't type, and bypassing signing was refused. So each step is saved as a patch in `.scratch/step-patches/stepN.patch`, and `.scratch/step-patches/make_branches.sh` turns them into one signed commit per step on its own branch (never main). Run it once with the key loaded (`ssh-add`).
 - Model picks on 16 GB: default is "both together" because it is many times faster than swapping per request; swap is opt-in (`--swap`) for a bigger target, and automatic only when nothing fits together.
 - Swap uses vLLM sleep level 1 (weights to CPU RAM; Byron has 128 GB) and a machine-wide file lock, so requests are serialized and the campaign config sets 1 worker.

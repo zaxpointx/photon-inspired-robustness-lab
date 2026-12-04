@@ -7,7 +7,7 @@ This lab is a reverse-engineered, Photon-inspired system. No ORNL code is used o
 - **S21**: DeepHyper's public scripts, mainly `deephyper/scalable-bo`, script `experiments/polaris/dhb/dhb_combo-DBO-RF-UCB-480-10800.sh` and `src/scalbo/scalbo/search/dbo.py`.
 - **Public red-teaming tools**, used only for their judge and report *designs*: garak (arXiv 2406.11036), PyRIT (arXiv 2410.02828), HarmBench (arXiv 2402.04249), StrongREJECT (arXiv 2402.10260).
 
-Where Photon's real design is unpublished, we picked the best-supported inference, built it, and labelled it **INFERRED** with its evidence. An unknown is never a blocker. It is a guess we wrote down, with a way to check it. Full source notes are in `docs/research/photon-full-research.md`. Per-piece build status is in `docs/FIDELITY.md`.
+Where Photon's real design is unpublished, we picked the best-supported inference, built it, and labelled it **INFERRED** with its evidence. An unknown is never a blocker. It is a guess we wrote down, with a way to check it. Full source notes are in the local research dossiers (`docs/research/INDEX.md`, not in git). Per-piece build status is in `docs/FIDELITY.md`.
 
 **One difference is on purpose.** Photon searches jailbreak attacks. This lab searches harmless changes (typos, filler text, wrong examples, sampling settings) that make a model get ordinary tasks wrong. It runs only models we own on our own machines and keeps only aggregate numbers (`SAFETY.md`). Every row below describes the *mechanism*, never attack content.
 

@@ -21,3 +21,7 @@ configs/generated/
 logs/
 .venv-vllm/
 .venv-lab/
+
+# Research dossiers: local only, contain an older attack-testing plan (see SAFETY.md)
+docs/research/
+CLAUDE.local.md
