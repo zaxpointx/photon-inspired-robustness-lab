@@ -129,6 +129,7 @@ Measure your own: the `run` command prints prompts per hour at the end.
 | `prlab run CONFIG [--workers N]` | runs a campaign with N asynchronous workers, then confirms the top configs |
 | `prlab launch CONFIG` | same as `run`; on a second machine with the same name and shared store, joins the campaign |
 | `prlab stop CONFIG` | stops every worker of a campaign, on every machine, after its current attempt |
+| `prlab consistency CONFIG [--gpus N]` | reads a finished run and checks that speed, attempts/hour and utilization agree with each other and with Photon's public claims; names the inference most likely wrong when they don't |
 | `prlab scaling CONFIG --workers 1 2 4` | utilization, attempts/hour, best-so-far at several worker counts (and `--store` to compare stores), compared with Photon's public claims, saying when the run is too short or small to judge |
 | `prlab fix CONFIG` | applies a harmless fix (stricter system prompt, optional temperature cap), re-runs, checks held-out questions |
 | `python -m prlab.gpusetup run` | the GPU setup (`scripts/byron_setup.sh` wraps it) |

@@ -102,6 +102,7 @@ def measure(trials: list, started_at: float, workers: int | None = None) -> dict
         "utilization": _round(busy / (n_workers * window)),
         "steady_utilization": _round(busy / steady_window),
         "startup_s": _round(sum(startup) / len(startup), 3),
+        "earliest_start_offset_s": _round(min(startup), 3),  # negative = a clock behind the head's
         "attempts_per_hour": _round(len(done) / window * 3600, 1),
         "questions_per_hour": _round(questions / window * 3600, 1),
         "mean_attempt_s": _round(busy / len(done), 3),

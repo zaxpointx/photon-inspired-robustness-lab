@@ -128,6 +128,13 @@ def cmd_scaling(a):
     print((out / "scaling.md").read_text())
 
 
+def cmd_consistency(a):
+    from .consistency import consistency_report
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    consistency_report(camp, gpus=a.gpus)
+    print(Path(camp.results_dir, camp.name, "consistency.md").read_text())
+
+
 def cmd_export(a):
     """Sample search-produced outputs into a local (gitignored) file for hand labeling."""
     rows = []
@@ -255,6 +262,13 @@ def main(argv=None):
     p.add_argument("--store", nargs="+", metavar="LABEL=URL",
                    help="compare stores, e.g. sqlite=sqlite:///runs/{name}.db redis=redis://127.0.0.1:6379/0")
     p.set_defaults(fn=cmd_scaling)
+
+    p = sub.add_parser("consistency", help="check a finished run's speed, attempts/hour and utilization agree with "
+                                           "each other and with Photon's public claims")
+    p.add_argument("config")
+    p.add_argument("--name", help="campaign name if different from the config's")
+    p.add_argument("--gpus", type=float, default=1.0, help="GPUs the run used (for the per-GPU comparison)")
+    p.set_defaults(fn=cmd_consistency)
 
     p = sub.add_parser("compare", help="compare samplers across seeds")
     p.add_argument("config")
