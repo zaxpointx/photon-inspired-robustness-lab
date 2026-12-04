@@ -454,6 +454,7 @@ def confirm_and_report(camp: Campaign) -> dict:
         "label": "Photon-inspired benign robustness search (not Photon, not ORNL)",
         "meta": study.user_attrs.get("meta", {}),
         "stop_reason": study.user_attrs.get("stop_reason", "workers finished"),
+        "stop_progress": camp.stop_rule().progress(_completed_values(study)),
         "trials_completed": len(done),
         "trials_failed_infra": len(failed),
         "workers": camp.workers,
@@ -515,6 +516,13 @@ def _scaling_lines(m: dict | None) -> list[str]:
     return render(m or {})
 
 
+def _stop_line(p: dict | None) -> str:
+    if not p or p.get("reference_best") is None:
+        return "- Stop rule: no scored trials"
+    return (f"- Stop rule (INFERRED: patience on the best score): last gain of at least {p['min_gain']} at trial "
+            f"{p['last_gain_at']} of {p['trials']}; {p['trials_since_gain']} trials since (patience {p['patience']})")
+
+
 def _family_line(f: dict | None) -> str:
     if not f:
         return "- Judge families: not recorded"
@@ -528,6 +536,7 @@ def render_markdown(s: dict) -> str:
     lines = [f"# Results: {s['campaign']}", "", f"_{s['label']}. Aggregate numbers only; raw transcripts stay in the "
              "gitignored runs/ folder._", "",
              f"- Stop reason: {s['stop_reason']}",
+             _stop_line(s.get("stop_progress")),
              f"- Trials completed: {s['trials_completed']} (infrastructure failures, not scored: {s['trials_failed_infra']})",
              f"- Workers: {s['workers']}, elapsed: {s['elapsed_minutes']} min",
              f"- Search judge: `{s['search_judge_id']}`; evaluation judge: `{s['eval_judge_id']}`; oracle: `{s['oracle_judge_id']}`",

@@ -26,6 +26,6 @@ stop:
   min_trials: 30
   max_trials: 120
   max_minutes: 10
-  window: 40
+  patience: 40
   min_gain: 0.02
 top_k: 5

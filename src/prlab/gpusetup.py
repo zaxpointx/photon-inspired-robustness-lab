@@ -386,7 +386,7 @@ def write_configs(plan: Plan | None, target: Server, judge: Server, out_dir: Pat
         "sampler": "tpe", "catalog": True, "seed": 0, "workers": 4, "batch_size": 8, "holdout_frac": 0.3,
         "system_prompt": "helpful", "max_tokens": 192,
         "runs_dir": str(runs_dir), "results_dir": str(results_dir),
-        "stop": {"min_trials": 50, "max_trials": 600, "max_minutes": 480, "window": 60, "min_gain": 0.02},
+        "stop": {"min_trials": 50, "max_trials": 600, "max_minutes": 480, "patience": 60, "min_gain": 0.02},
         "top_k": 5,
     }
     if plan:  # served aliases ("target", "judge") hide the family; record it for the two-family judge check
@@ -403,7 +403,7 @@ def write_configs(plan: Plan | None, target: Server, judge: Server, out_dir: Pat
                     + yaml.safe_dump(base, sort_keys=False))
     smoke = dict(base, name=name + "-smoke", eval_judge=None, workers=1, batch_size=4, catalog=None,
                  storage=f"sqlite:///{runs_dir / (name + '-smoke.db')}",
-                 stop={"min_trials": 12, "max_trials": 12, "max_minutes": 20, "window": 1000,
+                 stop={"min_trials": 12, "max_trials": 12, "max_minutes": 20, "patience": 1000,
                        "min_gain": 0.02}, top_k=2)
     smoke_path = out_dir / f"{name}-smoke.yaml"
     smoke_path.write_text(yaml.safe_dump(smoke, sort_keys=False))

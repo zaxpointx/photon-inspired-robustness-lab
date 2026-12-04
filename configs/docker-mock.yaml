@@ -25,7 +25,7 @@ stop:
   min_trials: 30
   max_trials: 120
   max_minutes: 10
-  window: 40
+  patience: 40
   min_gain: 0.02
 top_k: 5
 # The mock runs in a sibling container on a private Docker network, so private addresses are allowed here.

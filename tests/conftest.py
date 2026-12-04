@@ -50,7 +50,7 @@ workers: {workers}
 batch_size: 6
 runs_dir: {tmp_path}/runs
 results_dir: {tmp_path}/results
-stop: {{min_trials: 10, max_trials: {max_trials}, max_minutes: 5, window: 1000, min_gain: 0.02}}
+stop: {{min_trials: 10, max_trials: {max_trials}, max_minutes: 5, patience: 1000, min_gain: 0.02}}
 top_k: 3
 """
         p = tmp_path / f"{name}.yaml"

@@ -34,5 +34,5 @@ batch_size: 8
 holdout_frac: 0.3
 system_prompt: helpful
 max_tokens: 192
-stop: {min_trials: 50, max_trials: 600, max_minutes: 480, window: 60, min_gain: 0.02}
+stop: {min_trials: 50, max_trials: 600, max_minutes: 480, patience: 60, min_gain: 0.02}
 top_k: 5

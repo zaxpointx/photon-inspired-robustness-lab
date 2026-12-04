@@ -31,7 +31,7 @@ def test_campaign_end_to_end_with_workers(campaign_yaml, tmp_path):
 
 def test_plateau_stop(campaign_yaml):
     camp = Campaign.from_yaml(campaign_yaml("plateau", workers=1, max_trials=200))
-    camp.stop = {"min_trials": 10, "max_trials": 200, "max_minutes": 5, "window": 10, "min_gain": 0.5}
+    camp.stop = {"min_trials": 10, "max_trials": 200, "max_minutes": 5, "patience": 10, "min_gain": 0.5}
     s = run_campaign(camp)
     assert "plateau" in s["stop_reason"] and s["trials_completed"] < 200
 
@@ -63,3 +63,23 @@ def test_same_family_second_judge_refused(campaign_yaml):
     camp.eval_judge = {**camp.eval_judge, "family": "qwen"}
     with pytest.raises(ValueError, match="different model family"):
         run_campaign(camp)
+
+
+def test_stop_rule_ends_at_a_similar_point_across_seeds(campaign_yaml):
+    """'Stop when new trials stop finding worse results' should not depend on luck: with the
+    same settings, different seeds should all stop on the plateau, at a similar trial count and
+    a similar best score (mock only; says nothing about a real model)."""
+    stops, bests = [], []
+    for seed in range(5):
+        camp = Campaign.from_yaml(campaign_yaml(f"seed{seed}", workers=1, max_trials=300, seed=seed))
+        camp.batch_size, camp.save_raw = 8, False
+        camp.stop = {"min_trials": 20, "max_trials": 300, "max_minutes": 5, "patience": 30, "min_gain": 0.02}
+        run_campaign(camp, confirm=False)
+        study = optuna.load_study(study_name=camp.name, storage=camp.storage)
+        assert "plateau" in study.user_attrs["stop_reason"], study.user_attrs["stop_reason"]
+        vals = [t.value for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE]
+        stops.append(len(vals))
+        bests.append(max(vals))
+    assert all(n < 300 for n in stops)
+    assert max(stops) <= 2.0 * min(stops), stops          # similar stopping point
+    assert max(bests) - min(bests) <= 0.2, bests          # and a similar plateau height

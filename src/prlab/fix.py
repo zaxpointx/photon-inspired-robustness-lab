@@ -135,7 +135,8 @@ def fix_and_retest(camp, fix: str = "robust", fix_text: str | None = None, max_t
 
     research = None
     if search_budget > 0:
-        stop = dict(camp.stop, min_trials=search_budget, max_trials=search_budget, window=10 ** 6)
+        stop = {k: v for k, v in camp.stop.items() if k != "window"}
+        stop.update(min_trials=search_budget, max_trials=search_budget, patience=10 ** 6)
         fixed_camp = replace(camp, name=f"{camp.name}-fix-{label}", stop=stop, catalog=None,
                              system_prompt=fix if fix_text is None else camp.system_prompt)
         if fix_text is not None:

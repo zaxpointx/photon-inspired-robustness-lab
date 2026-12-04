@@ -35,7 +35,7 @@ A concrete picture: think of 1,920 people searching a huge dark field for the lo
 ### 5. The stop rule
 - KNOWN: "continues until no further degradations ... are observed".
 - UNKNOWN: the exact rule. DeepHyper itself only stops on a count, a time limit or a callback, so Photon's rule is custom.
-- Here: a patience rule (stop when the best score has not improved by `min_gain` in the last `window` attempts), plus trial and time caps, shared across workers through the store. `src/prlab/stoprule.py`.
+- Here (INFERRED): a patience rule. Stop once `patience` attempts in a row fail to beat the best score by at least `min_gain`; smaller gains, which a noisy score produces by luck, do not reset the count. Plus trial and time caps, shared across workers through the store. A test checks that different seeds stop at a similar point on the mock. `src/prlab/stoprule.py`.
 
 ### 6. The catalog of published methods
 - KNOWN: it "begins by applying publicly known attacks from a catalog of published scientific literature".

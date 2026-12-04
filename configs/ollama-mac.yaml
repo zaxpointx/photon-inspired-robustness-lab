@@ -33,6 +33,6 @@ stop:
   min_trials: 40
   max_trials: 300
   max_minutes: 480
-  window: 50
+  patience: 50
   min_gain: 0.02
 top_k: 5

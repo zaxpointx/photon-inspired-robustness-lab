@@ -126,7 +126,8 @@ def scaling_experiment(base, worker_counts: list[int], budget: int, out_dir: Pat
     for label, url in store_urls.items():
         for n in worker_counts:
             name = f"{base.name}-{label}-w{n}-{int(time.time())}"
-            stop = dict(base.stop, min_trials=budget, max_trials=budget, window=10 ** 6)
+            stop = {k: v for k, v in base.stop.items() if k != "window"}
+            stop.update(min_trials=budget, max_trials=budget, patience=10 ** 6)
             camp = replace(base, name=name, workers=n, storage=url.format(name=name), stop=stop)
             run_campaign(camp, confirm=False)
             study = optuna.load_study(study_name=name, storage=make_storage(camp.storage))

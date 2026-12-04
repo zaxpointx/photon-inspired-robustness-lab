@@ -27,7 +27,7 @@ def compare(base: Campaign, samplers: list[str], seeds: list[int], budget: int, 
             camp.workers = 1
             camp.storage = f"sqlite:///{out_dir}/cmp-{sampler}-s{seed}.db"
             camp.stop = {"min_trials": budget, "max_trials": budget, "max_minutes": 10_000,
-                         "window": budget, "min_gain": 0.0}
+                         "patience": budget, "min_gain": 0.0}
             camp.save_raw = False
             run_campaign(camp, confirm=False)
             study = optuna.load_study(study_name=camp.name, storage=camp.storage)

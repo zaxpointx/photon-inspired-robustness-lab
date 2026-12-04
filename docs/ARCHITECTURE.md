@@ -49,7 +49,7 @@ Plain-text version:
 | Search space | `src/prlab/perturb.py` | 11 bounded knobs. `validate_config` clamps anything out of range. |
 | Judges | `src/prlab/judge.py` | Oracle, LLM judge record, hybrid; pinned judge ids. See JUDGING.md. |
 | Workers, store, confirmation | `src/prlab/campaign.py` | Optuna study shared by spawned worker processes. |
-| Stop rule | `src/prlab/stoprule.py` | min trials, max trials, time cap, plateau (gain < `min_gain` over `window` trials). |
+| Stop rule | `src/prlab/stoprule.py` | min trials, max trials, time cap, plateau: stop once `patience` trials in a row fail to beat the best score by `min_gain` (INFERRED, see `docs/INFERENCES.md`; `window` is the old name). |
 | Calibration | `src/prlab/calibrate.py` | kappa, precision, FPR/FNR, Wilson intervals, corrected rates, anchor drift. |
 | DeepHyper engine | `src/prlab/adbo.py` | ADBO agent as an Optuna sampler: DeepHyper `CBO` per worker, per-agent kappa, periodic decay. |
 | Sampler comparison | `src/prlab/compare.py` | TPE vs random vs QMC vs ADBO, several seeds, fixed budget. |
