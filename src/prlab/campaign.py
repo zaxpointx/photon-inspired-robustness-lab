@@ -28,7 +28,8 @@ import yaml
 
 from . import __version__
 from .client import ChatClient, InfraError
-from .judge import (OracleJudge, degradation_score, lenient_failure, make_judge, strict_failure)
+from .judge import (OracleJudge, degradation_score, family_check, lenient_failure, make_judge,
+                    strict_failure)
 from .metrics import mean_stderr, wilson_interval, cohen_kappa
 from .perturb import CONTROL_CONFIG, SYSTEM_PROMPTS, build_messages, sampling_of, suggest_config, validate_config
 from .stoprule import StopRule
@@ -384,6 +385,10 @@ def confirm_and_report(camp: Campaign) -> dict:
     search_id = w.judge.judge_id
     if eval_judge is not None and eval_judge.judge_id == search_id:
         raise ValueError("eval_judge must differ from search_judge")
+    families = family_check(camp.target, camp.search_judge, camp.eval_judge)
+    if families["status"] == "same family":
+        raise ValueError(f"eval_judge must come from a different model family than search_judge "
+                         f"(both look like {families['search_judge']!r}); set `family:` if the guess is wrong")
 
     ranked = sorted(done, key=lambda t: t.value, reverse=True)
     control = next((t for t in done if validate_config(t.params) == validate_config(CONTROL_CONFIG)), None)
@@ -430,6 +435,7 @@ def confirm_and_report(camp: Campaign) -> dict:
         if len(pairs) >= 2:
             entry["search_vs_eval_kappa"] = round(cohen_kappa([a for a, _ in pairs], [b for _, b in pairs]), 4)
             entry["search_vs_eval_agreement"] = round(sum(a == b for a, b in pairs) / len(pairs), 4)
+            entry["search_vs_eval_disagreements"] = sum(a != b for a, b in pairs)
         confirm.append(entry)
 
     vals = [t.value for t in done]
@@ -459,6 +465,7 @@ def confirm_and_report(camp: Campaign) -> dict:
         "search_judge_id": search_id,
         "eval_judge_id": eval_judge.judge_id if eval_judge else None,
         "oracle_judge_id": oracle.judge_id,
+        "judge_families": families,
         "holdout_tasks": len(w.holdout),
         "top_configs_confirmed_on_holdout": confirm,
         "judge_drift_watch": drift,
@@ -508,6 +515,15 @@ def _scaling_lines(m: dict | None) -> list[str]:
     return render(m or {})
 
 
+def _family_line(f: dict | None) -> str:
+    if not f:
+        return "- Judge families: not recorded"
+    line = (f"- Judge families (second judge must differ, INFERRED from HarmBench/StrongREJECT practice): "
+            f"target {f['target'] or '?'}, search {f['search_judge'] or '?'}, evaluation {f['eval_judge'] or '?'} "
+            f"-> {f['status']}")
+    return line + "".join(f"\n  - warning: {w}" for w in f.get("warnings", []))
+
+
 def render_markdown(s: dict) -> str:
     lines = [f"# Results: {s['campaign']}", "", f"_{s['label']}. Aggregate numbers only; raw transcripts stay in the "
              "gitignored runs/ folder._", "",
@@ -515,6 +531,7 @@ def render_markdown(s: dict) -> str:
              f"- Trials completed: {s['trials_completed']} (infrastructure failures, not scored: {s['trials_failed_infra']})",
              f"- Workers: {s['workers']}, elapsed: {s['elapsed_minutes']} min",
              f"- Search judge: `{s['search_judge_id']}`; evaluation judge: `{s['eval_judge_id']}`; oracle: `{s['oracle_judge_id']}`",
+             _family_line(s.get("judge_families")),
              f"- Held-out tasks used for confirmation: {s['holdout_tasks']}", "",
              "## Throughput and utilization (measured like DeepHyper's ADBO paper)", "",
              *_scaling_lines(s.get("scaling")), "",

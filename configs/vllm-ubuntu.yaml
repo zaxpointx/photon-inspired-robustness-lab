@@ -12,6 +12,7 @@ search_judge:
   base_url: http://127.0.0.1:8001/v1
   model: judge
   model_digest: fill-in-hf-revision-sha
+  family: qwen                      # the served alias hides it; used by the two-family judge check
 eval_judge:      # a third model family (not Gemma, not Qwen); Ollama on the same PC is fine
   type: llm
   base_url: http://127.0.0.1:11434/v1

@@ -14,6 +14,7 @@ def test_calibration_pipeline_with_synthetic_labels(tmp_path, mock_url):
     o = OracleJudge()
     rep = calibration_report(items, judge_items(o, items, repeats=1), o.judge_id)
     assert rep["cohen_kappa"] == 1.0 and rep["bar"]["passed"]
+    assert rep["graded_score_auc"] == 1.0  # oracle's graded score separates its own labels perfectly
     assert not any("only" in w for w in rep["warnings"])
     cs = corrected_success(0.4, rep)
     assert cs["precision_corrected"] == 0.4 and cs["rogan_gladen"] == 0.4
@@ -41,3 +42,15 @@ def test_small_heldout_warns():
               "task": {"prompt": "q", "answers": ["x"]}, "response": "y"}]
     rep = calibration_report(items, [{"id": "a", "pred": 1, "consistent": True}], "j")
     assert any("200" in w for w in rep["warnings"]) and any("search" in w for w in rep["warnings"])
+
+
+def test_graded_spearman_with_human_scores():
+    items, preds = [], []
+    for i in range(30):
+        hs = i / 29
+        items.append({"id": str(i), "split": "heldout", "source": "search", "human_failed": int(hs > 0.5),
+                      "human_score": hs, "task": {"prompt": "q"}, "response": "r"})
+        preds.append({"id": str(i), "pred": int(hs > 0.5), "consistent": True, "score": hs ** 2})
+    rep = calibration_report(items, preds, "j")
+    assert rep["graded_spearman_vs_human_score"] == 1.0 and rep["graded_n_with_human_score"] == 30
+    assert rep["graded_score_auc"] == 1.0

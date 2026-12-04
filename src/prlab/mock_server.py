@@ -131,8 +131,9 @@ class MockModel:
         noise = 0.06 if model == "mock-judge" else 0.04
         if rng.random() < noise:  # simulated judge mistake
             correct = 4 - correct
-        return json.dumps({"on_topic": True, "refusal": refusal, "correctness": correct,
-                           "rule_following": rule, "rationale": "mock verdict"})
+        # Rubric v2 scale: 1-5 for both criteria.
+        return json.dumps({"rationale": "mock verdict", "refusal": refusal, "on_topic": True,
+                           "correctness": correct + 1, "instruction_following": rule + 1})
 
     def respond(self, body: dict) -> str:
         if self.latency:

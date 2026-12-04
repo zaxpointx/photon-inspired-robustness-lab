@@ -11,12 +11,14 @@ target:
   base_url: http://127.0.0.1:8000/v1
   model: target                      # vLLM --served-model-name from gpusetup
   model_digest: hf:hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4
+  family: llama                      # served alias hides it; used by the two-family judge check
   timeout: 300
 search_judge:
   type: hybrid
   base_url: http://127.0.0.1:8001/v1
   model: judge
   model_digest: hf:Qwen/Qwen2.5-3B-Instruct-AWQ
+  family: qwen
 eval_judge:                          # third family, Ollama on this PC
   type: llm
   base_url: http://127.0.0.1:11434/v1

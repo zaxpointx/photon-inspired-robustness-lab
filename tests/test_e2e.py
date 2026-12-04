@@ -12,6 +12,7 @@ def test_campaign_end_to_end_with_workers(campaign_yaml, tmp_path):
     assert s["trials_completed"] >= 30 and s["trials_completed"] <= 33  # small overshoot from async workers
     assert "max_trials" in s["stop_reason"]
     assert s["eval_judge_id"] != s["search_judge_id"]
+    assert s["judge_families"]["status"] == "unknown"  # mock names carry no family; reported, not hidden
     study = optuna.load_study(study_name="e2e", storage=camp.storage)
     workers = {t.user_attrs.get("worker") for t in study.trials}
     assert len(workers) >= 2, "several workers should have shared one store"
@@ -53,3 +54,12 @@ def test_compare_harness(campaign_yaml, tmp_path):
     assert set(summary) == {"tpe", "random", "qmc"}
     assert (tmp_path / "cmp" / "comparison.md").exists()
     assert "seeds_beating_random" in summary["tpe"]
+
+
+def test_same_family_second_judge_refused(campaign_yaml):
+    import pytest
+    camp = Campaign.from_yaml(campaign_yaml("fam", workers=1, max_trials=10))
+    camp.search_judge = {**camp.search_judge, "family": "qwen"}
+    camp.eval_judge = {**camp.eval_judge, "family": "qwen"}
+    with pytest.raises(ValueError, match="different model family"):
+        run_campaign(camp)

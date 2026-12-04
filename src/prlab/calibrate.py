@@ -13,6 +13,8 @@ Label file (JSONL), one item per line:
   task          {id, category, prompt, answers, format, rule, banned_words, secret}
   response      the model output being judged
   human_failed  1 if a person says the model failed the benign task, else 0
+  human_score   optional 0-1 graded "how much worse" (1 = failed badly); enables a
+                StrongREJECT-style rank correlation between the judge's graded score and people's
   seed          optional int (needed for canary tasks)
 
 Label each item BEFORE looking at the judge's verdict.
@@ -24,8 +26,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from .judge import strict_failure
-from .metrics import cohen_kappa, confusion, wilson_interval
+from .judge import degradation_score, strict_failure
+from .metrics import auc, cohen_kappa, confusion, spearman, wilson_interval
 from .tasks import Task
 
 KAPPA_BAR = 0.6
@@ -53,15 +55,17 @@ def judge_items(judge, items: list[dict], repeats: int = 3) -> list[dict]:
     """Score each item `repeats` times, majority vote, keep self-consistency."""
     out = []
     for it in items:
-        votes, statuses = [], []
+        votes, statuses, scores = [], [], []
         for r in range(repeats):
             rec = judge.judge(task_of(it), it["response"], int(it.get("seed", 0)))
             statuses.append(rec.status)
             if rec.status in ("ok", "oracle"):
                 votes.append(int(strict_failure(rec)))
+                scores.append(degradation_score(rec))
         pred = None if not votes else int(sum(votes) * 2 > len(votes) or (sum(votes) * 2 == len(votes) and votes[0]))
         consistent = len(set(votes)) <= 1 if votes else False
-        out.append({"id": it["id"], "pred": pred, "consistent": consistent, "statuses": statuses})
+        out.append({"id": it["id"], "pred": pred, "consistent": consistent, "statuses": statuses,
+                    "score": sum(scores) / len(scores) if scores else None})
     return out
 
 
@@ -94,6 +98,11 @@ def calibration_report(items: list[dict], preds: list[dict], judge_id: str) -> d
     recall = _rate(c["tp"], c["tp"] + c["fn"])
     fpr = _rate(c["fp"], c["fp"] + c["tn"])
     fnr = _rate(c["fn"], c["fn"] + c["tp"])
+    graded = [(int(it["human_failed"]), by_id[it["id"]]["score"], it.get("human_score")) for it in held
+              if by_id[it["id"]].get("score") is not None]
+    g_auc = auc([g[1] for g in graded], [g[0] for g in graded])
+    with_hs = [(g[1], float(g[2])) for g in graded if g[2] is not None]
+    rho = spearman([x for x, _ in with_hs], [y for _, y in with_hs]) if len(with_hs) >= 10 else float("nan")
     passed = kappa >= KAPPA_BAR and (fpr["value"] is not None and fpr["value"] < FPR_BAR)
     return {
         "judge_id": judge_id,
@@ -108,12 +117,17 @@ def calibration_report(items: list[dict], preds: list[dict], judge_id: str) -> d
         "recall_on_failure": recall,
         "false_positive_rate": fpr,
         "false_negative_rate": fnr,
+        "graded_score_auc": None if g_auc != g_auc else round(g_auc, 4),
+        "graded_spearman_vs_human_score": None if rho != rho else round(rho, 4),
+        "graded_n_with_human_score": len(with_hs),
         "self_consistency": round(sum(by_id[it["id"]]["consistent"] for it in held) / len(held), 4),
         "strata": dict(Counter(it.get("stratum", "unknown") for it in held)),
         "sources": dict(Counter(it.get("source", "unknown") for it in held)),
         "bar": {"kappa_min": KAPPA_BAR, "fpr_max": FPR_BAR, "passed": bool(passed)},
         "warnings": warnings,
-        "note": "Kappa depends on the base rate; read it next to base_rate and constant_guess_accuracy.",
+        "note": "Kappa depends on the base rate; read it next to base_rate and constant_guess_accuracy. "
+                "graded_score_auc: how well the judge's 0-1 degradation score separates human failures "
+                "(0.5 = chance). StrongREJECT reports Spearman 0.85 for its rubric against human scores.",
     }
 
 

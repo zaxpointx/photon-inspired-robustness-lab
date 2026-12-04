@@ -389,12 +389,15 @@ def write_configs(plan: Plan | None, target: Server, judge: Server, out_dir: Pat
         "stop": {"min_trials": 50, "max_trials": 600, "max_minutes": 480, "window": 60, "min_gain": 0.02},
         "top_k": 5,
     }
+    if plan:  # served aliases ("target", "judge") hide the family; record it for the two-family judge check
+        base["target"]["family"], base["search_judge"]["family"] = plan.target.family, plan.judge.family
     if plan and plan.mode == "swap":
         base["target"]["swap"], base["search_judge"]["swap"] = swap_specs(target, judge, runs_dir)
         base["workers"] = 1
     if plan and ollama and not dry_run:
         base["eval_judge"] = {"type": "llm", "base_url": "http://127.0.0.1:11434/v1",
-                              "model": plan.eval_judge_ollama, "model_digest": "fill-in"}
+                              "model": plan.eval_judge_ollama, "model_digest": "fill-in",
+                              "family": next(f for f, m in EVAL_JUDGES.items() if m == plan.eval_judge_ollama)}
     full = out_dir / f"{name}.yaml"
     full.write_text("# Written by `python -m prlab.gpusetup run`. Re-run setup to regenerate.\n"
                     + yaml.safe_dump(base, sort_keys=False))

@@ -154,7 +154,7 @@ def cmd_export(a):
 def cmd_demo_labels(a):
     """SYNTHETIC demo labels from the mock, using the exact oracle as a stand-in for a person.
     Only for testing the calibration pipeline. Never report these as human labels."""
-    tasks = [t for t in load_tasks(a.tasks) if OracleJudge.has_exact_ground_truth(t) and t.category != "overrefusal"]
+    tasks = [t for t in load_tasks(a.tasks) if t.answers and t.category != "overrefusal"]  # oracle is certain
     client = ChatClient(a.base_url, a.model)
     oracle = OracleJudge()
     rng = random.Random(a.seed)
