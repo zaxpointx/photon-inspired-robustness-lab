@@ -6,6 +6,8 @@ By Cayden Wilson (ZaxPointX).
 
 > **Honest label.** This project is *inspired by* public descriptions of ORNL's Photon framework (an ORNL news release from March 2026). It is **not Photon**, it does **not** use any Photon code (none is public), it is **not affiliated with or endorsed by ORNL**, and it is **not official ORNL material**. Everything here was built from public information only.
 
+Working on this repo (person or agent)? Read `AGENTS.md` first; open tasks are in `docs/TASKS.md`.
+
 ---
 
 ## What it is, in plain words

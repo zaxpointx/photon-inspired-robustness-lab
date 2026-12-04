@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -r requirements.txt -r requirements-extras.txt && pip install --no-deps -e .
+      - run: pip install -r requirements.txt -r requirements-extras.txt -r requirements-redis.txt && pip install --no-deps -e .
       - run: python -m pytest -q
