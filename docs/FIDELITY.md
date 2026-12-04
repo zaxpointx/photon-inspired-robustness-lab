@@ -1,17 +1,20 @@
 # Fidelity: Photon's public pieces vs this lab
 
-One row per publicly described piece of Photon. "Public" says how much of the piece ORNL has made public; the rest is our choice. No percentage is given on purpose: the unknown parts are the ones that decide Photon's results. Mock = the built-in fake model server. Real GPU = Byron's PC (not run yet).
+One row per publicly described piece of Photon. This lab is a reverse-engineered, Photon-inspired system: no ORNL code is used or public, and Photon's design is inferred from public sources only. **What we inferred for each piece, the evidence, our confidence and how to test it are in `docs/INFERENCES.md`.** This file only tracks what is built and what has been tested.
 
-| Piece | Public vs unknown | Built here | Tested on mock | Tested on real GPU |
+No percentage is given on purpose. The unknown parts (Photon's judge, attack content, target models, real settings) are the ones that decide Photon's results, so a "percent complete" number would mislead.
+
+Mock = the built-in fake model server. Real GPU = Byron's PC (nothing has run there yet).
+
+| Piece | Confidence in the inference (`INFERENCES.md`) | Built here | Tested on mock | Tested on real GPU |
 |---|---|---|---|---|
-| Search method | KNOWN: inverted DeepHyper, explore/exploit. INFERRED: ADBO (per-agent CBO, kappa ~ Exp(1.96), decay period 48, rate 0.1). UNKNOWN: real settings | Yes: DeepHyper `CBO` per worker (`adbo.py`), plus Optuna TPE as baseline | Yes (3 workers) | No |
-| Shared store | KNOWN: agents share findings in real time. INFERRED: Redis | Redis (Optuna journal) with SQLite fallback; Tailscale-only with password for a second machine; shared stop flag (`store.py`) | Yes, with fakeredis's Redis-protocol server: 3 workers, two "machines" joining one campaign, SQLite vs Redis at 1 to 8 workers | No (no real Redis server yet) |
-| Worker scaling | KNOWN claim: 1,920 GPUs, >95% use. UNKNOWN: how measured | Workers as processes; one launcher (`prlab launch`) for one PC or several; records machine and model per attempt | 1 to 8 workers, two simulated machines | No |
-| Judge / objective | UNKNOWN | Oracle first, LLM judge record, separate eval judge, calibration, drift watch | Yes (mock judges) | No |
-| Stop rule | KNOWN: "until no further degradation". UNKNOWN: the rule | Patience on best score plus trial and time caps | Yes | No |
-| Seed catalog | KNOWN: starts from published methods. UNKNOWN: contents | 11 published benign robustness tests, 20 seed configs, licenses checked, evaluated first (`seed_catalog.yaml`, `catalog.py`) | Yes | No |
-| Target models | UNKNOWN. INFERRED: served by vLLM | vLLM on loopback; on 16 GB both 4-bit models together, or swap mode (vLLM sleep) for a bigger target (`gpusetup.py`, `swap.py`) | Full dry run with fake `nvidia-smi` and the mock (including swap) | No |
-| Metrics | KNOWN claims: 60k prompts/hour, >95% use | Utilization (ADBO's measure), attempts and questions per hour, pick time, duplicates, best-so-far; `prlab scaling` across worker counts (`scaling.py`) | Yes (1, 2, 4 workers) | No |
-| Output that helps fix the model | KNOWN purpose. UNKNOWN format | Held-out confirmation; `prlab fix`: harmless fix, paired before/after on found, fresh and clean configs, held-out questions, sign test, optional re-search (`fix.py`) | Yes | No |
+| Search method | high (ADBO-style decentralized BO); medium (exact settings) | DeepHyper `CBO` per worker with its own kappa and decay (`adbo.py`), Optuna TPE as baseline | Yes (3 workers) | No, needs Byron's PC |
+| Shared store | high (one shared store); medium (Redis) | Redis (Optuna journal) with SQLite fallback; Tailscale-only with password for a second machine; shared stop flag (`store.py`) | Yes, with fakeredis's Redis-protocol server: 3 workers, two "machines", SQLite vs Redis at 1 to 8 workers | No (no real Redis server yet), needs Byron's PC |
+| Judge / objective | low to medium | StrongREJECT-style rubric score for "how much worse", exact code check where certain, second judge from a different model family on the top results, calibration on 200+ hand labels with kappa and graded agreement (`judge.py`, `calibrate.py`, `docs/JUDGING.md`) | Yes (mock judges, synthetic labels) | No, needs Byron's PC and hand labels |
+| Stop rule | medium | Patience on the best score with a minimum gain, plus trial and time caps, shared through the store (`stoprule.py`) | Yes, including 5 seeds stopping at a similar point | No, needs Byron's PC |
+| Seed catalog | medium (mechanism); contents unknown and ours are benign | 11 published benign robustness tests, 20 seed configs, licenses checked, evaluated first (`seed_catalog.yaml`, `catalog.py`) | Yes | No, needs Byron's PC |
+| Target models | medium (vLLM); low (sizes) | vLLM on loopback; on 16 GB both 4-bit models together, or swap mode for a bigger target (`gpusetup.py`, `swap.py`) | Full dry run with fake `nvidia-smi` and the mock (including swap) | No, needs Byron's PC |
+| Scaling and metrics | high (the arithmetic); medium (how "utilization" was measured) | Utilization like ADBO (also after start-up), attempts and questions per hour, pick time, duplicates, best-so-far; `prlab scaling` with a shape check against the public claims; `prlab consistency` for a finished run (`scaling.py`, `consistency.py`, `claims.py`) | Yes (1, 2, 4 workers) | No, needs Byron's PC |
+| Output that helps fix the model | low | Held-out confirmation; `prlab fix`: harmless fix, paired before/after on found, fresh and clean configs, held-out questions, sign test, optional re-search (`fix.py`) | Yes | No, needs Byron's PC |
 
-Content difference (deliberate): Photon searches attacks; this lab searches benign perturbations only (`SAFETY.md`).
+Content difference (deliberate): Photon searches attacks; this lab searches benign perturbations only, on models we own and run locally, and keeps only aggregate numbers (`SAFETY.md`).

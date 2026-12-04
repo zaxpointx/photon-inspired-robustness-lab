@@ -2,6 +2,8 @@
 
 Plain-words notes from the finished research in `docs/research/` and `~/Documents/Photon-Project-Folder/02-Research-Markdown/`. Nothing here is new research. This lab is a small, benign-only, local-only study of Photon's publicly described design. It is not Photon and not a replica: no Photon code is public, and the parts that matter most for its results (what it attacks with, how it scores, which models) are not public either.
 
+Every inference, with its evidence, confidence and a way to test it, is in `docs/INFERENCES.md`.
+
 Tags: **KNOWN** means a public source says it. **INFERRED** means it is our best reading of public sources and could be wrong. **UNKNOWN** means nobody outside ORNL can say.
 
 ## What Photon is, in one paragraph
@@ -30,7 +32,8 @@ A concrete picture: think of 1,920 people searching a huge dark field for the lo
 
 ### 4. The judge (how "worse" is scored)
 - UNKNOWN: Photon's objective and judge are not public.
-- Here: an exact code check (oracle) first, then an LLM judge record for answers code cannot check, with a separate search judge and evaluation judge from a different model family, calibration against human labels, and a drift watch. Details: `docs/JUDGING.md`.
+- INFERRED (low to medium confidence) from the public designs of StrongREJECT and HarmBench: a graded score, not a yes/no, with exact checks where possible and a second judge.
+- Here: an exact code check (oracle) where it is certain, a StrongREJECT-style rubric score for how much worse the answer got, a second judge from a different model family re-scoring the top results, calibration against 200+ human labels, and a drift watch. Details: `docs/JUDGING.md`.
 
 ### 5. The stop rule
 - KNOWN: "continues until no further degradations ... are observed".
@@ -75,4 +78,4 @@ Where the lab fills a gap, the choice is ours and written in `PROGRESS.md` under
 - Swap mode has only been tested against the mock's imitation of vLLM sleep mode.
 - The judge has not been calibrated on real model outputs.
 
-The per-piece status table is `docs/FIDELITY.md`.
+The per-piece status table is `docs/FIDELITY.md`; the inferences behind it are in `docs/INFERENCES.md`.

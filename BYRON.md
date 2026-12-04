@@ -19,8 +19,9 @@ This is a small research tool that tests how well a language model running on yo
 ## Run a real campaign (a few hours; leave it alone while it runs)
 1. Start the models and keep them up: `bash scripts/byron_setup.sh --keep-running`
 2. Start the search: `.venv/bin/prlab launch configs/generated/byron-gpu.yaml`
-3. When it finishes, try the fix: `.venv/bin/prlab fix configs/generated/byron-gpu.yaml --search-budget 60`
-4. Optional, measures speed with more workers: `.venv/bin/prlab scaling configs/generated/byron-gpu.yaml --workers 1 2 4 8 --budget 40`
+3. When it finishes, check its numbers hang together: `.venv/bin/prlab consistency configs/generated/byron-gpu.yaml` (a minute, no model calls)
+4. Then try the fix: `.venv/bin/prlab fix configs/generated/byron-gpu.yaml --search-budget 60`
+5. Optional, measures speed with more workers: `.venv/bin/prlab scaling configs/generated/byron-gpu.yaml --workers 1 2 4 8 --budget 40`
 
 ## Stop
 - Stop a campaign cleanly (finishes the current attempt): `.venv/bin/prlab stop configs/generated/byron-gpu.yaml`. Ctrl-C also works.
@@ -29,7 +30,7 @@ This is a small research tool that tests how well a language model running on yo
 
 ## What to send back to Cayden
 - `results/setup/report.md` (always). It leaves out your hostname, IP addresses and user name on purpose.
-- After a campaign: everything in `results/<campaign name>/` (`summary.md`, `fix-*.md`) and `results/scaling-*/scaling.md`. These hold only numbers.
+- After a campaign: everything in `results/<campaign name>/` (`summary.md`, `consistency.md`, `fix-*.md`) and `results/scaling-*/scaling.md`. These hold only numbers.
 - Do **not** send `runs/` (raw questions and answers), `logs/`, or anything in `runs/redis/`.
 
 ## Only if Cayden's Mac should join (later)
