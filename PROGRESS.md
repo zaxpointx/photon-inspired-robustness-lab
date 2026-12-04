@@ -36,8 +36,17 @@ Photon's design is inferred from public sources only (ORNL's 24 March 2026 relea
 - CI also installs `requirements-redis.txt`, so the shared-store tests run on GitHub instead of skipping.
 - Private GitHub repo created for the work (see Decisions).
 
+## Fourth round (2026-12-04): first real models, on Cayden's Mac
+- Runs on this Mac (Apple M4, 32 GB) with Ollama on 127.0.0.1:11434: target Qwen 3.5 9B (`qwen3.5:9b-q4_K_M`), search judge Gemma 4 26B (`gemma4:26b-a4b-it-qat`), evaluation judge Llama 3.1 8B (`llama3.1:8b`, pulled for this; a third family). Guide: `MAC.md`. One script: `bash scripts/mac_run.sh check|smoke|full|fix|stop`. Configs: `configs/mac-smoke.yaml` (6 attempts, TPE), `configs/mac-full.yaml` (catalog first, ADBO, up to 150 attempts or 3 hours).
+- Found and fixed: Qwen and Gemma "think" by default, spend the whole token budget on hidden reasoning and return an empty answer (which would have been scored as a failure). Configs send `reasoning_effort: none`; `prlab check` now passes each spec's `extra_body` and timeout, fails if a model is missing, and flags empty replies.
+- Found and fixed: Ollama's `:cloud` models answer on localhost but run on Ollama's servers, so the loopback check alone let them through. `safety.check_model` now refuses them in every client (8 new tests).
+- Real smoke run (2 workers, 7 attempts, 7.8 min): 84% utilization (93% after start-up), 54 attempts/hour, 113 s per attempt (6 questions), 0.02 s optimizer picks, zero judge parse errors, zero infrastructure failures. Best config (typos 14%, random case 19%, 21 filler sentences) took held-out failure from 0.00 (control) to 0.40 [0.17, 0.69] by the code check; the eval judge (Llama) gave 0.33. `prlab consistency` agrees on everything except the stop rule (expected: capped at 6 attempts).
+- Real fix and retest (`--top-k 2 --fresh 1`): the `robust` prompt cut failures on the search's worst configs from 0.43 to 0.28 on search questions (11 fixed, 2 broken, p=0.02) and 0.54 to 0.38 on held-out questions (4 fixed, 0 broken, p=0.125, too few held-out questions to be sure). It made fresh configs slightly worse (3 broken, 0 fixed): the kind of side effect the held-out check is there to catch.
+- What this does not cover: vLLM, NVIDIA, the 16 GB fit and swap mode (still Byron's PC); judge calibration on hand labels; more than one machine.
+
 ## Next
-- Cayden: load the signing key and run `bash .scratch/step-patches/make_branches.sh`. It turns the snapshots into signed commits on `step0-adbo-docs` ... `step6-byron-docs`, then `step7-inferences` ... `step13-agent-ready`, stacked in order (main untouched). Then push them to the private GitHub repo and send Byron the folder.
+- Cayden: `bash scripts/mac_run.sh full` (1 to 3 hours), then `bash scripts/mac_run.sh fix`. See `MAC.md`.
+- Cayden: load the signing key and run `bash .scratch/step-patches/make_branches.sh`. It turns the snapshots into signed commits on `step0-adbo-docs` ... `step6-byron-docs`, then `step7-inferences` ... `step14-mac-real-models`, stacked in order (main untouched). Then push them to the private GitHub repo and send Byron the folder.
 - Open work for agent sessions is in `docs/TASKS.md`; rules in `AGENTS.md`.
 - Byron: follow `BYRON.md` (dry run, real setup, send `results/setup/report.md`; after a campaign also `consistency.md`).
 - After the first real report: run `prlab consistency` on the smoke run, check the model fit and swap mode, hand-label 200+ real outputs (including search outputs) to calibrate the judge, then a full campaign, `prlab scaling` (1 2 4 8 workers, enough budget for 10+ attempts per worker) and `prlab fix`.

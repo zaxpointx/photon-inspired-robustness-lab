@@ -25,17 +25,30 @@ def cmd_mock(a):
 
 def cmd_check(a):
     camp = Campaign.from_yaml(a.config)
+    problems = []
     for role, spec in (("target", camp.target), ("search_judge", camp.search_judge), ("eval_judge", camp.eval_judge)):
         if not spec or spec.get("type") == "oracle":
             print(f"{role}: oracle (no model)")
             continue
         c = ChatClient(spec["base_url"], spec["model"], allow_private=spec.get("allow_private", camp.allow_private),
+                       timeout=float(spec.get("timeout", 120)), extra_body=spec.get("extra_body"),
                        swap=spec.get("swap"))
         t0 = time.time()
         models = c.models()
-        print(f"{role}: {spec['base_url']} reachable, model {spec['model']!r} listed: {spec['model'] in models}")
-        out = c.chat([{"role": "user", "content": "Reply with the single word: ready"}], max_tokens=8)
+        listed = spec["model"] in models
+        print(f"{role}: {spec['base_url']} reachable, model {spec['model']!r} listed: {listed}")
+        if not listed:
+            problems.append(f"{role}: model {spec['model']!r} is not on the server (pull or serve it first)")
+            continue
+        out = c.chat([{"role": "user", "content": "Reply with the single word: ready"}], max_tokens=16)
         print(f"  sample reply {out.strip()[:40]!r} in {time.time() - t0:.2f}s")
+        if not out.strip():
+            problems.append(f"{role}: empty reply. A thinking model may be spending its whole token budget on "
+                            "hidden reasoning; add `extra_body: {reasoning_effort: none}` to its spec")
+    if problems:
+        print("\nPROBLEMS:\n  " + "\n  ".join(problems))
+        raise SystemExit(1)
+    print("\nall models answered")
 
 
 def cmd_run(a):

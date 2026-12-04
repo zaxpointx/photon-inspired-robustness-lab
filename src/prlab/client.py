@@ -12,7 +12,7 @@ import time
 import urllib.error
 import urllib.request
 
-from .safety import check_endpoint
+from .safety import check_endpoint, check_model
 
 
 class InfraError(RuntimeError):
@@ -24,6 +24,7 @@ class ChatClient:
                  timeout: float = 120.0, retries: int = 3, allow_private: bool = False,
                  max_tokens: int = 192, extra_body: dict | None = None, swap: dict | None = None):
         check_endpoint(base_url, allow_private=allow_private)
+        check_model(model)
         self.swap = None
         if swap:  # GPU swap mode: see prlab.swap
             from .swap import SwapGate

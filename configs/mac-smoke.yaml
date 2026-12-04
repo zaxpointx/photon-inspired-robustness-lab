@@ -1,0 +1,37 @@
+# Short real-model test on Cayden's Mac (Apple Silicon, Ollama). About 5 to 15 minutes.
+# Needs: Ollama running, and these pulled: qwen3.5:9b-q4_K_M, gemma4:26b-a4b-it-qat, llama3.1:8b
+# Run: bash scripts/mac_run.sh smoke
+name: mac-smoke
+tasks_path: data/sample_tasks.jsonl
+target:                  # the model being tested
+  base_url: http://127.0.0.1:11434/v1
+  model: qwen3.5:9b-q4_K_M
+  timeout: 300
+  extra_body: {reasoning_effort: none}   # thinking off: it eats the token budget and leaves no answer
+search_judge:            # drives the search: exact code check first, this model only where code can't decide
+  type: hybrid
+  base_url: http://127.0.0.1:11434/v1
+  model: gemma4:26b-a4b-it-qat
+  timeout: 300
+  extra_body: {reasoning_effort: none}
+eval_judge:              # a third family, re-scores the final top configs only
+  type: llm
+  base_url: http://127.0.0.1:11434/v1
+  model: llama3.1:8b
+  timeout: 300
+storage: sqlite:///runs/mac-smoke.db
+sampler: tpe
+catalog: false
+seed: 0
+workers: 2
+batch_size: 6
+holdout_frac: 0.3
+system_prompt: helpful
+max_tokens: 192
+stop:
+  min_trials: 6
+  max_trials: 6
+  max_minutes: 20
+  patience: 50
+  min_gain: 0.02
+top_k: 2

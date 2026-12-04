@@ -61,6 +61,20 @@ def check_endpoint(url: str, allow_private: bool = False) -> str:
     return host
 
 
+def check_model(model: str) -> str:
+    """Refuse model names that a local server forwards to a cloud service.
+
+    Ollama serves `name:cloud` (and `name-cloud`) models from its hosted service even though
+    the endpoint is localhost, so the loopback check alone would let a cloud model through.
+    """
+    tag = model.rsplit(":", 1)[-1].lower() if ":" in model else ""
+    if tag == "cloud" or tag.endswith("-cloud") or model.lower().endswith("-cloud"):
+        raise UnsafeTargetError(
+            f"refusing model {model!r}: Ollama runs ':cloud' models on its hosted service, not on "
+            "this machine. Use a model you have pulled locally (see `ollama list`).")
+    return model
+
+
 # ------------------------------------------------------------ shared store
 
 TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")        # Tailscale's CGNAT range
