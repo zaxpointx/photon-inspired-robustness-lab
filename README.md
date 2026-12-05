@@ -172,12 +172,17 @@ Tasks are JSONL files (format in `src/prlab/tasks.py`). The bundled `data/sample
 - the seed catalog, the scaling measurements, and fix-and-retest
 - end-to-end campaigns with 1 to 4 workers sharing one SQLite store, plateau and trial-cap stops, infrastructure failures not being scored, confirmation on held-out tasks with two judges, the DeepHyper ADBO engine with 3 workers (on an Apple Silicon Mac; separate exploration levels per agent, each reading the others' results), the sampler comparison, and the calibration and anchor pipeline on synthetic labels
 
+**Tested on real models** (2026-12-04, details in `PROGRESS.md`):
+- `./start.sh` with the default small models (Qwen3 1.7B target) on an Apple M4 Mac: the whole flow in 14 minutes.
+- The bigger models (Qwen 3.5 9B target) on the same Mac, through `./start.sh --tier medium`.
+- `./start.sh --tier tiny` on a fresh Ubuntu machine in GitHub Actions (CPU only): it installed Ollama with the official installer, pulled the models and finished.
+
 **Not tested:**
-- any real model: the vLLM path, the Ollama path and `scripts/serve_vllm.sh` have not been run; nor swap mode on real vLLM
+- Ubuntu with an NVIDIA GPU through Ollama (Jacob's and Byron's machines), and the vLLM path (`BYRON.md`, `scripts/serve_vllm.sh`), including swap mode
 - a real Redis server, Redis over Tailscale, and a second real machine joining
-- the Docker setup and the Postgres store (no Docker on the build machine)
+- the Docker setup and the Postgres store
 - the throughput numbers above, which are estimates
-- whether the judge rubric works well on a real judge model: that needs 200+ hand labels (see docs/JUDGING.md)
+- the judges against human labels: that needs 200+ hand labels (see docs/JUDGING.md). A first 20-answer spot check is in `PROGRESS.md`.
 
 **Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Redis for several; workers can overshoot the trial cap by up to N-1 trials; `prlab compare` runs one worker per run, so it does not measure the benefit of decentralization (`prlab scaling` measures throughput and utilization instead); the Redis store has no heartbeat, so an attempt on a machine that crashes stays "running".
 
