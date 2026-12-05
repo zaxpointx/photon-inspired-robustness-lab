@@ -94,3 +94,22 @@ def test_headline_prefers_the_code_check():
     page = render({"campaign": "x", "meta": {"target_model": "qwen3:1.7b"},
                    "top_configs_confirmed_on_holdout": top, "best_so_far_curve": [0.1, 0.4]})
     assert "40%" in page and "fake model" not in page
+
+
+def test_ctrl_c_stops_workers_cleanly(campaign_yaml, slow_mock_url, tmp_path):
+    """Ctrl-C reaches the whole process group; workers finish their attempt and the report is written."""
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time
+    cfg = campaign_yaml("sigint", workers=2, max_trials=5000, url=slow_mock_url)
+    p = subprocess.Popen([sys.executable, "-m", "prlab", "run", str(cfg)], start_new_session=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(6)
+    os.killpg(p.pid, signal.SIGINT)
+    out, _ = p.communicate(timeout=180)
+    assert p.returncode == 0, out[-2000:]
+    summary = json.loads((tmp_path / "results" / "sigint" / "summary.json").read_text())
+    assert summary["stop_reason"] == "stopped by hand (Ctrl-C)"
+    assert summary["trials_completed"] > 0

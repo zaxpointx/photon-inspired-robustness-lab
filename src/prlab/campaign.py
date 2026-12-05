@@ -251,6 +251,11 @@ def _stop_callback(camp: Campaign, rule: StopRule, start: float):
 
 
 def _worker_main(camp: Campaign, worker_id: int):
+    if mp.current_process().name != "MainProcess":
+        # Ctrl-C goes to the whole terminal process group. Workers ignore it; the launcher
+        # turns it into the shared stop flag, so each worker finishes its current attempt.
+        import signal
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
     storage = make_storage(camp.storage)
     log_dir = str(Path(camp.runs_dir) / camp.name / "deephyper" / f"worker{worker_id}")
     study = optuna.load_study(study_name=camp.name, storage=storage,
@@ -355,8 +360,15 @@ def run_campaign(camp: Campaign, confirm: bool = True) -> dict | None:
         procs = [ctx.Process(target=_worker_main, args=(camp, i)) for i in range(camp.workers)]
         for p in procs:
             p.start()
-        for p in procs:
-            p.join()
+        try:
+            for p in procs:
+                p.join()
+        except KeyboardInterrupt:
+            print("\n[prlab] Ctrl-C: asking every worker to stop after its current attempt "
+                  "(press Ctrl-C again to quit at once)", flush=True)
+            request_stop(camp, "stopped by hand (Ctrl-C)")
+            for p in procs:
+                p.join()
     if not confirm:
         return None
     if not is_head(camp):
