@@ -47,6 +47,7 @@ The first run downloads about 7 GB of models and takes 15 to 30 minutes in all. 
 | `./start.sh --tier medium` | Bigger models (about 27 GB), wants 32 GB of memory or a 16 GB+ GPU. |
 | `./start.sh --tier mock` | No models at all: a fake model checks that everything is wired up, in seconds. |
 | `./start.sh --seed 1` | An independent run. The same seed makes the same search choices on the same questions, so repeat runs with seed 0 mostly repeat each other. |
+| `./start.sh --holdout data/local/gsm8k_heldout.jsonl` | Re-test on 100 math word problems the search never sees, scored exactly by code, for much tighter ranges. Make the file first with `.venv-lab/bin/python scripts/fetch_gsm8k.py` (downloads GSM8K's test split, MIT license). Takes about 45 minutes with the small models. |
 | `./start.sh --yes --no-open` | Don't ask before downloading, don't open a browser. |
 
 To stop the search early, press Ctrl-C. Workers finish the attempt in progress, then the checks and the results page still run on what was found. A second Ctrl-C quits at once.

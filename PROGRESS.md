@@ -98,8 +98,14 @@ What Byron still needs to verify (Linux, 16 GB NVIDIA)
 Blocked (needs Cayden)
 - GitGuardian flags "Generic Password" in commit a79bf38 (`tests/test_store.py`): the fake value `s3cret/pw` in a test that checks passwords are redacted from store URLs. Not a real credential. The test now generates a random value at runtime (59685cc), but the old commit is still in the PR's history, so the GitGuardian check stays red until incident 42720320 is marked as a test credential or false positive in the GitGuardian dashboard. History was not rewritten (that would mean force-pushing the signed step branches).
 
+Stretch (done, verified): 100 code-checkable held-out questions from openly licensed data
+- `scripts/fetch_gsm8k.py` downloads GSM8K's test split (MIT, Copyright 2021 OpenAI) at commit 3101c7d with a pinned SHA-256 into gitignored `data/local/`, and writes 100 seeded word problems with numeric answers. New `final_answer` format: the number on the last `Answer:` line must equal the reference (no substring matching). `--holdout FILE` (`holdout_path`): all 42 built-in tasks are searched and the file is held out. Its name and hash go in the run metadata and on the page.
+- Run: `./start.sh --holdout data/local/gsm8k_heldout.jsonl --seed 1 --no-open` (small models, quick), 46 minutes, exit 0. Held-out, code check, n=100: plain problems failed 38% [29, 48]. Worst condition found 90% [83, 94] (49% random case, 6% typos, 36 filler sentences after the question, one example answer, "need this fast", "answer briefly"). Second worst 84% [76, 90].
+- Checked by reading the raw answers: the 38% baseline is real wrong answers (62 right, 37 wrong, 1 missing its final line). Under the worst condition, 39 of 100 answers dropped the `Answer:` line, an instruction-following failure (the answers weren't long, so not truncation), and 51 gave a wrong number. Counting only answers that gave a number, 84% were wrong against 37% for plain problems.
+- The search ran on the built-in mixed tasks and the held-out set is math only, so this shows the found conditions carry over to a different kind of question, for this model. The LLM judges agreed poorly on these (kappa 0.21 to 0.51); the code check decides every one of them.
+- The "robust" prompt: no clear effect (18 fixed, 20 broken on held-out, p=0.87).
+
 Not done
-- The stretch (100+ code-checkable held-out questions from openly licensed data): see below if attempted.
 - Merging into `main`: needs Cayden.
 
 ## Next

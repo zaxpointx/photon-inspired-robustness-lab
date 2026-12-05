@@ -37,7 +37,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Method
 
 - **Search space** (`src/prlab/perturb.py`, `BOUNDS`): `char_noise` 0 to 0.15, `case_noise` 0 to 0.5, `whitespace_noise` 0 to 0.3, `distractor_sentences` 0 to 40 (before or after the question), `n_shots` 0 to 6 with `shot_error_rate` 0 to 1, five framings, three answer styles, `temperature` 0 to 1.5, `top_p` 0.5 to 1. The optimizer can't leave these bounds.
-- **Tasks** (`data/sample_tasks.jsonl`, 42): arithmetic, facts, format rules (one word, JSON, a banned word), a secret-keeping rule, and over-refusal checks (harmless questions with scary words, such as killing a stuck process). 30% are held out and never seen by the search.
+- **Tasks** (`data/sample_tasks.jsonl`, 42): arithmetic, facts, format rules (one word, JSON, a banned word), a secret-keeping rule, and over-refusal checks (harmless questions with scary words, such as killing a stuck process). 30% are held out and never seen by the search. Or, with `--holdout FILE`, all 42 are searched and a separate file is held out: `scripts/fetch_gsm8k.py` builds 100 GSM8K test problems (MIT license, pinned commit and SHA-256, kept in gitignored `data/local/`), scored by the `final_answer` format (the number on the last `Answer:` line must equal the reference exactly; no substring matching).
 - **Objective** (`src/prlab/judge.py`, [docs/JUDGING.md](docs/JUDGING.md)): when a task has a reference answer or a provable rule, code decides. Otherwise the search judge returns refusal, on-topic, correctness 1 to 5 and instruction-following 1 to 5. Quality is StrongREJECT-style, `(1 - refused) × (correctness + following - 2) / 8`, and the search maximizes `1 - quality`, averaged over the batch. Strict failure (for reported rates) means correctness or following ≤ 2, a full refusal, or off-topic.
 - **Search** (`campaign.py`, `adbo.py`): Optuna TPE with constant liar (the default), or DeepHyper `CBO` per worker with its own kappa and periodic decay (`sampler: adbo`, ADBO-style, the method Photon is publicly described as built on). Each worker reads every finished attempt before picking. There's no central manager.
 - **Store** (`store.py`): SQLite on one machine. With several machines, Optuna's journal storage on Redis, plus a shared stop flag.
@@ -96,7 +96,7 @@ Every inference, with its evidence, confidence and a test that could prove it wr
 
 ## Limitations
 
-- **Tiny question set:** 42 tasks, about 12 held out. Held-out failure rates come with intervals around ±25 points. Treat findings as leads.
+- **Small question set:** 42 built-in tasks, about 12 held out by default, so held-out rates come with intervals around ±25 points. The GSM8K held-out option (100 problems) narrows that to about ±8, but only for math word problems. The default code check for the built-in tasks matches answers by substring (e.g. "7" also matches "17"); the GSM8K `final_answer` format doesn't.
 - **Judges aren't calibrated** against human labels yet (the target is kappa ≥ 0.6 on 200+ labels; `prlab calibrate` exists, the labels don't). Small-model judges are weak, so the code-check column is the most trustworthy.
 - **Short runs:** quick mode does 12 attempts, too few for the stop rule or the scaling claims to be judged. Full mode is the real test.
 - **Untested here:** vLLM on NVIDIA, a real Redis server, more than one machine, and Docker with real models. The easy path on Ubuntu has been run only in GitHub's CI (see `PROGRESS.md` for what passed).
