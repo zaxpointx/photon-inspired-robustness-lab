@@ -57,6 +57,18 @@ Our lab's tests are far lighter (one setting on a batch of about 8 short questio
 
 Short runs (under 10 attempts per worker, or start-up over 10% of the run) are marked "can't judge" instead of blaming an inference.
 
+## Experiments that test single rows (built in round 7)
+
+| Row | Experiment | Command |
+|---|---|---|
+| Search, Shared store | Independent agents on one store vs one central optimizer handing out work, same budget and workers (research experiment E1): best-so-far and utilization | `prlab compare CONFIG --ablation coordination` |
+| Judge | Graded score vs yes/no score as the search objective, both measured on the strict failure rate | `prlab compare CONFIG --ablation objective` |
+| Judge | Do the oracle and the two judges rank the confirmed configs the same way (E3, Spearman) | in every `summary.md` |
+| Seed catalog | With vs without the published-test seeds, best found in the first 20% of the budget (E4) | `prlab compare CONFIG --ablation seeds` |
+| Stop rule | After a plateau stop, search one more patience window and report whether a clearly worse result turned up (E5) | `search_past_stop: true` in the config; result in `summary.md` and `consistency.md` |
+
+Each has run on the mock only, so far. Mock results test the plumbing, not the inference.
+
 ## What would change this table
 
 - An ORNL paper, talk or code release: replace inferences with facts and lower or raise confidence.

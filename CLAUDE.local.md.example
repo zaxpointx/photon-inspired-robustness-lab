@@ -1,0 +1,7 @@
+# Local notes for my machine (copy to CLAUDE.local.md, which is gitignored)
+
+- OS and hardware: e.g. Ubuntu 24.04, RTX 4070 12 GB, 32 GB RAM.
+- Lab environment: `.venv-lab/` (made by `./start.sh`). Run tests with `.venv-lab/bin/python -m pytest -q`.
+- GPU research environment, if used: `.venv/` and `.venv-vllm/` (made by `scripts/byron_setup.sh`).
+- Machine label for shared runs: `export PRLAB_MACHINE=<a short name>`.
+- Anything else my agent should know about this machine (paths, models already pulled, quirks).

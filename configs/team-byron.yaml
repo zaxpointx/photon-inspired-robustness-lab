@@ -1,4 +1,4 @@
-# Two-machine campaign, Byron's PC side (the head: it starts the campaign and writes the report).
+# Two-machine campaign, the GPU PC side (the head: it starts the campaign and writes the report).
 # Same `name` and `tasks_path` as configs/team-mac.yaml; both point at one Redis store.
 #   bash scripts/redis_tailscale.sh start --tailnet
 #   export PRLAB_REDIS_URL=redis://127.0.0.1:6380/0 PRLAB_REDIS_PASSWORD=$(cat runs/redis/password) PRLAB_MACHINE=byron-pc

@@ -1,8 +1,9 @@
-# Two-machine campaign, Cayden's Mac side (joins the campaign Byron's PC started).
+# Two-machine campaign, the Ollama side (any Mac or Linux machine with Ollama; joins the campaign
+# the GPU PC started).
 # Same `name` and `tasks_path` as configs/team-byron.yaml. The store is Byron's Redis,
-# reached over Tailscale only, with the password Byron sent privately:
+# reached over Tailscale only, with the password the GPU PC's owner sent privately:
 #   export PRLAB_REDIS_URL=redis://<byron-tailscale-ip-or-name.ts.net>:6380/0
-#   export PRLAB_REDIS_PASSWORD=<password>  PRLAB_MACHINE=cayden-mac
+#   export PRLAB_REDIS_PASSWORD=<password>  PRLAB_MACHINE=<a label, e.g. jacob-pc>
 #   .venv/bin/prlab launch configs/team-mac.yaml
 # Model servers stay on the Mac (Ollama on 127.0.0.1). The target is the same base model as
 # Byron's (Llama 3.1 8B) in a different 4-bit format; every attempt records machine and model,

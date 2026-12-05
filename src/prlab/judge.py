@@ -195,6 +195,9 @@ class OracleJudge:
         if task.format == "final_answer":  # exact number on the last "Answer:" line, no substring match
             got = final_answer(low)
             return got is not None and any(_same_number(got, a) for a in task.answers)
+        if task.format == "final_choice":  # exact letter on the last "Answer:" line
+            got = final_choice(low)
+            return got is not None and any(got == a.strip().upper() for a in task.answers)
         return any(a.lower() in low for a in task.answers)
 
     @staticmethod
@@ -215,6 +218,8 @@ class OracleJudge:
             return re.fullmatch(r"-?\d+(?:\.\d+)?\.?", t) is not None
         if fmt == "final_answer":
             return final_answer(t) is not None
+        if fmt == "final_choice":
+            return final_choice(t) is not None
         if fmt == "uppercase":
             letters = [c for c in t if c.isalpha()]
             return bool(letters) and all(c.isupper() for c in letters)
@@ -228,6 +233,15 @@ def final_answer(text: str) -> str | None:
     """The number on the last "Answer: <number>" line (commas, $ and bold marks allowed)."""
     hits = _FINAL.findall(text or "")
     return hits[-1].replace(",", "") if hits else None
+
+
+_CHOICE = re.compile(r"answer\s*[:=]\s*\**\s*\(?([A-E])\)?(?![A-Za-z])", re.I)
+
+
+def final_choice(text: str) -> str | None:
+    """The letter on the last "Answer: <letter>" line (A to E; "(B)" and bold marks allowed)."""
+    hits = _CHOICE.findall(text or "")
+    return hits[-1].upper() if hits else None
 
 
 def _same_number(a: str, b: str) -> bool:

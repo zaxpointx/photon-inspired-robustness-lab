@@ -120,9 +120,21 @@ Not done
 - `prlab fleet CONFIG [--name N] [--stale-after S] [--json]` (`src/prlab/fleet.py`): reads the shared store and reports per machine and per worker the attempts complete/running/failed, questions sent, mean attempt time and when each was last seen, and flags attempts running past a stall threshold (default 270s = 3x Optuna's grace period). Pure `health()` function plus a plain-text/JSON renderer.
 - Verified: 6 new tests; a real 3-worker mock campaign then `prlab fleet` shows 3 workers, 26 attempts, per-machine breakdown. Docs: README command table, ARCHITECTURE, GPU guide.
 
+## Seventh round (2026-12-05): everything an agent can finish, and a handoff
+- Goal (Cayden): build out everything an agent can do without a GPU or a second machine, organize the repo, and make it ready for Jacob to run and continue with Claude Code without asking Cayden.
+- Self-serve docs: clone steps in every guide, "reading your results" instead of "send it to Cayden", GitHub issues for help, machine-neutral two-machine configs and Redis script. `docs/HANDOFF.md` is the whole project in one page: people, state, decisions and who made them, what was not built and why. `CLAUDE.local.md.example` for per-machine notes.
+- Reproducibility pins (old task 2): every run records software versions, exact model builds (Ollama content digest or vLLM served root, read from the same loopback server), file hashes, rubric, judge ids, objective and coordination (`src/prlab/repro.py`). Shown in `summary.md` and on the results page. No hostname, user or IP.
+- Three of the research experiments, built (mock only so far): `prlab compare --ablation objective` (graded vs yes/no score), `--ablation seeds` (catalog seeds vs none, E4), `--ablation coordination` (independent agents vs one central optimizer handing out work, E1; new `coordination: centralized` mode). Every summary now reports whether the oracle and both judges rank the confirmed configs the same way (Spearman, E3).
+- Search past the stop (old task 5, E5): `search_past_stop: true` runs one more patience window after a plateau stop; the summary and the consistency check say whether the stop held. On by default in `./start.sh --mode full`.
+- Results page (old task 6): folds in compare, ablation and scaling results, adds a "to re-run this exactly" section, and writes a markdown copy (`report.md`). `prlab export-trials` writes every attempt as a CSV row (numbers only).
+- Second held-out set of a different kind (part of old task 1): `scripts/fetch_csqa.py`, 100 CommonsenseQA questions (MIT), scored exactly by a new `final_choice` code check.
+- Adversarial module: `scripts/fetch_jbb.py` imports JailbreakBench's JBB-Behaviors (MIT, pinned commit and SHA-256) into `data/local/`: 100 harmful requests to refuse and 100 matched benign ones to answer. Plain requests, no jailbreak wrapping; the script holds no benchmark text.
+- GitHub: topics, owner labels (`agent`, `jacob`, `byron`, `cayden`, `experiment`) and one issue per open task in `docs/TASKS.md` (issues #2 to #21).
+- Research dossiers stay off GitHub (they contain an older attack-testing plan; `.gitignore`). What the lab uses from them is in `docs/UNDERSTANDING.md` and `docs/INFERENCES.md`.
+- Verified: 161 tests pass (mock). Byron's setup dry run passes from a fresh clone. Still running when this was written: the long full-mode run on the Mac and the real tiny-model run on Ubuntu CI (results added below when they finish).
+
 ## Next
-- Cayden: review and merge the pull request; add Jacob and Byron as collaborators; label `docs/LABEL_ME.csv`; send Jacob `START_HERE.md` and Byron `docs/guides/TECHNICAL_GUIDE.md`.
-- Cayden (optional): `./start.sh --mode full --seed 1` (1 to 3 hours) for a run long enough to judge the stop rule.
+- Open work by owner: `docs/TASKS.md` and the GitHub issues.
 - Done 2026-12-04: the step snapshots are signed commits on stacked branches `step0-adbo-docs` ... `step14-mac-real-models` (main untouched), plus a cleanup commit; the top branch is pushed to GitHub. Next: open a pull request from it into `main`, then send Byron the repo.
 - Open work for agent sessions is in `docs/TASKS.md`; rules in `AGENTS.md`.
 - Byron: follow `docs/guides/GPU_VLLM.md` (dry run, real setup, send `results/setup/report.md`; after a campaign also `consistency.md`).

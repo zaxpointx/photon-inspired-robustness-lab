@@ -63,4 +63,4 @@ When `./start.sh` stops, its last lines say why. Lines starting with `!!` come f
 
 ## Still stuck
 
-Send Cayden the last 40 lines of the terminal output, plus your OS version and `ollama --version`. Don't send `runs/`: it holds the raw questions and answers.
+Open an issue on the GitHub repo with the last 40 lines of the terminal output, plus your OS version and `ollama --version`. Don't attach `runs/`: it holds the raw questions and answers.

@@ -34,6 +34,7 @@ def _check(name: str, measured: str, expected: str, verdict: str, why: str, susp
 
 
 def check_numbers(m: dict, *, workers_configured: int, batch_size: int, totals: dict, gpus: float = 1.0,
+                  past_stop: dict | None = None,
                   stop_reason: str | None = None, stop_progress: dict | None = None) -> dict:
     """Pure function over the scaling numbers of one run (`scaling.measure`) plus trial totals
     ({"n", "infra_errors", "judge_parse_errors", "judge_refusals"}). Returns the report dict."""
@@ -145,8 +146,17 @@ def check_numbers(m: dict, *, workers_configured: int, batch_size: int, totals: 
     sr = stop_reason or ""
     if not sr or sr.startswith("stopped by hand") or not stop_progress:
         checks.append(_check("stop rule", sr or "unknown", "a plateau", "can't judge", "no stop information recorded"))
+    elif sr.startswith("plateau") and past_stop and past_stop.get("clearly_worse_found"):
+        checks.append(_check(
+            "stop rule", sr[:80], "a plateau that holds", "disagrees",
+            f"searching {past_stop['extra_trials']} more attempts past the stop raised the best by "
+            f"{past_stop['gain']} (at least {past_stop['min_gain']}), so the stop came too early",
+            "Stop rule (patience and min_gain suit this model's noise)"))
     elif sr.startswith("plateau"):
-        checks.append(_check("stop rule", sr[:80], "a plateau", "agrees", "the search stopped finding worse results"))
+        held = (f"; searching {past_stop['extra_trials']} more attempts found nothing clearly worse"
+                if past_stop else "")
+        checks.append(_check("stop rule", sr[:80], "a plateau", "agrees",
+                             "the search stopped finding worse results" + held))
     else:
         still = stop_progress.get("trials_since_gain", 0) < stop_progress.get("patience", 0) / 2
         checks.append(_check(
@@ -200,7 +210,8 @@ def consistency_report(camp, gpus: float = 1.0) -> dict:
     rule = camp.stop_rule()
     rep = check_numbers(m, workers_configured=camp.workers, batch_size=camp.batch_size, totals=totals, gpus=gpus,
                         stop_reason=study.user_attrs.get("stop_reason"),
-                        stop_progress=rule.progress(_completed_values(study)))
+                        stop_progress=rule.progress(_completed_values(study)),
+                        past_stop=study.user_attrs.get("past_stop"))
     rep["campaign"] = camp.name
     rep["gpus"] = gpus
     out = Path(camp.results_dir) / camp.name

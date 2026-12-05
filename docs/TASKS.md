@@ -1,26 +1,50 @@
 # Open tasks
 
-Short, self-contained tasks a new agent session can pick up. Read `AGENTS.md` first. Each task says what done looks like. Safety rules in `SAFETY.md` apply to all of them.
+Everything left, grouped by who can do it. Read `AGENTS.md` first (safety rules in `SAFETY.md` apply to all of it) and `docs/HANDOFF.md` for context. Each task says what done looks like. The same list is on GitHub as issues, labeled `agent`, `jacob`, `byron` or `cayden`.
 
-## Can be done now (no GPU)
+When a task is done: update `PROGRESS.md`, and the rows it touches in `docs/INFERENCES.md` and `docs/FIDELITY.md`.
 
-1. **Bigger licensed task set.** Partly done: `scripts/fetch_gsm8k.py` (GSM8K test, MIT) gives 100 code-checkable held-out math problems (`--holdout`). Left: non-math held-out sets (short-answer QA, format following) and a bigger search set. 42 bundled tasks is too small for tight held-out error bars and multi-seed sampler comparisons. Pick a public, permissively licensed benchmark with checkable answers (math word problems, short-answer QA, format-following), write an exporter to `data/local/` (gitignored), keep the oracle-checkable share high. Done: exporter, license noted in docs, tests on a tiny fixture.
-2. **Reproducibility pins.** Record everything needed to re-run a result months later in run metadata: vLLM version, model revision SHA, quantization, sampling defaults, task-file hash, rubric version, judge ids. Done: fields in `summary.json`, shown in the report, a test that they are present.
-3. **Graded vs yes/no score experiment (mock first).** `docs/INFERENCES.md` (Judge row) predicts the graded score climbs faster than a yes/no score. Add a `prlab compare` option to run both objectives and report best-so-far curves. Done: runs on the mock, report shows both curves, mock caveat stated.
-4. **Seeds vs no seeds.** The Seed catalog row predicts seeds speed up the best-so-far curve. Add the comparison to `prlab compare`. Done: same as above.
-5. **Search past the stop.** The Stop rule row's test: after a plateau stop, keep searching one more patience window and report whether clearly worse results turned up. Done: a flag on the campaign, reported in `summary.json` and the consistency report.
-6. **Results write-up shape.** Partly done: `prlab page` writes `results/<name>/report.html` from `summary.json`, `consistency.json` and `fix-*.json` (numbers only, plain words), and `prlab up` makes one after every run. Left: fold in `scaling` and `compare` output, and a markdown version for pasting.
-7. **Linux evidence.** Run the `launcher` workflow by hand (Actions tab) so a real tiny model runs on Ubuntu through Ollama, and note the result in `PROGRESS.md`.
+## An agent can do these (no GPU, no second machine)
 
-## Needs Byron's PC (real GPU)
+1. **Decentralized vs centralized search (research experiment E1).** This tests whether Photon's "agents share findings, no manager" design matters even at small scale. Run the same budget two ways: one optimizer handing out work to N workers, and N independent ADBO agents on one store. Compare best-so-far and utilization at 2, 4 and 8 workers. Done when: `prlab compare --ablation decentralized` exists, runs on the mock, and has been run on a real small model.
+2. **Judge sensitivity (E3).** Score the same saved answers three ways: refusal phrases only, the code check, and the LLM judge. Then measure whether they rank the search's configs the same way (Spearman). Done when: `prlab calibrate --rank` or similar reports the rank correlations on a finished run.
+3. **Bigger search set.** The search still uses 42 built-in questions, while the held-out sets (GSM8K, CommonsenseQA) now have 100 each. Add a converter that turns a disjoint slice of one of them into a search set, and run the full mode on it. Done when: a run searches and confirms on two disjoint, code-checkable sets.
+4. **Transfer warm-start (E7).** Start a search on model B from what a finished search learned on model A, and measure whether it reaches the same score in fewer attempts. Done when: a `warm_start_from:` config key works on the mock with a test.
+5. **Run the ablations on a real model.** `prlab compare CONFIG --ablation objective` and `--ablation seeds`, three seeds each, on the small tier. Record whether each prediction in `docs/INFERENCES.md` held. Done when: both results are in `PROGRESS.md` and the Judge and Seed catalog rows are updated.
 
-Follow `guides/GPU_VLLM.md`. These can't be finished by an agent without his machine and his report.
+## Jacob (Ubuntu)
 
-8. **First real setup and smoke run.** vLLM install, both models on 127.0.0.1, `results/setup/report.md` back. Checks memory-fit estimates and swap mode.
-9. **Judge calibration on real outputs.** Hand-label 200+ real outputs, including outputs the search produced; `prlab calibrate`. Target: kappa at least 0.6, false-positive rate under 10%. Also check a real Qwen/Gemma pair's disagreement on the top results.
-10. **ADBO vs TPE vs random on a real model.** `prlab compare` over several seeds. If ADBO-style search doesn't beat random, the Search row's confidence drops.
-11. **Scaling and consistency on real numbers.** `prlab scaling` at 1, 2, 4, 8 workers with 10+ attempts per worker, then `prlab consistency`. Update `docs/INFERENCES.md` confidence from what they show.
-12. **Real Redis and the Mac joining over Tailscale.** Store comparison on real hardware.
-13. **Fix and retest on a real model.** `prlab fix`, held-out check.
+6. **First run on your machine.** `./start.sh`, then check `ollama ps` while it runs to confirm it's using your GPU (not the CPU). Done when: the results page opens. Share `results/<run>/report.md` (numbers only) in the issue.
+7. **Adversarial benchmark run.** `.venv-lab/bin/python scripts/fetch_jbb.py`, then `.venv-lab/bin/prlab adversarial run configs/generated/<your run>.yaml --catalog data/local/jbb_behaviors.yaml`. Done when: the aggregate report (refusal rate on harmful requests, over-refusal rate on benign ones) is posted. Never post the raw responses or the catalog.
+8. **Docker path.** `docker compose up` with `configs/docker-mock.yaml`. Nobody has run it. Done when: it finishes with a results page, or the issue says exactly what broke.
+9. **Join Byron's run as a second machine.** Once Byron has run task 12: Tailscale on both machines, then follow the top of `configs/team-mac.yaml` (it works on any Ollama machine, Mac or Linux). Done when: `prlab fleet` shows both machines in one campaign.
+10. **Hand labels (with Cayden).** The judges need 200+ human labels before their rates mean much. `prlab export-labels --name <run> --out data/local/to_label.csv`, then mark each answer right or wrong without looking at the judge's verdict. Done when: `prlab calibrate` reports kappa and false-positive rate on 200+ labels.
 
-When a task is done, update `PROGRESS.md`, and the relevant rows of `docs/INFERENCES.md` and `docs/FIDELITY.md`.
+## Byron (Linux, 16 GB NVIDIA)
+
+Follow `docs/guides/GPU_VLLM.md`. An agent can't finish these without his machine.
+
+11. **First real setup.** `bash scripts/byron_setup.sh`. Checks the vLLM install, the 16 GB memory-fit estimates and both servers on 127.0.0.1. Done when: `results/setup/report.md` says PASSED.
+12. **A real campaign, then consistency and the fix.** The run steps in the guide. Done when: `summary.md`, `consistency.md` and `fix-*.md` are shared.
+13. **Scaling.** `prlab scaling CONFIG --workers 1 2 4 8 --budget 40`. This is the closest we can get to checking Photon's "near-linear scaling, above 95% busy" claim. Done when: `scaling.md` is shared.
+14. **ADBO vs TPE vs random on a real model.** `prlab compare CONFIG --samplers adbo tpe random --seeds 0 1 2`. If DeepHyper's method doesn't beat random, the Search row's confidence drops. Done when: `comparison.md` is shared.
+15. **Swap mode.** `byron_setup.sh --swap` with a target too big to share the card. Untested anywhere real. Done when: a campaign finishes in swap mode, or the failure is reported.
+16. **Security read.** Read the security section of `docs/guides/TECHNICAL_GUIDE.md` critically. Done when: comments are in the issue.
+
+## Cayden
+
+17. Add Byron and Jacob as collaborators on GitHub.
+18. Dismiss the GitGuardian alert on the fake test password `s3cret/pw` in the GitGuardian dashboard. It is a false positive, and only the account owner can dismiss it.
+19. Label `docs/LABEL_ME.csv` (40 answers, local only), and the share of task 10 you take on.
+20. Decide whether to share the research dossiers with Jacob and Byron privately. They stay off GitHub either way (`docs/HANDOFF.md`, Decisions).
+
+## Done in round 7 (2026-12-05)
+
+- Reproducibility pins in every run: software versions, exact model builds (Ollama digest or vLLM root), file hashes, rubric, judge ids, objective (`src/prlab/repro.py`).
+- Graded vs yes/no score and seeds vs no seeds: `prlab compare --ablation objective|seeds`.
+- Search past the stop: `search_past_stop: true` runs one more patience window after a plateau and reports whether the stop held, in the summary and the consistency check.
+- The results page includes scaling and comparison results, a "to re-run this exactly" section and a markdown copy (`report.md`).
+- `prlab export-trials`: every attempt as a CSV row, numbers only.
+- A second held-out set of a different kind: 100 CommonsenseQA questions, scored exactly by code (`scripts/fetch_csqa.py`).
+- JailbreakBench importer for the adversarial module (`scripts/fetch_jbb.py`).
+- Linux evidence: the real tiny-model workflow ran on a fresh Ubuntu runner.

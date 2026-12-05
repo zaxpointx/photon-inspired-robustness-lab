@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Shared results store for prlab: a Redis server on this machine (Byron's PC).
+# Shared results store for prlab: a Redis server on this machine (the one that hosts the run).
 #
 #   bash scripts/redis_tailscale.sh start         Redis on 127.0.0.1 only (one machine)
 #   bash scripts/redis_tailscale.sh start --tailnet   also listen on this PC's Tailscale address,
-#                                                 so Cayden's Mac can join over Tailscale
+#                                                 so other machines can join over Tailscale
 #   bash scripts/redis_tailscale.sh stop | status | url
 #
 # Safety rules (also enforced by prlab, see src/prlab/safety.py check_store):
@@ -64,7 +64,7 @@ EOF
     cli ping >/dev/null && echo "Redis is up on: $BIND (port $PORT), password in $DIR/password"
     if [[ " $* " == *" --tailnet "* ]]; then
       echo "If ufw is on, allow it on the Tailscale interface only:  sudo ufw allow in on tailscale0 to any port $PORT proto tcp"
-      echo "Send Cayden the password privately (not in the setup report). His Mac uses:"
+      echo "Send the password privately to whoever runs the other machine (never in a report). They use:"
       echo "  export PRLAB_REDIS_URL=redis://$(tailscale ip -4 | head -1):$PORT/0"
       echo "  export PRLAB_REDIS_PASSWORD=<the password>"
     fi

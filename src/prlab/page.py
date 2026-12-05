@@ -118,7 +118,8 @@ code{font-size:13px;background:var(--line);padding:1px 5px;border-radius:4px}
 """
 
 
-def render(summary: dict, consistency: dict | None = None, fixes: list[dict] | None = None) -> str:
+def render(summary: dict, consistency: dict | None = None, fixes: list[dict] | None = None,
+           extras: list[tuple[str, str]] | None = None) -> str:
     e = html.escape
     meta = summary.get("meta", {})
     fam = summary.get("judge_families", {})
@@ -164,6 +165,10 @@ def render(summary: dict, consistency: dict | None = None, fixes: list[dict] | N
                  f"<li>Each attempt asked {meta.get('batch_size', '?')} everyday questions (math, facts, formatting rules, "
                  "harmless requests) with one set of harmless changes applied, and scored how much worse the answers got.</li>"
                  f"<li>Stopped because: {e(str(summary.get('stop_reason', '?')))}.</li>"
+                 + (f"<li>Searched past the stop: {e(str((summary.get('past_stop') or {}).get('verdict')))} "
+                    f"({(summary.get('past_stop') or {}).get('extra_trials')} more attempts).</li>"
+                    if summary.get("past_stop") else "")
+                 + 
                  f"<li>Target <code>{e(str(meta.get('target_model')))}</code>, judged by a different model family "
                  f"({e(str(fam.get('search_judge')))}) and re-checked by a third ({e(str(fam.get('eval_judge')))}). "
                  f"Family check: {e(str(fam.get('status', '?')))}.</li></ul>"
@@ -224,6 +229,24 @@ def render(summary: dict, consistency: dict | None = None, fixes: list[dict] | N
                      f"({sc.get('steady_utilization', 0):.0%} after start-up). Photon's public claim is above 95% on "
                      "thousands of GPUs.</li></ul></div>")
 
+    # experiments run on the same config: sampler comparisons, ablations, scaling
+    for title, md in extras or []:
+        parts.append(f"<h2>{e(title)}</h2><div class='card wrap'>{_md_table(md)}</div>")
+
+    pins = summary.get("reproducibility")
+    if pins:
+        env = pins.get("environment", {})
+        items = [f"Python {env.get('python')} on {env.get('os')}; "
+                 + ", ".join(f"{k} {v}" for k, v in env.get("packages", {}).items())]
+        for role in ("target", "search_judge", "eval_judge"):
+            m = pins.get(role)
+            if m:
+                items.append(f"{role.replace('_', ' ')}: {m.get('model')} ({m.get('server')}), "
+                             f"build {str(m.get('digest'))[:19]}")
+        items.append(f"rubric {pins.get('rubric_version')}, objective {pins.get('objective')}")
+        parts.append("<h2>To re-run this exactly</h2><div class=card><ul>"
+                     + "".join(f"<li>{e(i)}</li>" for i in items) + "</ul></div>")
+
     parts.append("<h2>Read this before quoting any number</h2><div class=card><ul>"
                  "<li>Small models and small question sets: the ranges above are wide on purpose.</li>"
                  "<li>The judges are language models that have not been checked against human labels yet. "
@@ -237,12 +260,88 @@ def render(summary: dict, consistency: dict | None = None, fixes: list[dict] | N
     return "".join(parts)
 
 
+def _md_table(md: str) -> str:
+    """Tiny markdown-to-HTML for the experiment reports prlab writes itself: tables and paragraphs."""
+    e = html.escape
+    out, table = [], []
+    def flush():
+        if table:
+            rows = [r for r in table if not set(r.replace("|", "").strip()) <= set("-: ")]
+            cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
+            head = "".join(f"<th>{e(c)}</th>" for c in cells[0])
+            body = "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in r) + "</tr>" for r in cells[1:])
+            out.append(f"<table><tr>{head}</tr>{body}</table>")
+            table.clear()
+    for line in md.splitlines():
+        if line.startswith("|"):
+            table.append(line)
+            continue
+        flush()
+        s = line.strip()
+        if s and not s.startswith("#"):
+            out.append(f"<p class=muted>{e(s.strip('*_'))}</p>")
+    flush()
+    return "".join(out)
+
+
+def _extras(camp) -> list[tuple[str, str]]:
+    """Experiment reports on this config, if any were run: compare, ablations, scaling."""
+    found = []
+    cmp_dir = Path(camp.results_dir, f"compare-{camp.name}")
+    for name, title in (("comparison.md", "Search strategies compared"),
+                        ("ablation-objective.md", "Graded vs yes/no score"),
+                        ("ablation-seeds.md", "Starting from published tests vs not"),
+                        ("ablation-coordination.md", "Independent agents vs one central optimizer")):
+        p = cmp_dir / name
+        if p.exists():
+            found.append((title, p.read_text()))
+    for p in sorted(Path(camp.results_dir).glob(f"scaling-{camp.name}*/scaling.md")):
+        found.append(("More workers, more speed?", p.read_text()))
+    return found
+
+
+def render_markdown(summary: dict, consistency: dict | None = None, fixes: list[dict] | None = None,
+                    extras: list[tuple[str, str]] | None = None) -> str:
+    """The same story as the HTML page, as markdown for pasting into an issue, chat or doc."""
+    meta = summary.get("meta", {})
+    lines = [f"# What made {meta.get('target_model', 'the model')} do worse", "",
+             f"Run `{summary.get('campaign')}`. Photon-inspired, harmless-only robustness search. Not Photon, not ORNL.",
+             ""]
+    hl = headline(summary)
+    if hl:
+        b, c = hl["best_rate"], hl["control_rate"]
+        lines += [f"- Plain questions failed: {_pct(c[0])} ({_ci(c[1])})",
+                  f"- Worst condition found failed: {_pct(b[0])} ({_ci(b[1])}) on {b[2]} held-out questions",
+                  "- The condition: " + "; ".join(describe(hl["best"].get("params", {}))), ""]
+    lines += [f"- Attempts: {summary.get('trials_completed')} by {summary.get('workers')} workers, "
+              f"{summary.get('elapsed_minutes', 0):.1f} min",
+              f"- Stopped because: {summary.get('stop_reason')}"]
+    if summary.get("past_stop"):
+        lines.append(f"- Searched past the stop: {summary['past_stop']['verdict']}")
+    for fx in fixes or []:
+        lines += ["", f"## Fix tried: `{fx.get('fix')}`", "", "| Conditions | Questions | Before | After | Fixed / broken |",
+                  "|---|---|---|---|---|"]
+        for r in fx.get("rows", []):
+            lines.append(f"| {r.get('configs')} | {r.get('questions')} | {_pct(r['before']['failure_rate'])} | "
+                         f"{_pct(r['after']['failure_rate'])} | {r.get('fixed', 0)} / {r.get('broken', 0)} |")
+    if consistency:
+        lines += ["", "## Health checks", "", "| Check | Verdict | Why |", "|---|---|---|"]
+        lines += [f"| {c['check']} | {c['verdict']} | {c['why']} |" for c in consistency.get("checks", [])]
+        lines += ["", consistency.get("overall", "")]
+    for title, md in extras or []:
+        lines += ["", f"## {title}", ""] + [x for x in md.splitlines() if not x.startswith("# ")]
+    lines += ["", "Numbers only. Raw questions and answers stay on the machine that ran it."]
+    return "\n".join(lines) + "\n"
+
+
 def write_page(camp) -> Path:
     folder = Path(camp.results_dir, camp.name)
     summary = json.loads((folder / "summary.json").read_text())
     cons = folder / "consistency.json"
     consistency = json.loads(cons.read_text()) if cons.exists() else None
     fixes = [json.loads(p.read_text()) for p in sorted(folder.glob("fix-*.json"))]
+    extras = _extras(camp)
     out = folder / "report.html"
-    out.write_text(render(summary, consistency, fixes))
+    out.write_text(render(summary, consistency, fixes, extras))
+    (folder / "report.md").write_text(render_markdown(summary, consistency, fixes, extras))
     return out

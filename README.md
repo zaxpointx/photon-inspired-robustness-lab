@@ -191,6 +191,8 @@ Measure your own: the `run` command prints prompts per hour at the end.
 | `scripts/redis_tailscale.sh start [--tailnet]` | the shared Redis store: loopback, plus Tailscale only with `--tailnet`, always with a password |
 | `prlab report CONFIG` | re-runs the confirmation step and rewrites the summary |
 | `prlab compare CONFIG` | TPE vs random vs QMC (and `adbo`, DeepHyper) across seeds at a fixed budget |
+| `prlab compare CONFIG --ablation objective\|seeds\|coordination` | tests three of our guesses about Photon: graded vs yes/no score, starting from published tests vs not, independent agents vs one central optimizer |
+| `prlab export-trials CONFIG` | every attempt as a CSV row (settings, scores, timing, machine), numbers only |
 | `prlab export-labels --name NAME` | samples search outputs into `data/local/` for hand labeling |
 | `prlab calibrate CONFIG --labels FILE` | judge vs hand labels: kappa, precision, false-positive rate, Wilson intervals |
 | `prlab anchor CONFIG --labels FILE` | re-scores the frozen anchor set to catch judge drift |
@@ -221,7 +223,7 @@ Tasks are JSONL files (format in `src/prlab/tasks.py`). The bundled `data/sample
 - the throughput numbers above, which are estimates
 - the judges against human labels: that needs 200+ hand labels (see docs/JUDGING.md). A first 20-answer spot check is in `PROGRESS.md`.
 
-**Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Redis for several; workers can overshoot the trial cap by up to N-1 trials; `prlab compare` runs one worker per run, so it does not measure the benefit of decentralization (`prlab scaling` measures throughput and utilization instead); the Redis store has no heartbeat, so an attempt on a machine that crashes stays "running".
+**Known limits:** small built-in task set; the mock's behavior is invented; SQLite is fine for one machine, use Redis for several; workers can overshoot the trial cap by up to N-1 trials; `prlab compare` runs one worker per run, except `--ablation coordination`, which compares decentralized agents with one central optimizer at the config's worker count; the Redis store has no heartbeat, so an attempt on a machine that crashes stays "running".
 
 ## License
 

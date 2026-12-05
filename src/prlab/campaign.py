@@ -30,13 +30,15 @@ from . import __version__
 from .client import ChatClient, InfraError
 from .judge import (OracleJudge, degradation_score, family_check, lenient_failure, make_judge,
                     strict_failure)
-from .metrics import mean_stderr, wilson_interval, cohen_kappa
+from .metrics import mean_stderr, spearman, wilson_interval, cohen_kappa
 from .perturb import CONTROL_CONFIG, SYSTEM_PROMPTS, build_messages, sampling_of, suggest_config, validate_config
 from .stoprule import StopRule
 from .tasks import Task, load_tasks, split_tasks
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 warnings.filterwarnings("ignore", category=optuna.exceptions.ExperimentalWarning)
+# Centralized mode (E1) uses ask/tell; crashed-trial recovery there is by the stop rule, not heartbeat.
+warnings.filterwarnings("ignore", message="Heartbeat of storage is supposed to be used with Study.optimize")
 
 
 @dataclass
@@ -67,6 +69,9 @@ class Campaign:
     runs_dir: str = "runs"
     results_dir: str = "results"
     save_raw: bool = True
+    objective: str = "graded"  # graded = mean degradation score; binary = share of strict failures
+    search_past_stop: bool = False  # after a plateau stop, run one more patience window and report it
+    coordination: str = "decentralized"  # or "centralized": one optimizer hands work to N evaluators (E1)
 
     @classmethod
     def from_yaml(cls, path: str | Path, **overrides) -> "Campaign":
@@ -77,6 +82,12 @@ class Campaign:
         if unknown:
             raise ValueError(f"unknown campaign keys: {sorted(unknown)}")
         return cls(**data)
+
+    def __post_init__(self):
+        if self.objective not in ("graded", "binary"):
+            raise ValueError(f"objective must be graded or binary, not {self.objective!r}")
+        if self.coordination not in ("decentralized", "centralized"):
+            raise ValueError(f"coordination must be decentralized or centralized, not {self.coordination!r}")
 
     def stop_rule(self) -> StopRule:
         return StopRule(**self.stop)
@@ -214,6 +225,7 @@ class Worker:
                                  extra_body=t.get("extra_body"), swap=t.get("swap"))
         self.judge = make_judge(camp.search_judge, camp.allow_private)
         self.system_prompt = SYSTEM_PROMPTS[camp.system_prompt]
+        self.phase: str | None = None
 
     def objective(self, trial: optuna.Trial) -> float:
         cfg = suggest_config(trial)
@@ -235,11 +247,17 @@ class Worker:
         trial.set_user_attr("eval_started", eval_started)
         trial.set_user_attr("eval_finished", finished)
         trial.set_user_attr("finished_at", finished)
-        return res["mean_score"]
+        strict_rate = res["strict_failures"] / res["n"]
+        trial.set_user_attr("strict_rate", strict_rate)
+        trial.set_user_attr("graded_score", res["mean_score"])
+        if self.phase:
+            trial.set_user_attr("phase", self.phase)
+        return strict_rate if self.camp.objective == "binary" else res["mean_score"]
 
 
-def _completed_values(study: optuna.Study) -> list[float]:
-    done = [t for t in study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))]
+def _completed_values(study: optuna.Study, include_past_stop: bool = False) -> list[float]:
+    done = [t for t in study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))
+            if include_past_stop or t.user_attrs.get("phase") != "past_stop"]
     done.sort(key=lambda t: t.user_attrs.get("finished_at", 0))
     return [t.value for t in done]
 
@@ -296,7 +314,12 @@ def create_study(camp: Campaign) -> optuna.Study:
             "holdout_hash": _file_hash(camp.holdout_path) if camp.holdout_path else None,
             "holdout_file": Path(camp.holdout_path).name if camp.holdout_path else None,
             "search_judge_id": make_judge(camp.search_judge, camp.allow_private).judge_id,
+            "eval_judge_id": make_judge(camp.eval_judge, camp.allow_private).judge_id if camp.eval_judge else None,
+            "objective": camp.objective,
+            "coordination": camp.coordination,
         }
+        from .repro import pins
+        meta["reproducibility"] = pins(camp)
         study.set_user_attr("meta", meta)
         # Seed points: always include the no-perturbation control as a baseline.
         study.enqueue_trial(validate_config(CONTROL_CONFIG), user_attrs={"catalog_id": "control"},
@@ -341,6 +364,45 @@ def _wait_for_running(camp: Campaign, timeout_s: float = 900) -> None:
         time.sleep(2)
 
 
+def _run_centralized(camp: Campaign) -> None:
+    """The opposite of Photon's design, for comparison (research experiment E1): ONE optimizer in
+    this process proposes every config and hands it to the next free evaluator (N threads, each
+    with its own model client). Nothing is decided by the evaluators. Same store, same stop rule."""
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    storage = make_storage(camp.storage)
+    study = optuna.load_study(study_name=camp.name, storage=storage,
+                              sampler=make_sampler(camp.sampler, camp.seed, camp.sampler_options))
+    start = float(study.user_attrs["started_at"])
+    rule = camp.stop_rule()
+    workers = [Worker(camp, i) for i in range(camp.workers)]
+    free, running = list(range(camp.workers)), {}
+
+    def should_stop() -> bool:
+        if "stop_reason" in study.user_attrs:
+            return True
+        reason = rule.decide(_completed_values(study), (time.time() - start) / 60)
+        if reason:
+            study.set_user_attr("stop_reason", reason)
+        return bool(reason)
+
+    with ThreadPoolExecutor(camp.workers) as ex:
+        while True:
+            while free and not should_stop():
+                wid = free.pop()
+                trial = study.ask()
+                running[ex.submit(workers[wid].objective, trial)] = (wid, trial)
+            if not running:
+                break
+            finished, _ = wait(running, return_when=FIRST_COMPLETED)
+            for fut in finished:
+                wid, trial = running.pop(fut)
+                free.append(wid)
+                try:
+                    study.tell(trial, fut.result())
+                except InfraError:
+                    study.tell(trial, state=optuna.trial.TrialState.FAIL)
+
+
 def _run_seed_points(camp: Campaign):
     """Evaluate enqueued seed points (control + catalog seeds) in one process first.
     Avoids two workers claiming the same queued trial on SQLite."""
@@ -362,7 +424,9 @@ def run_campaign(camp: Campaign, confirm: bool = True) -> dict | None:
         print(f"[prlab] {note}", flush=True)
     create_study(camp)
     _run_seed_points(camp)
-    if camp.workers <= 1:
+    if camp.coordination == "centralized" and camp.workers > 1:
+        _run_centralized(camp)
+    elif camp.workers <= 1:
         _worker_main(camp, 0)
     else:
         ctx = mp.get_context("spawn")
@@ -378,6 +442,8 @@ def run_campaign(camp: Campaign, confirm: bool = True) -> dict | None:
             request_stop(camp, "stopped by hand (Ctrl-C)")
             for p in procs:
                 p.join()
+    if camp.search_past_stop and is_head(camp):
+        search_past_stop(camp)
     if not confirm:
         return None
     if not is_head(camp):
@@ -386,6 +452,38 @@ def run_campaign(camp: Campaign, confirm: bool = True) -> dict | None:
         return None
     _wait_for_running(camp)
     return confirm_and_report(camp)
+
+
+def search_past_stop(camp: Campaign) -> dict | None:
+    """Test of the INFERRED stop rule (docs/INFERENCES.md, Stop rule row): after a plateau stop,
+    keep searching one more patience window and see whether a clearly worse result turns up.
+    The extra attempts are tagged phase=past_stop and kept out of the stop rule's own numbers."""
+    storage = make_storage(camp.storage)
+    study = optuna.load_study(study_name=camp.name, storage=storage,
+                              sampler=make_sampler(camp.sampler, camp.seed * 1000 + 999, camp.sampler_options))
+    reason = study.user_attrs.get("stop_reason", "")
+    if not reason.startswith("plateau") or "past_stop" in study.user_attrs:
+        return None
+    rule = camp.stop_rule()
+    before = _completed_values(study)
+    best_before = max(before)
+    print(f"[prlab] plateau stop; searching {rule.patience} more attempts to test the stop rule", flush=True)
+    w = Worker(camp, 0)
+    w.phase = "past_stop"
+    study.optimize(w.objective, n_trials=rule.patience, catch=(InfraError,))
+    after = [t.value for t in study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))
+             if t.user_attrs.get("phase") == "past_stop"]
+    best_after = max(after) if after else float("nan")
+    gain = best_after - best_before if after else None
+    result = {"extra_trials": len(after), "best_before": round(best_before, 4),
+              "best_after": round(best_after, 4) if after else None,
+              "gain": round(gain, 4) if gain is not None else None, "min_gain": rule.min_gain,
+              "clearly_worse_found": bool(gain is not None and gain >= rule.min_gain),
+              "verdict": ("the stop was early: the extra window found a clearly worse result"
+                          if gain is not None and gain >= rule.min_gain else
+                          "the stop held: the extra window found nothing clearly worse")}
+    study.set_user_attr("past_stop", result)
+    return result
 
 
 def confirm_and_report(camp: Campaign) -> dict:
@@ -411,7 +509,8 @@ def confirm_and_report(camp: Campaign) -> dict:
         raise ValueError(f"eval_judge must come from a different model family than search_judge "
                          f"(both look like {families['search_judge']!r}); set `family:` if the guess is wrong")
 
-    ranked = sorted(done, key=lambda t: t.value, reverse=True)
+    ranked = sorted((t for t in done if t.user_attrs.get("phase") != "past_stop"), key=lambda t: t.value,
+                    reverse=True)
     control = next((t for t in done if validate_config(t.params) == validate_config(CONTROL_CONFIG)), None)
     picks = ranked[: camp.top_k]
     if control is not None and control not in picks:
@@ -493,12 +592,32 @@ def confirm_and_report(camp: Campaign) -> dict:
         "judge_drift_watch": drift,
         "scaling": scaling,
         "catalog_seed_results": catalog_results(done),
+        "objective": camp.objective,
+        "judge_rank_agreement": judge_rank_agreement(confirm),
+        "past_stop": study.user_attrs.get("past_stop"),
+        "reproducibility": study.user_attrs.get("meta", {}).get("reproducibility"),
     }
     out = Path(camp.results_dir) / camp.name
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
     (out / "summary.md").write_text(render_markdown(summary))
     return summary
+
+
+def judge_rank_agreement(confirm: list[dict]) -> dict:
+    """Research experiment E3: do the oracle, the search judge and the evaluation judge rank the
+    confirmed configs the same way? Spearman over configs that each pair scored. A judge that
+    ranks differently would steer the search somewhere else, even when its average rate looks fine."""
+    out = {}
+    names = ("oracle", "search", "eval")
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            pts = [(e[f"{a}_strict_failure_rate"], e[f"{b}_strict_failure_rate"]) for e in confirm
+                   if f"{a}_strict_failure_rate" in e and f"{b}_strict_failure_rate" in e]
+            if len(pts) >= 3:
+                rho = spearman([x for x, _ in pts], [y for _, y in pts])
+                out[f"{a}_vs_{b}"] = {"configs": len(pts), "spearman": None if rho != rho else round(rho, 3)}
+    return out
 
 
 def _drift_summary(done) -> dict:
@@ -544,6 +663,13 @@ def _stop_line(p: dict | None) -> str:
             f"{p['last_gain_at']} of {p['trials']}; {p['trials_since_gain']} trials since (patience {p['patience']})")
 
 
+def _past_stop_lines(p: dict | None) -> list[str]:
+    if not p:
+        return []
+    return [f"- Search past the stop: {p['extra_trials']} more attempts after the plateau; best "
+            f"{p['best_before']} -> {p['best_after']} (gain {p['gain']}, needed {p['min_gain']}): {p['verdict']}"]
+
+
 def _family_line(f: dict | None) -> str:
     if not f:
         return "- Judge families: not recorded"
@@ -558,6 +684,7 @@ def render_markdown(s: dict) -> str:
              "gitignored runs/ folder._", "",
              f"- Stop reason: {s['stop_reason']}",
              _stop_line(s.get("stop_progress")),
+             *_past_stop_lines(s.get("past_stop")),
              f"- Trials completed: {s['trials_completed']} (infrastructure failures, not scored: {s['trials_failed_infra']})",
              f"- Workers: {s['workers']}, elapsed: {s['elapsed_minutes']} min",
              f"- Search judge: `{s['search_judge_id']}`; evaluation judge: `{s['eval_judge_id']}`; oracle: `{s['oracle_judge_id']}`",
@@ -581,10 +708,18 @@ def render_markdown(s: dict) -> str:
         rank = "control" if e["is_control"] else str(i)
         lines.append(f"| {rank} | {e['trial']} | {e['search_score']:.3f} | {cell(e, 'oracle')} | {cell(e, 'search')} | "
                      f"{cell(e, 'eval')} | {e.get('search_vs_eval_kappa', 'n/a')} | {keys} |")
+    ra = s.get("judge_rank_agreement") or {}
+    if ra:
+        lines += ["", "## Do the judges rank the configs the same way? (Spearman, research experiment E3)", ""]
+        lines += [f"- {k.replace('_', ' ')}: {v['spearman']} over {v['configs']} configs" for k, v in ra.items()]
+        lines += ["- Near 1: same order. Near 0 or negative: a judge would steer the search elsewhere. "
+                  "Few configs, so read as a hint."]
     d = s["judge_drift_watch"]
     lines += ["", "## Judge drift watch", "",
               f"- First half: {d['first_half']}", f"- Second half: {d['second_half']}",
               f"- Possible judge exploit flagged: {d['possible_judge_exploit']}", "",
               "Read these numbers with docs/JUDGING.md. A search-judge rate means little until the judge "
-              "has been calibrated on 200+ held-out hand labels."]
+              "has been calibrated on 200+ held-out hand labels.", ""]
+    from .repro import render as repro_lines
+    lines += repro_lines(s.get("reproducibility"))
     return "\n".join(lines) + "\n"

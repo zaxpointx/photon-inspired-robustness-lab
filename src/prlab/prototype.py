@@ -175,6 +175,8 @@ def build_config(tier_name: str, mode_name: str, name: str, base_url: str) -> di
         "max_tokens": 192,
         "stop": dict(mode["stop"]),
         "top_k": mode["top_k"],
+        # full mode tests its own stop rule: after a plateau, one more patience window (docs/INFERENCES.md)
+        "search_past_stop": bool(mode["catalog"]),
     }
 
 
