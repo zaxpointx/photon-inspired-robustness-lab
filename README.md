@@ -6,6 +6,8 @@ By Cayden Wilson (ZaxPointX).
 
 > **Honest label.** This project is *inspired by* public descriptions of ORNL's Photon framework (an ORNL news release from March 2026). It is **not Photon**, it does **not** use any Photon code (none is public), it is **not affiliated with or endorsed by ORNL**, and it is **not official ORNL material**. Everything here was built from public information only.
 
+**📄 Read the full report:** [Photon-Lab-Manual.pdf](docs/manual/Photon-Lab-Manual.pdf) (67 pages) — how Photon works, what this project built, the results so far, and how to run it. Click it on GitHub, then use the **Download** button to read it offline.
+
 **Just want to run it?** [START_HERE.md](START_HERE.md): `./start.sh` on a Mac or Linux PC (or double-click `Start.command` on a Mac) downloads small models, runs the whole search and opens a results page. If something breaks: [docs/guides/TROUBLESHOOTING.md](docs/guides/TROUBLESHOOTING.md).
 
 | Read this | If you want |
