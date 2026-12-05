@@ -13,12 +13,11 @@ This is a Photon-inspired lab built from public information. It is not Photon an
 
 ## Get the code
 
-The repository is private, so ask Cayden to add your GitHub account, then:
+The repository is private, so ask Cayden to add your GitHub account and accept the invite email. Then:
 
 ```bash
 git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
 cd photon-inspired-robustness-lab
-git checkout prototype-one-click   # until it is merged into main
 ```
 
 ## Run it

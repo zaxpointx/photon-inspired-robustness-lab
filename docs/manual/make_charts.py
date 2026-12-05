@@ -44,6 +44,7 @@ if DARK:  # the same hues lightened for a near-black page; same meanings
     INK, MUTED, FAINT, GRID, AXIS = "#e8e8e6", "#a9aaa7", "#8b8c89", "#25272a", "#3a3c40"
     BG, TRACK = "#141518", "#222428"
 
+plt.rcParams["svg.hashsalt"] = "prlab"  # stable ids, so rebuilds do not change the files
 plt.rcParams.update({
     "font.family": ["Helvetica Neue", "Arial Unicode MS", "DejaVu Sans"],
     "font.size": 8.5,
@@ -74,7 +75,7 @@ plt.rcParams.update({
 
 
 def save(fig, name):
-    fig.savefig(OUT / f"{name}.svg", transparent=True, bbox_inches="tight", pad_inches=0.04)
+    fig.savefig(OUT / f"{name}.svg", transparent=True, bbox_inches="tight", pad_inches=0.04, metadata={"Date": None})
     plt.close(fig)
 
 
