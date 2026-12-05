@@ -150,7 +150,7 @@ def cmd_consistency(a):
 
 def cmd_up(a):
     from .prototype import up
-    up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials)
+    up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials, seed=a.seed)
 
 
 def cmd_page(a):
@@ -246,6 +246,8 @@ def main(argv=None):
     p.add_argument("--no-open", action="store_true", help="don't open the results page in a browser")
     p.add_argument("--name", help="campaign name (default: proto-<tier>-<mode>-<time>)")
     p.add_argument("--max-trials", type=int, help="cap the number of attempts")
+    p.add_argument("--seed", type=int, default=0,
+                   help="search and question-split seed (default 0; same seed repeats the same choices)")
     p.set_defaults(fn=cmd_up)
 
     p = sub.add_parser("page", help="write the results page (results/<name>/report.html) for a finished run")

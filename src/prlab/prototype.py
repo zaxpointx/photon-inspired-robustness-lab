@@ -190,7 +190,7 @@ def write_config(cfg: dict, config_dir: str | Path = "configs/generated") -> Pat
 # ---------------------------------------------------------------- the whole flow
 
 def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, open_page: bool = True,
-       name: str | None = None, max_trials: int | None = None) -> Path:
+       name: str | None = None, max_trials: int | None = None, seed: int = 0) -> Path:
     from argparse import Namespace
 
     from .campaign import Campaign, run_campaign
@@ -226,6 +226,7 @@ def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, op
 
     try:
         cfg = build_config(tier_name, mode_name, name, base_url)
+        cfg["seed"] = seed  # same seed = same search choices and questions; change it for an independent run
         if max_trials:
             cfg["stop"]["max_trials"] = max_trials
             cfg["stop"]["min_trials"] = min(cfg["stop"]["min_trials"], max_trials)
@@ -241,7 +242,7 @@ def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, op
         camp = Campaign.from_yaml(cfg_path)
         t0 = time.time()
         s = run_campaign(camp)
-        print(f"search done: {s['trials_completed']} attempts in {(time.time() - t0) / 60:.1f} min, "
+        print(f"search and held-out re-test done: {s['trials_completed']} attempts, {(time.time() - t0) / 60:.1f} min in all, "
               f"stopped because: {s['stop_reason']}")
 
         say("Checking the run's numbers agree with each other")
