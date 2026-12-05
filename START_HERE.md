@@ -48,7 +48,7 @@ The first run downloads about 7 GB of models and takes 15 to 30 minutes in all. 
 | `./start.sh --tier mock` | No models at all: a fake model checks that everything is wired up, in seconds. |
 | `./start.sh --yes --no-open` | Don't ask before downloading, don't open a browser. |
 
-To stop a run early, press Ctrl-C. It finishes the attempt in progress and still writes what it has.
+To stop the search early, press Ctrl-C. Workers finish the attempt in progress, then the checks and the results page still run on what was found. A second Ctrl-C quits at once.
 
 ## What to send back
 
