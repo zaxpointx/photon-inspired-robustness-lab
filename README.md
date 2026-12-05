@@ -6,7 +6,16 @@ By Cayden Wilson (ZaxPointX).
 
 > **Honest label.** This project is *inspired by* public descriptions of ORNL's Photon framework (an ORNL news release from March 2026). It is **not Photon**, it does **not** use any Photon code (none is public), it is **not affiliated with or endorsed by ORNL**, and it is **not official ORNL material**. Everything here was built from public information only.
 
-**Just want to run it?** [START_HERE.md](START_HERE.md): `./start.sh` on a Mac or Linux PC (or double-click `Start.command` on a Mac) downloads small models, runs the whole search and opens a results page. How it works in plain words: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+**Just want to run it?** [START_HERE.md](START_HERE.md): `./start.sh` on a Mac or Linux PC (or double-click `Start.command` on a Mac) downloads small models, runs the whole search and opens a results page. If something breaks: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+| Read this | If you want |
+|---|---|
+| [START_HERE.md](START_HERE.md) | To run it (Mac or Ubuntu, one command) |
+| [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | The idea in plain words |
+| [BYRON_TECHNICAL_GUIDE.md](BYRON_TECHNICAL_GUIDE.md) | Architecture, method, security posture, limitations, differences from Photon |
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | A fix for an error message |
+| [BYRON.md](BYRON.md) | The vLLM research path on an NVIDIA GPU |
+| [PROGRESS.md](PROGRESS.md) | What's done, what's tested, what isn't |
 
 Working on this repo (person or agent)? Read `AGENTS.md` first; open tasks are in `docs/TASKS.md`.
 
@@ -39,7 +48,9 @@ The output is a ranked list of the settings that hurt the model most, re-checked
 
 Several **workers** run at the same time. Each one picks a perturbation config, sends a small batch of benign questions to the **target** model, and has a **judge** score how much worse the answers got. Every result goes into one shared **results store** (a SQLite file on one machine, or Redis when several machines search together, as in DeepHyper's public 1,920-worker setup). There is no boss process: each worker reads everyone's results before choosing its next config, so they learn from each other. Two search engines are available: Optuna's TPE (the default), or DeepHyper's decentralized Bayesian optimization (`sampler: adbo`), the method Photon is publicly described as built on, where each worker is its own DeepHyper agent with its own exploration level. The search starts from a **seed catalog** of published, benign robustness tests ([data/seed_catalog.yaml](data/seed_catalog.yaml)). A **stop rule** ends the run at a time or trial limit, or when the best score stops improving; any worker or `prlab stop` can end it for every machine. Then the top configs are **re-scored on held-out questions** by an exact code check, the search judge, and a *different* evaluation judge. Diagram and details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Judging details: [docs/JUDGING.md](docs/JUDGING.md). Every summary also reports utilization, attempts per hour and the best-so-far curve, measured like DeepHyper's scaling paper, and `prlab fix` checks whether a harmless fix holds up on held-out questions. How each piece maps to Photon's public description, and what stays unknown: [docs/UNDERSTANDING.md](docs/UNDERSTANDING.md), [docs/FIDELITY.md](docs/FIDELITY.md).
 
-## Quickstart 1: no GPU (mock model, about 2 minutes)
+## Manual setup (what `start.sh` does for you)
+
+### Quickstart 1: no GPU (mock model, about 2 minutes)
 
 Works on any Linux or Mac with Python 3.10+.
 
@@ -70,7 +81,7 @@ Results land in `results/<campaign>/summary.md` (aggregate numbers only). Raw pr
 
 **The mock's numbers mean nothing about any real model.** It exists to test the pipeline.
 
-## Quickstart 2: Ubuntu + NVIDIA GPU + vLLM
+### Quickstart 2: Ubuntu + NVIDIA GPU + vLLM
 
 **One command:** `bash scripts/byron_setup.sh` detects the GPU, picks a target and judge that fit (on 16 GB: both 4-bit models at once, or `--swap` for a bigger target that takes turns with the judge), installs vLLM, runs a real-model smoke test and writes `results/setup/report.md` with no hostname or IP addresses. `--dry-run` tests the whole script with fake `nvidia-smi` output and no installs. Plain-words guide: [BYRON.md](BYRON.md). The manual steps below do the same by hand.
 
@@ -100,7 +111,7 @@ curl -fsSL https://ollama.com/install.sh | sh && ollama pull llama3.1:8b
 scripts/run_real_local.sh configs/vllm-ubuntu.yaml
 ```
 
-## Quickstart 3: Apple Silicon Mac + Ollama
+### Quickstart 3: Apple Silicon Mac + Ollama
 
 ```bash
 ollama pull gemma4:26b-a4b-it-qat     # target
@@ -128,6 +139,9 @@ Measure your own: the `run` command prints prompts per hour at the end.
 
 | Command | What it does |
 |---|---|
+| `./start.sh [--tier tiny\|small\|medium\|mock] [--mode quick\|full]` | the whole prototype: Python and Ollama setup, then `prlab up` |
+| `prlab up` | pulls a model tier, checks the models, searches, runs consistency and fix-and-retest, writes `results/<run>/report.html` |
+| `prlab page CONFIG` | writes the plain-language results page for a finished run (numbers only) |
 | `prlab mock-server` | fake OpenAI-compatible target and judge on 127.0.0.1:8099 |
 | `prlab check CONFIG` | confirms target and judges are local and answering |
 | `prlab run CONFIG [--workers N]` | runs a campaign with N asynchronous workers, then confirms the top configs |
