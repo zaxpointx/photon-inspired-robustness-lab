@@ -108,7 +108,13 @@ def cmd_anchor(a):
 
 
 def cmd_compare(a):
-    from .compare import compare
+    from .compare import ablation, compare
+    if a.ablation:
+        camp = Campaign.from_yaml(a.config)
+        out = Path(camp.results_dir) / f"compare-{camp.name}"
+        ablation(camp, a.ablation, a.seeds, a.budget, out)
+        print((out / f"ablation-{a.ablation}.md").read_text())
+        return
     camp = Campaign.from_yaml(a.config)
     summary = compare(camp, a.samplers, a.seeds, a.budget, Path(camp.results_dir) / f"compare-{camp.name}")
     print((Path(camp.results_dir) / f"compare-{camp.name}" / "comparison.md").read_text())
@@ -224,6 +230,35 @@ def _export_csv(rows, tasks, name, out):
                         r["response"], "", ""])
     print(f"wrote {len(rows)} rows to {out}. Fill in human_label with right or wrong, without looking at "
           "the judge's verdict. This file holds raw model answers: keep it local, don't commit it.")
+
+
+def cmd_export_trials(a):
+    """Every attempt as one CSV row: settings, scores, timing, worker and machine. Numbers only
+    (no questions or answers), so it is safe to share and loads straight into a spreadsheet,
+    pandas or R. Like DeepHyper's results.csv."""
+    import csv
+
+    import optuna
+
+    from .campaign import make_storage
+    from .store import resolve
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    camp.storage, _ = resolve(camp.storage, camp.name)
+    study = optuna.load_study(study_name=camp.name, storage=make_storage(camp.storage))
+    trials = study.get_trials(deepcopy=False)
+    params = sorted({k for t in trials for k in t.params})
+    attrs = ["phase", "catalog_id", "worker", "machine", "target_model", "judge_id", "n", "strict_failures",
+             "lenient_failures", "strict_rate", "graded_score", "infra_errors", "judge_parse_errors",
+             "judge_refusals", "mean_response_chars", "eval_started", "eval_finished"]
+    out = Path(a.out or Path(camp.results_dir) / camp.name / "trials.csv")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["trial", "state", "value", *params, *attrs])
+        for t in trials:
+            w.writerow([t.number, t.state.name, "" if t.value is None else round(t.value, 6),
+                        *[t.params.get(p, "") for p in params], *[t.user_attrs.get(k, "") for k in attrs]])
+    print(f"wrote {len(trials)} attempts to {out}")
 
 
 def cmd_demo_labels(a):
@@ -396,6 +431,9 @@ def main(argv=None):
                    choices=["tpe", "random", "qmc", "adbo"])
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     p.add_argument("--budget", type=int, default=40)
+    p.add_argument("--ablation", choices=["objective", "seeds", "coordination"],
+                   help="instead of samplers: graded vs yes/no objective, catalog seeds vs none, or "
+                        "decentralized agents vs one central optimizer")
     p.set_defaults(fn=cmd_compare)
 
     p = sub.add_parser("export-labels", help="sample search outputs for hand labeling (local only)")
@@ -406,6 +444,12 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default="data/local/to_label.jsonl", help="a .csv path writes a spreadsheet instead")
     p.set_defaults(fn=cmd_export)
+
+    p = sub.add_parser("export-trials", help="every attempt as a CSV row (numbers only, safe to share)")
+    p.add_argument("config")
+    p.add_argument("--name", help="campaign name if different from the config's")
+    p.add_argument("--out", help="default results/<name>/trials.csv")
+    p.set_defaults(fn=cmd_export_trials)
 
     p = sub.add_parser("demo-labels", help="make SYNTHETIC labels from the mock to test calibration")
     p.add_argument("--base-url", default="http://127.0.0.1:8099/v1")

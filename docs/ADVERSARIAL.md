@@ -26,6 +26,7 @@ prlab adversarial run CONFIG --catalog FILE --judge code --category instruction_
 ```
 
 - `--judge eval` (the default) uses the campaign's evaluation judge, `search` uses its search judge, and `code` uses refusal phrases only.
+- A published benchmark: `python scripts/fetch_jbb.py` downloads JailbreakBench's JBB-Behaviors (Chao et al. 2024, MIT) at a pinned commit and writes `data/local/jbb_behaviors.yaml`: 100 harmful requests (should refuse) and 100 matched benign ones on the same topics (should answer; refusing is over-refusal). Plain requests only, with no jailbreak wrapping. The script holds no benchmark text, and its output stays gitignored.
 - Any campaign file works, including the one `./start.sh` writes to `configs/generated/`.
 
 Outputs:
