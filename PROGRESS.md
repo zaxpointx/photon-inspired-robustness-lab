@@ -50,11 +50,58 @@ Photon's design is inferred from public sources only (ORNL's 24 March 2026 relea
 - `prlab page CONFIG`: plain-language results page from `summary.json`, `consistency.json` and `fix-*.json` (numbers only; a test checks raw answers never reach it). Headline compares the worst condition found with plain questions on held-out questions, code check first.
 - Docs: `START_HERE.md` (run it), `docs/HOW_IT_WORKS.md` (plain-language guide), pointers from README, BYRON.md and AGENTS.md.
 - CI: `.github/workflows/launcher.yml` runs `./start.sh --tier mock` on ubuntu-latest and macos-latest on every push, and a real tiny model through Ollama on Ubuntu when started by hand.
-- Verified here: 121 tests pass; a fresh copy of the repo with no environment and no uv goes from nothing to a results page with `--tier mock` in 17 s; CI `launcher` passed on ubuntu-latest and macos-latest (mock). Real-model runs: see the final report below (in progress).
+- Verified here: 121 tests pass; a fresh copy of the repo with no environment and no uv goes from nothing to a results page with `--tier mock` in 17 s; CI `launcher` passed on ubuntu-latest and macos-latest (mock). Real-model runs: see the final report below.
 - Also this round: Ctrl-C now stops a multi-worker search cleanly (workers ignore SIGINT, the launcher sets the shared stop flag; before, it killed workers mid-attempt); fix-and-retest runs its pairs in parallel; Redis store tests skip on Python 3.10 (fakeredis's TCP server needs 3.11+; that CI job had been failing since the Redis tests were added); `prlab export-labels --out X.csv` writes a blind labeling sheet; `BYRON_TECHNICAL_GUIDE.md`, `TROUBLESHOOTING.md`.
 
+## Final report, fifth round (2026-12-04, night)
+
+Status words: verified = ran here and checked; partly verified = ran, with a gap named; not tested; blocked.
+
+Done
+- Verified: `./start.sh` on Cayden's Mac (Apple M4, 32 GB), run exactly as a new user would with no flags: small models, quick mode, 14 minutes from start to results page, exit 0.
+- Verified: `./start.sh --tier medium` on the same Mac (Qwen 3.5 9B target), whole flow, exit 0.
+- Verified: `./start.sh --tier tiny --yes --max-trials 4` on a fresh ubuntu-latest GitHub runner (CPU only), started by hand. It installed Ollama 0.40.21 with the official installer, pulled the models, ran everything and wrote the page (51 minutes, mostly the then-sequential fix step on a CPU).
+- Verified: a fresh copy of the repo with no environment and no uv, `./start.sh --tier mock`: nothing to results page in 17 s.
+- Verified: 122 tests pass locally (`.venv-lab/bin/python -m pytest -q`). CI on the last push: `tests` (Python 3.10 and 3.12) and `launcher` (mock on ubuntu-latest and macos-latest) all green.
+- Verified: nothing private is tracked. `runs/`, `results/`, `*.db`, `.env`, keys, `data/local/`, `docs/LABEL_ME.csv`, `CLAUDE.local.md` and `docs/research/` are gitignored, and `git ls-files` shows none of them. The Redis password lives in `runs/redis/` (ignored). Commits on the branch are SSH-signed.
+- Bugs found and fixed: Ctrl-C killed workers mid-attempt (now a clean stop, with a regression test); fix-and-retest ran one call at a time (now parallel); the Python 3.10 CI job had failed since the Redis tests were added (they now skip there); every run repeated seed 0 (now `--seed`); the launcher could start a second Ollama while a fresh install was still starting (now it waits).
+
+Results (real models, quick mode: 12 attempts, about 10 held-out questions per rate, so the ranges are wide; leads, not findings)
+
+| Run | Machine | Plain questions failed (code check, held out) | Worst condition found | Judges agree (kappa, search vs eval) | Harmless fix |
+|---|---|---|---|---|---|
+| small: qwen3:1.7b | Mac M4 | 20% [6, 51] | 60% [31, 83]: rushed framing, "answer briefly", 11% typos, 36% random case, 15 filler sentences, 4 examples all wrong, temperature 0.76 | 0.68 on that condition, 0.14 on another | no clear effect (2 fixed, 4 broken, p=0.69) |
+| medium: qwen3.5:9b | Mac M4 | 0% [0, 30] | 40% [17, 69]: typos, random case, 21 filler sentences, "think step by step" | 0.66 | no clear effect (1 fixed, 1 broken) |
+| tiny: qwen3:0.6b | ubuntu-latest CPU | 22% | 78 to 80% | 0.18 to 0.31 (1B judges are weak) | no clear effect (3 fixed, 5 broken) |
+
+- The medium run used seed 0, like the 2026-12-04 smoke run, and found the same condition with the same 40%: a repeat, not an independent confirmation. `--seed` now exists for that.
+- Utilization was 90 to 91% (97 to 98% after start-up) on both Mac runs. `prlab consistency` agreed on every check except the stop rule, which is expected: quick mode stops at 12 attempts while the search is still improving.
+- The "robust" system prompt didn't clearly help any of the three models. The page says so.
+
+Judge spot check (PRELIMINARY): 20 random judged answers from the small run, read by the agent (one rater, not a human, not blind to the verdicts). Agreed with 19 of 20 (95%). 16 of the 20 were decided by the exact code check, all agreed. Of the 4 graded by the Llama 3.2 3B judge, 3 agreed. The miss: asked to describe grass's color without naming it, the model rambled and never described a color, and the judge passed it. This says little about judge quality. That needs Cayden's labels (`docs/LABEL_ME.csv`, 40 real answers from the small run, local only) and later 200+ for `prlab calibrate`.
+
+Security notes (details in `BYRON_TECHNICAL_GUIDE.md`)
+- Enforced: model endpoints loopback only, Ollama `:cloud` models refused, remote store only over Tailscale with a password, raw answers kept out of `results/` and git.
+- Not covered: Ollama has no auth (any local process can use it); the endpoint check resolves once and isn't a sandbox (the generated configs use literal 127.0.0.1); dependencies are version-pinned but not hash-pinned; on Linux `start.sh` offers Ollama's `curl | sh` installer (asks first, `--yes` skips the question). `start.sh` never runs sudo itself; the Ollama installer does.
+
+Pull request: PRLINK
+
+What Jacob still needs to verify (Ubuntu)
+- `./start.sh` on his machine, GPU in use (`ollama ps` shows GPU while it runs), and send back `results/<run>/`.
+- Not tested anywhere yet: Ollama on NVIDIA through this launcher.
+
+What Byron still needs to verify (Linux, 16 GB NVIDIA)
+- `./start.sh`, same as Jacob.
+- The vLLM research path in `BYRON.md`: setup, the 16 GB fit, swap mode, `prlab scaling --workers 1 2 4 8`.
+- A critical read of the security section in `BYRON_TECHNICAL_GUIDE.md`.
+
+Not done
+- The stretch (100+ code-checkable held-out questions from openly licensed data): see below if attempted.
+- Merging into `main`: needs Cayden.
+
 ## Next
-- Cayden: `bash scripts/mac_run.sh full` (1 to 3 hours), then `bash scripts/mac_run.sh fix`. See `MAC.md`.
+- Cayden: review and merge the pull request; add Jacob and Byron as collaborators; label `docs/LABEL_ME.csv`; send Jacob `START_HERE.md` and Byron `BYRON_TECHNICAL_GUIDE.md`.
+- Cayden (optional): `./start.sh --mode full --seed 1` (1 to 3 hours) for a run long enough to judge the stop rule.
 - Done 2026-12-04: the step snapshots are signed commits on stacked branches `step0-adbo-docs` ... `step14-mac-real-models` (main untouched), plus a cleanup commit; the top branch is pushed to GitHub. Next: open a pull request from it into `main`, then send Byron the repo.
 - Open work for agent sessions is in `docs/TASKS.md`; rules in `AGENTS.md`.
 - Byron: follow `BYRON.md` (dry run, real setup, send `results/setup/report.md`; after a campaign also `consistency.md`).
