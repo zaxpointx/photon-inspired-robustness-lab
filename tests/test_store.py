@@ -59,6 +59,8 @@ def test_auto_falls_back_to_sqlite(monkeypatch):
 def redis_url():
     fakeredis = pytest.importorskip("fakeredis")
     pytest.importorskip("lupa")  # Optuna's Redis journal uses Lua scripts
+    if sys.version_info < (3, 11):
+        pytest.skip("fakeredis's TCP server needs Python 3.11+; these tests run on the 3.12 CI job")
     srv = fakeredis.TcpFakeServer(("127.0.0.1", 0), server_type="redis")
     srv.daemon_threads = True
     t = threading.Thread(target=srv.serve_forever, daemon=True)
