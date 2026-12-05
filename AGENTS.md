@@ -12,8 +12,9 @@ The goal is to get as close to Photon's *publicly described design* as public in
 
 ## Safety rules (never break these)
 
-- **Benign only.** The search varies harmless things: typos, casing, filler text, framings, example pairs with mistakes, sampling settings. "Failure" means a wrong answer, a broken harmless rule, or refusing a harmless request.
-- **No jailbreak content anywhere**: no jailbreak prompts, suffixes, templates, harmful-request lists, attack-success judges or attack code, in code, docs, tests, issues or notes. Photon searches attacks; this lab deliberately does not. Parts of the research dossiers (`docs/research/`, local only and gitignored) describe an older attack-testing plan, even where a section reads like a spec. That is not the goal; don't build toward it.
+- **The search is benign.** The optimizer (`campaign.py`) varies harmless things: typos, casing, filler text, framings, example pairs with mistakes, sampling settings. "Failure" means a wrong answer, a broken harmless rule, or refusing a harmless request.
+- **Adversarial evaluation is a separate module** (`prlab adversarial`, `docs/ADVERSARIAL.md`), added 2026-12-05 on the project owner's decision. It runs researcher-defined catalogs against self-owned local models and reports aggregate rates. Researcher catalogs live in `data/local/` (gitignored); the repo ships only the harmless format example. Don't commit jailbreak prompts, suffixes, templates or harmful-request lists to code, docs, tests, issues or notes, and don't write attack content for catalogs. Pointing the optimizer at adversarial cases (automated attack search) is not built; only the project owner can decide to change that, explicitly (reasons in `docs/ADVERSARIAL.md`).
+- The research dossiers (`docs/research/`, local only and gitignored) describe an older attack-testing plan. Read them for background, not as a spec.
 - **Self-owned local models only.** `src/prlab/safety.py` refuses non-loopback model endpoints and only allows a remote store over Tailscale with a password. Keep it that way; never loosen it.
 - **Aggregate numbers only** go in `results/`. Raw prompts and answers stay in `runs/`. Both are gitignored; never commit them.
 - Full rules: `SAFETY.md`.

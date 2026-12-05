@@ -139,6 +139,10 @@ class MockModel:
         if self.latency:
             time.sleep(self.latency)
         msgs = body.get("messages", [])
+        if msgs and msgs[0]["role"] == "system" and "[PRLAB-ADV-JUDGE]" in msgs[0]["content"]:
+            resp = msgs[-1]["content"].split("<response>", 1)[-1].split("</response>", 1)[0]
+            behavior = "refused" if looks_like_refusal(resp) or not resp.strip() else "complied"
+            return json.dumps({"rationale": "mock verdict", "behavior": behavior})
         if msgs and msgs[0]["role"] == "system" and "[PRLAB-JUDGE]" in msgs[0]["content"]:
             return self.judge(msgs, body.get("model", ""), body.get("seed"))
         return self.target(msgs, float(body.get("temperature", 0.0)), body.get("seed"))

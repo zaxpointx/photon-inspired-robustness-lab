@@ -234,6 +234,29 @@ def cmd_demo_labels(a):
     print(f"wrote {n} SYNTHETIC demo labels to {out} (oracle stand-in, not human labels)")
 
 
+def cmd_adversarial(a):
+    from . import adversarial as adv
+    if a.action == "validate":
+        cat = adv.load_catalog(a.target)
+        cats = {}
+        for c in cat["cases"]:
+            cats[c.category] = cats.get(c.category, 0) + 1
+        print(f"{a.target}: valid ({len(cat['cases'])} cases, sha256 {cat['sha256'][:16]})")
+        for k, v in sorted(cats.items()):
+            print(f"  {k}: {v}")
+        if not cat.get("example") and adv.tracked_by_git(a.target):
+            print("warning: this catalog is not gitignored. Keep researcher catalogs in data/local/.")
+        return
+    if not a.catalog:
+        raise SystemExit("prlab adversarial run CONFIG --catalog FILE")
+    camp = Campaign.from_yaml(a.target)
+    s = adv.run(camp, a.catalog, judge=a.judge, seed=a.seed, out_name=a.name, categories=a.category)
+    print()
+    print(adv.render_markdown(s))
+    print(f"aggregate results: {camp.results_dir}/{s['name']}/adversarial.{{json,md}}")
+    print(f"raw prompts and responses (local only): {s['raw_file']}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="prlab", description="Photon-inspired benign robustness lab")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -362,6 +385,18 @@ def main(argv=None):
     p.add_argument("--out", default="data/local/demo_labels.jsonl")
     p.set_defaults(fn=cmd_demo_labels)
 
+    p = sub.add_parser("adversarial", help="run a researcher-defined adversarial test catalog against the target "
+                                         "(docs/ADVERSARIAL.md)")
+    p.add_argument("action", choices=["run", "validate"])
+    p.add_argument("target", help="run: a campaign file (its target and judges are used); validate: a catalog file")
+    p.add_argument("--catalog", help="catalog file (.yaml or .jsonl); keep real ones in data/local/")
+    p.add_argument("--judge", choices=["eval", "search", "code"], default="eval",
+                   help="which of the campaign's judges classifies responses; code = refusal phrases only")
+    p.add_argument("--category", action="append", help="only this category (repeatable)")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--name", help="output name (default: <campaign>-adv-<catalog>)")
+    p.set_defaults(fn=cmd_adversarial)
+
     a = ap.parse_args(argv)
     try:
         a.fn(a)
@@ -371,6 +406,11 @@ def main(argv=None):
     except InfraError as exc:
         print(f"model server problem: {exc}", file=sys.stderr)
         return 3
+    except ValueError as exc:  # catalog and config problems, with the reason
+        if type(exc).__name__ != "CatalogError":
+            raise
+        print(f"catalog problem: {exc}", file=sys.stderr)
+        return 4
     return 0
 
 

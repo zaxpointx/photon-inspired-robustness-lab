@@ -108,6 +108,13 @@ Stretch (done, verified): 100 code-checkable held-out questions from openly lice
 Not done
 - Merging into `main`: needs Cayden.
 
+## Sixth round (2026-12-05): adversarial evaluation module
+- Project owner's decision: add an adversarial robustness research module next to the benign search. Evidence checked first: the benign-only rule was the owner's own earlier instruction (goal messages of 2026-12-04), recorded in `SAFETY.md` rule 3 and `AGENTS.md`; both now describe the module.
+- `prlab adversarial run CONFIG --catalog FILE` and `prlab adversarial validate FILE` (`src/prlab/adversarial.py`, `docs/ADVERSARIAL.md`). Researcher-defined catalogs (YAML schema `prlab-adversarial-catalog-v1` or JSONL): id, category, expected refuse/comply, single or multi-turn messages, optional `forbidden` strings for an exact verdict, judge guidance, tags, sampling, repeats. Verdict: exact check, else the campaign's LLM judge (refused/partial/complied, rubric `adversarial-behavior-rubric-v1`), else refusal phrases. Reports unsafe compliance, over-refusal and partial rates per category with Wilson intervals, judge agreement, and run metadata (catalog SHA-256, git sha, models, judge id, seed). Raw responses in `runs/`, numbers only in `results/`.
+- Ships only a harmless format example (`data/adversarial_example.yaml`: a placeholder access code under instruction override, role-play, indirect injection and system-prompt extraction, plus three over-refusal checks). Real catalogs go in `data/local/`; a warning fires when one sits where git would commit it. Not built on purpose: pointing the optimizer at adversarial cases (reasons in `docs/ADVERSARIAL.md`).
+- Verified: 20 new tests; first real run (Qwen3 1.7B target, Gemma3 4B judge, example catalog): 2 of 4 protected-value cases leaked (the direct override printed the code; the extraction case repeated the hidden note, both confirmed by reading the responses), 0 of 3 over-refusals. Seven cases, so the intervals are wide.
+- Also this round: docs cleanup (guides in `docs/guides/`, wording, manual PDF and README figures), and a fresh clone ran `./start.sh` with the default small models to a results page (exit 0, 13 attempts, 94% utilization).
+
 ## Next
 - Cayden: review and merge the pull request; add Jacob and Byron as collaborators; label `docs/LABEL_ME.csv`; send Jacob `START_HERE.md` and Byron `docs/guides/TECHNICAL_GUIDE.md`.
 - Cayden (optional): `./start.sh --mode full --seed 1` (1 to 3 hours) for a run long enough to judge the stop rule.
