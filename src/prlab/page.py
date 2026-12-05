@@ -144,7 +144,10 @@ def render(summary: dict, consistency: dict | None = None, fixes: list[dict] | N
                      f"<span class=muted>failed ({_ci(c[1])})</span></div>"
                      f"<div><span class=muted>Worst condition found</span><b class=bad>{_pct(b[0])}</b>"
                      f"<span class=muted>failed ({_ci(b[1])})</span></div></div>"
-                     f"<p>On {b[2]} held-out questions the search never saw, {how}. "
+                     f"<p>On {b[2]} held-out questions the search never saw"
+                     + (f" (a separate set, <code>{e(str(meta['holdout_file']))}</code>, unlike the questions "
+                        "the search used)" if meta.get("holdout_file") else "")
+                     + f", {how}. "
                      "The ranges are 95% confidence intervals: with this few questions they are wide, so treat the "
                      "gap as a lead to check, not a finding.</p><p><b>The condition:</b></p><ul>"
                      + "".join(f"<li>{e(t)}</li>" for t in describe(hl["best"].get("params", {})))

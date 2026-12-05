@@ -150,7 +150,8 @@ def cmd_consistency(a):
 
 def cmd_up(a):
     from .prototype import up
-    up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials, seed=a.seed)
+    up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials, seed=a.seed,
+       holdout=a.holdout)
 
 
 def cmd_page(a):
@@ -248,6 +249,8 @@ def main(argv=None):
     p.add_argument("--max-trials", type=int, help="cap the number of attempts")
     p.add_argument("--seed", type=int, default=0,
                    help="search and question-split seed (default 0; same seed repeats the same choices)")
+    p.add_argument("--holdout", help="a separate held-out task file, e.g. data/local/gsm8k_heldout.jsonl "
+                                     "from scripts/fetch_gsm8k.py (then all built-in tasks are searched)")
     p.set_defaults(fn=cmd_up)
 
     p = sub.add_parser("page", help="write the results page (results/<name>/report.html) for a finished run")

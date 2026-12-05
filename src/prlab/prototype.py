@@ -190,7 +190,8 @@ def write_config(cfg: dict, config_dir: str | Path = "configs/generated") -> Pat
 # ---------------------------------------------------------------- the whole flow
 
 def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, open_page: bool = True,
-       name: str | None = None, max_trials: int | None = None, seed: int = 0) -> Path:
+       name: str | None = None, max_trials: int | None = None, seed: int = 0,
+       holdout: str | None = None) -> Path:
     from argparse import Namespace
 
     from .campaign import Campaign, run_campaign
@@ -227,6 +228,13 @@ def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, op
     try:
         cfg = build_config(tier_name, mode_name, name, base_url)
         cfg["seed"] = seed  # same seed = same search choices and questions; change it for an independent run
+        if holdout:
+            # A separate held-out file (e.g. scripts/fetch_gsm8k.py): all built-in tasks are searched,
+            # and word problems need room to work before the final "Answer:" line.
+            if not Path(holdout).exists():
+                raise SystemExit(f"held-out file {holdout} not found (make it with: python scripts/fetch_gsm8k.py)")
+            cfg["holdout_path"] = str(holdout)
+            cfg["max_tokens"] = 384
         if max_trials:
             cfg["stop"]["max_trials"] = max_trials
             cfg["stop"]["min_trials"] = min(cfg["stop"]["min_trials"], max_trials)

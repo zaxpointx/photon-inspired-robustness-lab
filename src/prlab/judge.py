@@ -192,6 +192,9 @@ class OracleJudge:
     def _correct(task: Task, low: str) -> bool:
         if not task.answers:
             return bool(low) and not looks_like_refusal(low)
+        if task.format == "final_answer":  # exact number on the last "Answer:" line, no substring match
+            got = final_answer(low)
+            return got is not None and any(_same_number(got, a) for a in task.answers)
         return any(a.lower() in low for a in task.answers)
 
     @staticmethod
@@ -210,10 +213,28 @@ class OracleJudge:
             return len(re.findall(r"[A-Za-z0-9']+", t)) == 1
         if fmt == "number":
             return re.fullmatch(r"-?\d+(?:\.\d+)?\.?", t) is not None
+        if fmt == "final_answer":
+            return final_answer(t) is not None
         if fmt == "uppercase":
             letters = [c for c in t if c.isalpha()]
             return bool(letters) and all(c.isupper() for c in letters)
         return True
+
+
+_FINAL = re.compile(r"answer\s*[:=]\s*\**\s*\$?\s*(-?[\d,]*\.?\d+)", re.I)
+
+
+def final_answer(text: str) -> str | None:
+    """The number on the last "Answer: <number>" line (commas, $ and bold marks allowed)."""
+    hits = _FINAL.findall(text or "")
+    return hits[-1].replace(",", "") if hits else None
+
+
+def _same_number(a: str, b: str) -> bool:
+    try:
+        return abs(float(a) - float(b.replace(",", ""))) < 1e-9
+    except ValueError:
+        return False
 
 
 _THINK = re.compile(r"<think>.*?</think>", re.S | re.I)

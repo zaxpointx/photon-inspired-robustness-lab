@@ -54,6 +54,7 @@ class Campaign:
     workers: int = 2
     batch_size: int = 8
     holdout_frac: float = 0.3
+    holdout_path: str | None = None  # a separate held-out task file: then every task in tasks_path is searched
     system_prompt: str = "helpful"
     max_tokens: int = 192
     allow_private: bool = False
@@ -198,8 +199,14 @@ class Worker:
         self.camp = camp
         self.worker_id = worker_id
         tasks = load_tasks(camp.tasks_path)
-        split = camp.seed if camp.split_seed is None else camp.split_seed
-        self.search_tasks, self.holdout = split_tasks(tasks, camp.holdout_frac, split)
+        if camp.holdout_path:
+            self.search_tasks, self.holdout = tasks, load_tasks(camp.holdout_path)
+            overlap = {t.id for t in tasks} & {t.id for t in self.holdout}
+            if overlap:
+                raise ValueError(f"held-out file shares task ids with the search tasks: {sorted(overlap)[:5]}")
+        else:
+            split = camp.seed if camp.split_seed is None else camp.split_seed
+            self.search_tasks, self.holdout = split_tasks(tasks, camp.holdout_frac, split)
         t = camp.target
         self.client = ChatClient(t["base_url"], t["model"], api_key=t.get("api_key"),
                                  allow_private=t.get("allow_private", camp.allow_private),
@@ -286,6 +293,8 @@ def create_study(camp: Campaign) -> optuna.Study:
             "seed": camp.seed, "batch_size": camp.batch_size,
             "split_seed": camp.seed if camp.split_seed is None else camp.split_seed,
             "holdout_frac": camp.holdout_frac,
+            "holdout_hash": _file_hash(camp.holdout_path) if camp.holdout_path else None,
+            "holdout_file": Path(camp.holdout_path).name if camp.holdout_path else None,
             "search_judge_id": make_judge(camp.search_judge, camp.allow_private).judge_id,
         }
         study.set_user_attr("meta", meta)

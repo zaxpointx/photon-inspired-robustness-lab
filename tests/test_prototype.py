@@ -113,3 +113,33 @@ def test_ctrl_c_stops_workers_cleanly(campaign_yaml, slow_mock_url, tmp_path):
     summary = json.loads((tmp_path / "results" / "sigint" / "summary.json").read_text())
     assert summary["stop_reason"] == "stopped by hand (Ctrl-C)"
     assert summary["trials_completed"] > 0
+
+
+def test_final_answer_format_is_exact_not_substring():
+    from prlab.judge import OracleJudge, final_answer
+    from prlab.tasks import Task
+    t = Task(id="g", category="math", prompt="p", answers=("70000",), format="final_answer")
+    o = OracleJudge()
+    ok = ["Work...\nAnswer: 70000", "Answer: $70,000", "**Answer:** 70000", "Answer: 70000."]
+    bad = ["Answer: 7000", "Answer: 170000", "the answer is 70000", "70000"]
+    assert all(o.judge(t, r, 0).correctness == 4 for r in ok)
+    assert all(o.judge(t, r, 0).correctness == 0 for r in bad)
+    assert final_answer("Answer: 3\nOops, Answer: 4") == "4"  # the last one counts
+    assert o.judge(t, "70000", 0).rule_following <= 1  # no Answer line breaks the format
+
+
+def test_separate_holdout_file(tmp_path, monkeypatch):
+    shutil.copytree(ROOT / "data", tmp_path / "data")
+    held = tmp_path / "data" / "local" / "held.jsonl"
+    held.parent.mkdir(parents=True, exist_ok=True)
+    held.write_text("".join(json.dumps({"id": f"h{i}", "category": "math", "prompt": f"What is {i} plus {i}? "
+                                        "End with: Answer: <number>", "answers": [str(2 * i)],
+                                        "format": "final_answer"}) + "\n" for i in range(15)))
+    monkeypatch.chdir(tmp_path)
+    page = prototype.up("mock", "quick", yes=True, open_page=False, name="held", max_trials=4,
+                        holdout=str(held))
+    s = json.loads((tmp_path / "results" / "held" / "summary.json").read_text())
+    assert s["holdout_tasks"] == 15 and s["meta"]["holdout_file"] == "held.jsonl"
+    fix = json.loads((tmp_path / "results" / "held" / "fix-robust.json").read_text())
+    assert fix["held_out_questions"] == 15 and fix["search_questions"] == 42
+    assert "held.jsonl" in page.read_text()
