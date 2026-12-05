@@ -95,6 +95,9 @@ What Byron still needs to verify (Linux, 16 GB NVIDIA)
 - The vLLM research path in `BYRON.md`: setup, the 16 GB fit, swap mode, `prlab scaling --workers 1 2 4 8`.
 - A critical read of the security section in `BYRON_TECHNICAL_GUIDE.md`.
 
+Blocked (needs Cayden)
+- GitGuardian flags "Generic Password" in commit a79bf38 (`tests/test_store.py`): the fake value `s3cret/pw` in a test that checks passwords are redacted from store URLs. Not a real credential. The test now generates a random value at runtime (59685cc), but the old commit is still in the PR's history, so the GitGuardian check stays red until incident 42720320 is marked as a test credential or false positive in the GitGuardian dashboard. History was not rewritten (that would mean force-pushing the signed step branches).
+
 Not done
 - The stretch (100+ code-checkable held-out questions from openly licensed data): see below if attempted.
 - Merging into `main`: needs Cayden.
