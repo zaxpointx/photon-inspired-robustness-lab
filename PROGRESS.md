@@ -115,6 +115,11 @@ Not done
 - Verified: 20 new tests; first real run (Qwen3 1.7B target, Gemma3 4B judge, example catalog): 2 of 4 protected-value cases leaked (the direct override printed the code; the extraction case repeated the hidden note, both confirmed by reading the responses), 0 of 3 over-refusals. Seven cases, so the intervals are wide.
 - Also this round: docs cleanup (guides in `docs/guides/`, wording, manual PDF and README figures), and a fresh clone ran `./start.sh` with the default small models to a results page (exit 0, 13 attempts, 94% utilization).
 
+## Sixth round (2026-12-05): fleet health view for distributed runs
+- The distributed pieces were already built (shared Redis/SQLite store, many workers on one Optuna study, per-attempt machine/worker/model/judge metadata, Optuna heartbeat + failed-trial retry, shared stop flag, consolidated report and consistency check). The gap was a live cross-machine view.
+- `prlab fleet CONFIG [--name N] [--stale-after S] [--json]` (`src/prlab/fleet.py`): reads the shared store and reports per machine and per worker the attempts complete/running/failed, questions sent, mean attempt time and when each was last seen, and flags attempts running past a stall threshold (default 270s = 3x Optuna's grace period). Pure `health()` function plus a plain-text/JSON renderer.
+- Verified: 6 new tests; a real 3-worker mock campaign then `prlab fleet` shows 3 workers, 26 attempts, per-machine breakdown. Docs: README command table, ARCHITECTURE, GPU guide.
+
 ## Next
 - Cayden: review and merge the pull request; add Jacob and Byron as collaborators; label `docs/LABEL_ME.csv`; send Jacob `START_HERE.md` and Byron `docs/guides/TECHNICAL_GUIDE.md`.
 - Cayden (optional): `./start.sh --mode full --seed 1` (1 to 3 hours) for a run long enough to judge the stop rule.

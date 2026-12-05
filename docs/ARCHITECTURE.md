@@ -68,6 +68,7 @@ Plain-text version:
 - Small version: **2 to 4 workers** on one GPU. More workers mostly add queueing at the model server on a Mac; on vLLM a few more can help because it batches requests. Measure.
 - Seed points (the no-perturbation control plus any configs listed under `seeds:`) are run first, so every campaign has a baseline.
 - A trial whose model server failed is marked FAIL and is never scored as "robust". Stale trials from a crashed worker are detected by heartbeat and retried once.
+- `prlab fleet CONFIG` reads the shared store live and reports, per machine and per worker, attempts complete/running/failed, questions sent, mean attempt time and last-seen time, and flags an attempt running past a stall threshold. It is the operator's view of who is in the run and whether anyone is stuck (`src/prlab/fleet.py`).
 - Several machines: run Redis on one machine (`scripts/redis_tailscale.sh start --tailnet`), set `storage: auto` and `PRLAB_REDIS_URL` / `PRLAB_REDIS_PASSWORD` on each machine, and run the same `prlab launch CONFIG` everywhere. The first machine to start creates the campaign, evaluates the seed catalog and writes the report; the others join with the same task file and held-out split. Redis across machines is allowed only at a Tailscale address and only with a password. Each machine's model servers stay on its own 127.0.0.1. Postgres still works for one site but is untested.
 
 ## What one trial is

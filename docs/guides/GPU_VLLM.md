@@ -28,6 +28,9 @@ Everything below is the research path: vLLM, bigger models picked for your 16 GB
 4. Then try the fix: `.venv/bin/prlab fix configs/generated/byron-gpu.yaml --search-budget 60`
 5. Optional, measures speed with more workers: `.venv/bin/prlab scaling configs/generated/byron-gpu.yaml --workers 1 2 4 8 --budget 40`
 
+## Watch it while it runs
+- From any machine in the run: `.venv/bin/prlab fleet configs/generated/byron-gpu.yaml`. It reads the shared store and shows, per machine and per worker, how many attempts are complete, running and failed, how many questions were sent, the mean attempt time, and when each was last seen. An attempt stuck longer than a few minutes (a crashed worker) is flagged; Optuna's heartbeat lets another worker retry it. Add `--json` for a script.
+
 ## Stop
 - Stop a campaign cleanly (finishes the current attempt): `.venv/bin/prlab stop configs/generated/byron-gpu.yaml`. Ctrl-C also works.
 - Stop the models: `.venv/bin/python -m prlab.gpusetup stop`

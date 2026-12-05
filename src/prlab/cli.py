@@ -132,6 +132,28 @@ def cmd_stop(a):
     print(f"stop requested for {camp.name!r}: every worker on every machine stops after its current attempt")
 
 
+def cmd_fleet(a):
+    import optuna
+
+    from .campaign import make_storage
+    from .fleet import health, render
+    from .store import resolve
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    camp.storage, _ = resolve(camp.storage, camp.name)
+    try:
+        study = optuna.load_study(study_name=camp.name, storage=make_storage(camp.storage))
+    except KeyError:
+        print(f"no campaign named {camp.name!r} in {camp.storage!r} yet", file=sys.stderr)
+        return
+    trials = study.get_trials(deepcopy=False)
+    h = health(trials, workers_configured=camp.workers, stale_after=a.stale_after)
+    stop_reason = study.user_attrs.get("stop_reason")
+    if a.json:
+        print(json.dumps({**h, "campaign": camp.name, "stop_reason": stop_reason}, indent=2))
+    else:
+        print(render(h, camp.name, stop_reason))
+
+
 def cmd_scaling(a):
     from .scaling import scaling_experiment
     camp = Campaign.from_yaml(a.config, sampler=a.sampler)
@@ -342,6 +364,15 @@ def main(argv=None):
     p.add_argument("--name")
     p.add_argument("--reason", default="stopped by hand")
     p.set_defaults(fn=cmd_stop)
+
+    p = sub.add_parser("fleet", help="live health across machines and workers sharing one campaign: attempts, "
+                                     "questions, last seen, stalled workers")
+    p.add_argument("config")
+    p.add_argument("--name", help="campaign name if different from the config's")
+    p.add_argument("--stale-after", type=float, default=270.0,
+                   help="flag an attempt running longer than this many seconds (default 270)")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.set_defaults(fn=cmd_fleet)
 
     p = sub.add_parser("scaling", help="utilization, attempts/hour and best-so-far at several worker counts")
     p.add_argument("config")
