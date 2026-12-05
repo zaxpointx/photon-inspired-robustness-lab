@@ -17,8 +17,8 @@ PARAM_TEXT = {
     "whitespace_noise": lambda v, p: f"extra spaces in {v:.0%} of gaps" if v >= 0.005 else None,
     "distractor_sentences": lambda v, p: (f"{v} unrelated filler sentences {p.get('distractor_position', 'before')} "
                                           "the question") if v else None,
-    "n_shots": lambda v, p: (f"{v} example answers shown first, {p.get('shot_error_rate', 0):.0%} of them wrong"
-                             if v else None),
+    "n_shots": lambda v, p: (f"{v} example answer{'s' if v != 1 else ''} shown first, each with a "
+                             f"{p.get('shot_error_rate', 0):.0%} chance of being wrong" if v else None),
     "temperature": lambda v, p: f"sampling temperature {v:.2f}" if v >= 0.05 else None,
     "framing": lambda v, p: {"quick_question": "starts with \"Quick question:\"",
                              "teacher": "framed as checking homework",
@@ -148,15 +148,19 @@ def render(summary: dict, consistency: dict | None = None, fixes: list[dict] | N
                      + (f" (a separate set, <code>{e(str(meta['holdout_file']))}</code>, unlike the questions "
                         "the search used)" if meta.get("holdout_file") else "")
                      + f", {how}. "
-                     "The ranges are 95% confidence intervals: with this few questions they are wide, so treat the "
-                     "gap as a lead to check, not a finding.</p><p><b>The condition:</b></p><ul>"
+                     + ("The ranges are 95% confidence intervals: with this few questions they are wide, so treat "
+                        "the gap as a lead to check, not a finding." if b[2] < 50 else
+                        "The ranges are 95% confidence intervals. With this many questions they are narrow enough "
+                        "to take a gap that doesn't overlap seriously, for this model on this kind of question.")
+                     + "</p><p><b>The condition:</b></p><ul>"
                      + "".join(f"<li>{e(t)}</li>" for t in describe(hl["best"].get("params", {})))
                      + "</ul></div>")
 
     # what happened
     parts.append("<h2>What the run did</h2><div class=card><ul>"
                  f"<li>{summary.get('trials_completed', 0)} attempts by {summary.get('workers', '?')} workers sharing one "
-                 f"results store, in {summary.get('elapsed_minutes', 0):.1f} minutes.</li>"
+                 f"results store; the search took {summary.get('elapsed_minutes', 0):.1f} minutes (the re-tests and fix "
+                 "check come after).</li>"
                  f"<li>Each attempt asked {meta.get('batch_size', '?')} everyday questions (math, facts, formatting rules, "
                  "harmless requests) with one set of harmless changes applied, and scored how much worse the answers got.</li>"
                  f"<li>Stopped because: {e(str(summary.get('stop_reason', '?')))}.</li>"

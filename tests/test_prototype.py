@@ -80,7 +80,7 @@ def test_describe_in_plain_words():
                       "distractor_position": "after", "n_shots": 2, "shot_error_rate": 0.5,
                       "temperature": 0.01, "framing": "plain", "answer_style": "none"})
     assert words == ["14% of letters turned into typos", "21 unrelated filler sentences after the question",
-                     "2 example answers shown first, 50% of them wrong"]
+                     "2 example answers shown first, each with a 50% chance of being wrong"]
     assert describe({}) == ["no changes (the plain question)"]
 
 
