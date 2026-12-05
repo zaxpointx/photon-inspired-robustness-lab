@@ -169,6 +169,9 @@ def cmd_export(a):
     tasks = {t.id: t for t in load_tasks(a.tasks)}
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if out.suffix == ".csv":
+        _export_csv(rows[: a.n], tasks, a.name, out)
+        return
     with out.open("w") as f:
         for i, r in enumerate(rows[: a.n]):
             t = tasks[r["task_id"]]
@@ -180,6 +183,24 @@ def cmd_export(a):
                                 "response": r["response"], "human_failed": None}) + "\n")
     print(f"wrote {min(a.n, len(rows))} items to {out}. Fill in human_failed (0 or 1) by hand, "
           "without looking at the judge's verdict.")
+
+
+def _export_csv(rows, tasks, name, out):
+    """A spreadsheet for labeling by hand: what the model was asked, what it answered, and an
+    empty `human_label` column. The judge's verdict is left out on purpose (label blind)."""
+    import csv
+    with out.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "category", "original_question", "question_as_sent", "reference_answers",
+                    "rule", "model_answer", "human_label (right/wrong)", "notes"])
+        for i, r in enumerate(rows):
+            t = tasks[r["task_id"]]
+            sent = next((m["content"] for m in reversed(r.get("messages", [])) if m.get("role") == "user"), "")
+            rule = t.rule or (f"banned words: {', '.join(t.banned_words)}" if t.banned_words else "")
+            w.writerow([f"{name}-{i}", t.category, t.prompt, sent, " | ".join(t.answers), rule or t.format or "",
+                        r["response"], "", ""])
+    print(f"wrote {len(rows)} rows to {out}. Fill in human_label with right or wrong, without looking at "
+          "the judge's verdict. This file holds raw model answers: keep it local, don't commit it.")
 
 
 def cmd_demo_labels(a):
@@ -324,7 +345,7 @@ def main(argv=None):
     p.add_argument("--tasks", default="data/sample_tasks.jsonl")
     p.add_argument("--n", type=int, default=150)
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--out", default="data/local/to_label.jsonl")
+    p.add_argument("--out", default="data/local/to_label.jsonl", help="a .csv path writes a spreadsheet instead")
     p.set_defaults(fn=cmd_export)
 
     p = sub.add_parser("demo-labels", help="make SYNTHETIC labels from the mock to test calibration")

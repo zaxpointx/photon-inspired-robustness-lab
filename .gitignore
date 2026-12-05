@@ -2,6 +2,8 @@
 runs/
 results/
 data/local/
+# Hand-labeling sheets hold raw model answers: local only (SAFETY.md rule 4)
+docs/LABEL_ME.csv
 *.db
 *.db-journal
 *.sqlite
