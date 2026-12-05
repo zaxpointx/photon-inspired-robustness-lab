@@ -23,6 +23,7 @@ search finds new weaknesses quickly. Only aggregate numbers are written.
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 import math
 import random
 from dataclasses import replace
@@ -112,6 +113,7 @@ def fix_and_retest(camp, fix: str = "robust", fix_text: str | None = None, max_t
     for gname, cfgs in groups.items():
         for sname, tasks in task_sets.items():
             before, after, fixed, broken = [], [], 0, 0
+            jobs = []
             for ci, cfg in enumerate(cfgs):
                 cfg_after = dict(cfg)
                 if max_temperature is not None:
@@ -119,15 +121,20 @@ def fix_and_retest(camp, fix: str = "robust", fix_text: str | None = None, max_t
                 for r in range(repeats):
                     for ti, task in enumerate(tasks):
                         seed = 7_000_000 + camp.seed * 10_000 + ci * 1000 + r * 100 + ti
-                        b = run(cfg, task, before_prompt, seed)
-                        a = run(cfg_after, task, after_prompt, seed)
-                        if b is None or a is None:
-                            infra += 1
-                            continue
-                        before.append(b)
-                        after.append(a)
-                        fixed += b == 1 and a == 0
-                        broken += b == 0 and a == 1
+                        jobs.append((cfg, cfg_after, task, seed))
+            # Pairs are independent and the clients and judges keep no state between calls, so run
+            # as many at once as the campaign has workers. Results are read back in job order.
+            with ThreadPoolExecutor(max_workers=max(1, camp.workers)) as pool:
+                pairs = list(pool.map(lambda j: (run(j[0], j[2], before_prompt, j[3]),
+                                                 run(j[1], j[2], after_prompt, j[3])), jobs))
+            for b, a in pairs:
+                if b is None or a is None:
+                    infra += 1
+                    continue
+                before.append(b)
+                after.append(a)
+                fixed += b == 1 and a == 0
+                broken += b == 0 and a == 1
             rb, ra = _rate(before), _rate(after)
             rows.append({"configs": gname, "questions": sname, "before": rb, "after": ra,
                          "change": round(ra.get("failure_rate", 0) - rb.get("failure_rate", 0), 4),
