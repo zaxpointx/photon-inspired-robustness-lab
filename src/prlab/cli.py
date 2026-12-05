@@ -218,7 +218,7 @@ def main(argv=None):
 
     p = sub.add_parser("up", help="the whole prototype in one go: models, search, checks, fix, results page")
     p.add_argument("--tier", choices=["tiny", "small", "medium", "mock"], default="small",
-                   help="tiny: ~2 GB; small: ~7 GB (default); medium: the bigger Mac models (~27 GB); mock: no models")
+                   help="tiny: ~2.6 GB; small: ~7 GB (default); medium: the bigger Mac models (~27 GB); mock: no models")
     p.add_argument("--mode", choices=["quick", "full"], default="quick",
                    help="quick: ~12 attempts (default); full: seed tests first, then search until it plateaus")
     p.add_argument("--yes", action="store_true", help="download missing models without asking")

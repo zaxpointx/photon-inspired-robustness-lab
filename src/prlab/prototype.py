@@ -8,7 +8,7 @@ writes a results page (results/<name>/report.html). Same on macOS and Linux; `st
 Tiers (all served by Ollama on 127.0.0.1, three different model families so the judges
 don't share the target's blind spots):
 
-- tiny:   about 2 GB, for slow machines and CI; the judges are weak, read numbers loosely.
+- tiny:   about 2.6 GB, for slow machines and CI; the judges are weak, read numbers loosely.
 - small  (default): about 7 GB of downloads, runs on any recent Mac or a Linux PC with 8 GB+.
 - medium: the models of the first real runs on Cayden's Mac, about 27 GB, wants 32 GB+.
 - mock:   the built-in fake model server. No downloads, seconds. Tests the plumbing only.
@@ -33,7 +33,7 @@ NO_THINK = {"reasoning_effort": "none"}  # thinking models otherwise spend the w
 
 TIERS = {
     "tiny": {
-        "about": "the smallest models (about 2 GB): for slow or low-memory machines and CI; weak judges",
+        "about": "the smallest models (about 2.6 GB): for slow or low-memory machines and CI; weak judges",
         "min_ram_gb": 4,
         "target": {"model": "qwen3:0.6b", "family": "qwen", "extra_body": NO_THINK, "size_gb": 0.5},
         "search_judge": {"model": "llama3.2:1b", "family": "llama", "size_gb": 1.3},
