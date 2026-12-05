@@ -28,6 +28,7 @@ logs/
 docs/research/
 CLAUDE.local.md
 
-# Built PDFs go on GitHub Releases, not in git. The research record is built from the local dossiers: never publish it.
+# Only the light manual PDF is committed. The research record is built from the local dossiers: never publish it.
 docs/manual/*.pdf
+!docs/manual/Photon-Lab-Manual.pdf
 docs/manual/_*

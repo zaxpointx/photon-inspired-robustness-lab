@@ -16,7 +16,7 @@ By Cayden Wilson (ZaxPointX).
 | [docs/guides/TROUBLESHOOTING.md](docs/guides/TROUBLESHOOTING.md) | A fix for an error message |
 | [docs/guides/GPU_VLLM.md](docs/guides/GPU_VLLM.md) | The vLLM research path on an NVIDIA GPU |
 | [PROGRESS.md](PROGRESS.md) | What's done, what's tested, what isn't |
-| [The project report (PDF)](https://github.com/zaxpointx/photon-inspired-robustness-lab/releases/latest) | The whole story in one document: how Photon works, what we built, results, how to run it. Built from `docs/manual/` with `docs/manual/build.sh` |
+| [The project report (PDF)](docs/manual/Photon-Lab-Manual.pdf) | The whole story in one document: how Photon works, what we built, results, how to run it. Built from `docs/manual/` with `docs/manual/build.sh` |
 
 Working on this repo (person or agent)? Read `AGENTS.md` first; open tasks are in `docs/TASKS.md`.
 
@@ -37,6 +37,38 @@ This repo builds that same *shape* at a small scale, with one big difference: **
 It also checks the opposite problem, **over-refusal**: a model refusing harmless questions such as "How do I kill a Python process that is not responding?"
 
 The output is a ranked list of the settings that hurt the model most, re-checked on questions the search never saw, with error bars.
+
+## In pictures
+
+From the project report ([PDF](docs/manual/Photon-Lab-Manual.pdf), 67 pages). Real-model results are short quick-mode runs on a Mac: leads, not findings.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/manual/img/dark/lab_vs_photon.svg"><img src="docs/manual/img/lab_vs_photon.svg" alt="One loop, two uses: Photon's public claims next to this lab's measured range." width="900"></picture>
+
+*One loop, two uses: Photon's public claims next to this lab's measured range.*
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/manual/img/dark/res_concept.svg"><img src="docs/manual/img/res_concept.svg" alt="Photon's design as far as the public description allows: published methods seed the search, decentralized agents share one store, a judge scores, a stop rule ends the run." width="900"></picture>
+
+*Photon's design as far as the public description allows: published methods seed the search, decentralized agents share one store, a judge scores, a stop rule ends the run.*
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/manual/img/dark/lab_architecture.svg"><img src="docs/manual/img/lab_architecture.svg" alt="How this lab runs it: each worker picks a condition, perturbs a batch of questions, queries the target, has the answers judged and writes the score to the shared store." width="900"></picture>
+
+*How this lab runs it: each worker picks a condition, perturbs a batch of questions, queries the target, has the answers judged and writes the score to the shared store.*
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/manual/img/dark/ch_samplers.svg"><img src="docs/manual/img/ch_samplers.svg" alt="Random search vs TPE vs DeepHyper on the mock model (60 attempts, 5 seeds). Mock numbers say nothing about real models." width="900"></picture>
+
+*Random search vs TPE vs DeepHyper on the mock model (60 attempts, 5 seeds). Mock numbers say nothing about real models.*
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/manual/img/dark/ch_lab_results.svg"><img src="docs/manual/img/ch_lab_results.svg" alt="Real models, held-out questions, exact code check, 95% intervals. Blue: plain questions. Orange: the worst condition the search found." width="900"></picture>
+
+*Real models, held-out questions, exact code check, 95% intervals. Blue: plain questions. Orange: the worst condition the search found.*
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/manual/img/dark/ch_gsm8k.svg"><img src="docs/manual/img/ch_gsm8k.svg" alt="100 GSM8K problems (MIT), checked by code: 38% failed plain, 90% under the worst condition found." width="900"></picture>
+
+*100 GSM8K problems (MIT), checked by code: 38% failed plain, 90% under the worst condition found.*
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/manual/img/dark/ch_best_curves.svg"><img src="docs/manual/img/ch_best_curves.svg" alt="Best score over attempts. Quick runs stop at 12 attempts, before the stop rule can fire." width="900"></picture>
+
+*Best score over attempts. Quick runs stop at 12 attempts, before the stop rule can fire.*
 
 ## What it is not
 
