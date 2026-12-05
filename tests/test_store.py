@@ -39,10 +39,12 @@ def test_model_servers_never_go_over_tailscale():
 
 
 def test_password_from_env_and_redacted(monkeypatch):
-    monkeypatch.setenv("PRLAB_REDIS_PASSWORD", "s3cret/pw")
+    import secrets
+    value = secrets.token_hex(8) + "/x"  # random per run, with a character that needs URL quoting
+    monkeypatch.setenv("PRLAB_REDIS_PASSWORD", value)
     url = with_password("redis://100.101.102.103:6380/0")
     check_store(url)
-    assert "s3cret" not in redact(url) and "***" in redact(url)
+    assert value[:16] not in redact(url) and "***" in redact(url)
 
 
 def test_auto_falls_back_to_sqlite(monkeypatch):
