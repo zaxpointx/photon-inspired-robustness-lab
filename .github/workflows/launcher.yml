@@ -1,0 +1,48 @@
+name: launcher
+# The one-command prototype (./start.sh) on the two kinds of machine the team uses.
+# Every push: the whole flow against the built-in fake model (no downloads, about a minute).
+# By hand (Actions tab > launcher > Run workflow): a real tiny model through Ollama on Ubuntu.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mock:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ./start.sh --tier mock --yes --no-open
+      - name: results page exists and holds numbers only
+        run: |
+          page="$(cat results/LATEST.txt)"
+          test -s "$page"
+          grep -q "Health checks" "$page"
+          ls "$(dirname "$page")"
+      - name: second run reuses the environment
+        run: ./start.sh --tier mock --yes --no-open --max-trials 4
+
+  real-tiny-model:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ./start.sh --tier tiny --yes --no-open --max-trials 4
+      - name: upload the numbers-only results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiny-model-results
+          path: results/

@@ -2,6 +2,11 @@
 
 This is a small research tool that tests how well a language model running on your own GPU copes with harmless messy input (typos, extra text, wrong examples) and finds the settings where it does worst. Everything runs on your machine. Nothing goes to the internet except downloading the models and tools the first time. It is benign by design: no harmful prompts anywhere.
 
+## Fastest way to see it work (15 to 30 minutes)
+In the folder, run `./start.sh`. It installs what it needs (Python packages, and Ollama if you say yes), downloads three small models (about 7 GB), runs a short search and opens a results page. It uses your NVIDIA card through Ollama automatically. Details and options: `START_HERE.md`. How it all works: `docs/HOW_IT_WORKS.md`.
+
+Everything below is the research path: vLLM, bigger models picked for your 16 GB card, swap mode and the scaling measurements.
+
 ## You need
 - Ubuntu with the NVIDIA driver working (`nvidia-smi` prints your card). If not: `sudo ubuntu-drivers install`, then reboot.
 - About 45 GB of free disk and an internet connection for the first run.

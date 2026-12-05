@@ -148,6 +148,17 @@ def cmd_consistency(a):
     print(Path(camp.results_dir, camp.name, "consistency.md").read_text())
 
 
+def cmd_up(a):
+    from .prototype import up
+    up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials)
+
+
+def cmd_page(a):
+    from .page import write_page
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    print(f"wrote {write_page(camp)}")
+
+
 def cmd_export(a):
     """Sample search-produced outputs into a local (gitignored) file for hand labeling."""
     rows = []
@@ -204,6 +215,22 @@ def cmd_demo_labels(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="prlab", description="Photon-inspired benign robustness lab")
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("up", help="the whole prototype in one go: models, search, checks, fix, results page")
+    p.add_argument("--tier", choices=["tiny", "small", "medium", "mock"], default="small",
+                   help="tiny: ~2 GB; small: ~7 GB (default); medium: the bigger Mac models (~27 GB); mock: no models")
+    p.add_argument("--mode", choices=["quick", "full"], default="quick",
+                   help="quick: ~12 attempts (default); full: seed tests first, then search until it plateaus")
+    p.add_argument("--yes", action="store_true", help="download missing models without asking")
+    p.add_argument("--no-open", action="store_true", help="don't open the results page in a browser")
+    p.add_argument("--name", help="campaign name (default: proto-<tier>-<mode>-<time>)")
+    p.add_argument("--max-trials", type=int, help="cap the number of attempts")
+    p.set_defaults(fn=cmd_up)
+
+    p = sub.add_parser("page", help="write the results page (results/<name>/report.html) for a finished run")
+    p.add_argument("config")
+    p.add_argument("--name")
+    p.set_defaults(fn=cmd_page)
 
     p = sub.add_parser("mock-server", help="run the GPU-free mock model server")
     p.add_argument("--host", default="127.0.0.1")

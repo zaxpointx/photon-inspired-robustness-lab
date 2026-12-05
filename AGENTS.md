@@ -49,6 +49,9 @@ Everything runs against the built-in mock server (`prlab mock-server`); no GPU o
 
 ## Where things are
 
+- `START_HERE.md`, `start.sh`, `Start.command`: the one-command prototype (`prlab up`, `src/prlab/prototype.py`; results page `src/prlab/page.py`). Model tiers on Ollama: tiny, small (default), medium, mock. CI: `.github/workflows/launcher.yml` (mock on Ubuntu and macOS every push; a real tiny model on Ubuntu by hand).
+- `docs/HOW_IT_WORKS.md`: plain-language guide for people running it.
+
 - `PROGRESS.md`: done, next, untested, decisions. Start here.
 - `docs/TASKS.md`: open work, split into what an agent can do now and what needs Byron's PC.
 - `docs/INFERENCES.md`: how each Photon piece was inferred, evidence, confidence, how to test it.
