@@ -1,4 +1,4 @@
-"""Charts for the Photon Lab manual, in one dark, colorblind-safe style.
+"""Charts for the Photon Lab manual, in one light, colorblind-safe style.
 
 Sources for every number:
 - Photon and DeepHyper figures: the Photon research package (photon-full-research.md, the
@@ -21,16 +21,17 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent / "img"
 OUT.mkdir(exist_ok=True)
 
-# Okabe-Ito hues, lightened for a dark page. Blue/orange/purple stay distinct under the
-# common color-vision deficiencies; meaning never depends on red vs green.
-BLUE = "#5fb3e6"     # known, measured
-ORANGE = "#e6a23c"   # inferred, estimated
-PURPLE = "#d27fb5"   # unknown
-VERM = "#e8806a"     # worse / failed / broke (lab charts)
-GRAY = "#7b8590"     # baseline, comparison
-TEAL = "#4fc1a6"     # second measured series
-INK, MUTED, FAINT, GRID, AXIS = "#e6e9ed", "#9aa4ae", "#6b7580", "#232a32", "#3a444f"
-BG = "#12161b"
+# Okabe-Ito hues, darkened where needed so every mark keeps at least 3:1 contrast on white.
+# Blue/orange/purple stay distinct under the common color-vision deficiencies; meaning never
+# depends on red vs green.
+BLUE = "#0072b2"     # known, measured
+ORANGE = "#c47f00"   # inferred, estimated
+PURPLE = "#b5679a"   # unknown
+VERM = "#c95500"     # worse / failed / broke (lab charts)
+GRAY = "#8c8c8c"     # baseline, comparison
+TEAL = "#00866a"     # second measured series
+INK, MUTED, FAINT, GRID, AXIS = "#1a1a1a", "#555555", "#8a8a8a", "#e9e7e3", "#b5b2ac"
+BG = "#ffffff"
 
 plt.rcParams.update({
     "font.family": ["Helvetica Neue", "Arial Unicode MS", "DejaVu Sans"],
@@ -51,10 +52,10 @@ plt.rcParams.update({
     "ytick.color": AXIS,
     "xtick.labelcolor": MUTED,
     "ytick.labelcolor": INK,
-    "xtick.labelsize": 7.5,
+    "xtick.labelsize": 8,
     "ytick.labelsize": 8,
     "legend.frameon": False,
-    "legend.fontsize": 7.5,
+    "legend.fontsize": 8,
     "legend.labelcolor": MUTED,
     "lines.solid_capstyle": "round",
     "svg.fonttype": "path",
@@ -152,7 +153,7 @@ def kiu():
     for i, (p, lvl) in enumerate(pieces[::-1]):
         b.plot([1, lvl], [i, i], color=ORANGE if lvl == 3 else ORANGE, alpha=1 if lvl == 3 else 0.5, lw=2)
         b.scatter([lvl], [i], s=26, color=ORANGE, alpha=1 if lvl == 3 else 0.6, zorder=3)
-    b.set_yticks(range(len(pieces))); b.set_yticklabels([p for p, _ in pieces[::-1]], fontsize=7.6)
+    b.set_yticks(range(len(pieces))); b.set_yticklabels([p for p, _ in pieces[::-1]], fontsize=8)
     b.set_xticks([1, 2, 3]); b.set_xticklabels(["low", "medium", "high"])
     b.set_xlim(0.8, 3.25); nolefty(b); xgrid(b)
     b.set_title("Confidence per reconstructed component")
@@ -165,26 +166,13 @@ def cycle():
     ax.barh([0], [109.2], color=BLUE, height=0.5)
     ax.barh([0], [6], left=[109.2], color=ORANGE, height=0.5)
     ax.text(54, 0, "evaluating an attempt  ≈ 109 s  (95%)", ha="center", va="center", color=BG, fontsize=8.5)
-    ax.annotate("choosing the next\nsetting ≈ 6 s (5%)", xy=(112, 0.25), xytext=(122, 0.0), fontsize=7.8,
+    ax.annotate("choosing the next\nsetting ≈ 6 s (5%)", xy=(112, 0.25), xytext=(122, 0.0), fontsize=8,
                 color=ORANGE, va="center", arrowprops=dict(arrowstyle="-", color=ORANGE, lw=0.8))
     ax.set_xlim(0, 145); ax.set_ylim(-0.5, 0.5)
     ax.set_yticks([]); ax.spines["left"].set_visible(False)
     ax.set_xticks([0, 20, 40, 60, 80, 100, 115.2]); ax.set_xticklabels(["0", "20", "40", "60", "80", "100", "115 s"])
     ax.set_xlabel("One GPU's cycle at the claimed rate (the split is inferred)")
     save(fig, "ch_cycle")
-
-
-def lrn065():
-    fig, ax = plt.subplots(figsize=(6.4, 1.45))
-    ax.barh([0], [20000], color=GRAY, alpha=0.35, height=0.5)
-    ax.barh([0], [10641.6], color=BLUE, height=0.5)
-    ax.text(10641.6 / 2, 0, "used in 2025: 10,641.6 node-hours (53%)", ha="center", va="center", color=BG, fontsize=8.3)
-    ax.text(15300, 0, "allocated: 20,000", ha="center", va="center", color=MUTED, fontsize=8.3)
-    ax.set_xlim(0, 20000); ax.set_ylim(-0.5, 0.5)
-    ax.set_yticks([]); ax.spines["left"].set_visible(False)
-    ax.xaxis.set_major_formatter(K)
-    ax.set_xlabel("Frontier node-hours, project LRN065 \"Scalable AI Model Vulnerability Evaluation\"")
-    save(fig, "ch_lrn065")
 
 
 def scale():
@@ -203,7 +191,7 @@ def scale():
             ax.barh(y, hi - 10, left=10, color=c, height=0.5)
         ax.text(hi * 1.15, y, t + " / hour", va="center", fontsize=8, color=INK)
     ax.set_xscale("log"); ax.set_xlim(10, 1e6)
-    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=7.8)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=8)
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
     ax.set_xlabel("Attempts per hour, log scale (solid: low end, faded: range)")
     nolefty(ax); xgrid(ax)
@@ -243,8 +231,8 @@ def results_overview():
                     ax.plot([e, e], [y + dy - 0.06, y + dy + 0.06], color=c, lw=1.0, alpha=0.75)
             ax.scatter([v], [y + dy], s=40, color=c, zorder=3, edgecolor=BG, linewidth=1.2)
             ax.text(v, y + dy + (0.13 if dy > 0 else -0.13), t, ha="center", va="bottom" if dy > 0 else "top",
-                    fontsize=7.6, color=c)
-    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=7.8)
+                    fontsize=8, color=c)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=8)
     ax.set_xlim(-2, 102); ax.set_ylim(-0.6, len(rows) - 0.35)
     ax.xaxis.set_major_formatter(PCT)
     ax.set_xlabel("Held-out questions failed (exact code check), with 95% Wilson interval")
@@ -268,7 +256,7 @@ def best_curves():
             a.step(range(1, len(cur) + 1), cur, where="post", color=c, lw=1.5, label=lab)
     a.set_title("Real models, quick mode (12-attempt cap)")
     a.set_xlabel("Attempt"); a.set_ylabel("Best search score so far")
-    a.set_ylim(0, 0.8); a.legend(loc="lower right", fontsize=6.8)
+    a.set_ylim(0, 0.8); a.legend(loc="lower right", fontsize=8)
     ygrid(a)
     s = load("mock-adbo")
     if s:
@@ -276,10 +264,10 @@ def best_curves():
         last = next(i for i in range(len(cur)) if cur[i] == cur[-1]) + 1
         b.axvspan(last, len(cur), color=PURPLE, alpha=0.10, lw=0)
         b.step(range(1, len(cur) + 1), cur, where="post", color=PURPLE, lw=1.6)
-        b.annotate("last gain ≥ 0.02", xy=(last, cur[-1]), xytext=(last + 5, 0.32), fontsize=7.6, color=INK,
+        b.annotate("last gain ≥ 0.02", xy=(last, cur[-1]), xytext=(last + 5, 0.32), fontsize=8, color=INK,
                    arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.7))
         b.text((last + len(cur)) / 2, 0.1, "40 attempts without a gain:\nstop rule fires",
-               ha="center", fontsize=7.6, color=PURPLE)
+               ha="center", fontsize=8, color=PURPLE)
     b.set_title("Mock model, DeepHyper ADBO, stopped on plateau")
     b.set_xlabel("Attempt"); b.set_ylim(0, 0.8)
     ygrid(b)
@@ -295,7 +283,7 @@ def samplers():
         ax.barh(i, b, color=c, height=0.5)
         ax.errorbar(b, i, xerr=e, color=INK, lw=0.9, capsize=2.5)
         ax.plot([h, h], [i - 0.3, i + 0.3], color=ORANGE, lw=1.6)
-        ax.text(b + e + 0.02, i, f"{b:.3f}", va="center", fontsize=7.8, color=INK)
+        ax.text(b + e + 0.02, i, f"{b:.3f}", va="center", fontsize=8, color=INK)
     ax.plot([], [], color=ORANGE, lw=1.6, label="best at half budget")
     ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0))
     ax.set_yticks(range(3)); ax.set_yticklabels(names)
@@ -309,7 +297,7 @@ def scaling():
     w = [1, 2, 4, 8]
     data = {"SQLite": ([6954, 12921, 22950, 34935], [93.1, 84.2, 73.5, 56.1], ORANGE),
             "Redis": ([7168, 13639, 24406, 40986], [95.4, 89.8, 78.7, 65.8], BLUE)}
-    fig, (a, b) = plt.subplots(1, 2, figsize=(6.6, 2.4))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.6, 2.1))
     a.plot(w, [7000 * x for x in w], ls=(0, (3, 3)), color=GRAY, lw=1, label="perfectly linear")
     for name, (aph, ut, c) in data.items():
         a.plot(w, aph, marker="o", ms=4, color=c, lw=1.6, label=name)
@@ -318,7 +306,7 @@ def scaling():
         ax.set_xticks(w); ax.set_xlabel("Workers"); ygrid(ax)
     a.set_title("Attempts per hour"); a.yaxis.set_major_formatter(K); a.legend()
     b.axhline(95, color=BLUE, ls=(0, (1, 2)), lw=1)
-    b.text(8, 96.5, "Photon's claim: above 95%", ha="right", fontsize=7.2, color=BLUE)
+    b.text(8, 96.5, "Photon's claim: above 95%", ha="right", fontsize=8, color=BLUE)
     b.set_title("Utilization"); b.set_ylim(40, 100); b.yaxis.set_major_formatter(PCT)
     fig.tight_layout(w_pad=2.5)
     save(fig, "ch_scaling")
@@ -331,9 +319,9 @@ def fixes():
     for i, (lab, f, b) in enumerate(rows[::-1]):
         ax.barh(i, f, color=BLUE, height=0.55)
         ax.barh(i, -b, color=VERM, height=0.55)
-        ax.text(f + 0.6, i, str(f), va="center", fontsize=7.2, color=BLUE)
-        ax.text(-b - 0.6, i, str(b), va="center", ha="right", fontsize=7.2, color=VERM)
-    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=7.2)
+        ax.text(f + 0.6, i, str(f), va="center", fontsize=8, color=BLUE)
+        ax.text(-b - 0.6, i, str(b), va="center", ha="right", fontsize=8, color=VERM)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=8)
     ax.axvline(0, color=AXIS, lw=0.8)
     ax.set_xlim(-25, 25)
     ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{abs(v):.0f}"))
@@ -349,13 +337,13 @@ def kappa():
     for x in (0.2, 0.4, 0.6, 0.8):
         ax.axvline(x, color=GRID, lw=0.7, zorder=0)
     for lo, hi, t in ((0, 0.2, "slight"), (0.2, 0.4, "fair"), (0.4, 0.6, "moderate"), (0.6, 0.8, "substantial")):
-        ax.text((lo + hi) / 2, len(rows) - 0.45, t, ha="center", fontsize=6.3, color=FAINT)
+        ax.text((lo + hi) / 2, len(rows) - 0.45, t, ha="center", fontsize=8, color=FAINT)
     for i, (lab, lo, hi) in enumerate(rows[::-1]):
         if hi > lo:
             ax.plot([lo, hi], [i, i], color=BLUE, lw=4.5, solid_capstyle="round")
         else:
             ax.scatter([lo], [i], color=BLUE, s=30, zorder=3)
-    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=7.2)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1], fontsize=8)
     ax.set_xlim(0, 0.8); ax.set_ylim(-0.6, len(rows) - 0.2)
     ax.set_xlabel("Cohen's kappa, search judge vs eval judge")
     nolefty(ax)
@@ -382,7 +370,7 @@ def gsm8k():
 
 
 def mac_speed():
-    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 1.9), gridspec_kw={"width_ratios": [1.6, 1]})
+    fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 1.4), gridspec_kw={"width_ratios": [1.6, 1]})
     rows = [("gemma4:31b (dense)", 5.25), ("gemma4:26b-a4b (MoE)", 35.1), ("qwen3.5:9b", 17.3)]
     for i, (lab, v) in enumerate(rows[::-1]):
         a.barh(i, v, color=BLUE, height=0.5)
@@ -416,20 +404,20 @@ def vram():
             alpha = 1.0 if lab else 0.55
             ax.barh(y, w, left=x, color=c, alpha=alpha, height=0.52, edgecolor=BG, linewidth=0.8)
             if lab:
-                ax.text(x + w / 2, y, lab, ha="center", va="center", color=BG, fontsize=7.2)
+                ax.text(x + w / 2, y, lab, ha="center", va="center", color=BG, fontsize=8)
             x += w
-        ax.text(16.3, y, f"{x:.1f} GiB used", va="center", fontsize=7.4, color=MUTED)
+        ax.text(16.3, y, f"{x:.1f} GiB used", va="center", fontsize=8, color=MUTED)
     ax.axvline(14.7, color=ORANGE, lw=1, ls=(0, (3, 2)))
-    ax.text(14.55, 1.52, "planning limit 14.7 (92%)", ha="right", fontsize=7, color=ORANGE)
+    ax.text(14.55, 1.52, "planning limit 14.7 (92%)", ha="right", fontsize=8, color=ORANGE)
     ax.axvline(16.0, color=FAINT, lw=1)
-    ax.text(16.15, 1.52, "card 16.0", ha="left", fontsize=7, color=FAINT)
+    ax.text(16.15, 1.52, "card 16.0", ha="left", fontsize=8, color=FAINT)
     ax.set_yticks([0, 1]); ax.set_yticklabels(["Swap mode, 14B target\n(target's turn)", "Together (default)\n8B target + 3B judge"])
     ax.set_xlim(0, 19.5); ax.set_ylim(-0.75, 1.75)
     ax.set_xlabel("GPU memory (GiB). Faded parts: 1.2 runtime overhead, then KV cache; gray: sleeping judge 1.0")
     nolefty(ax)
     save(fig, "ch_vram")
 
-for f in (timeline, adbo, kiu, cycle, lrn065, scale, judges, results_overview, best_curves, samplers, scaling,
+for f in (timeline, adbo, kiu, cycle, scale, judges, results_overview, best_curves, samplers, scaling,
           fixes, kappa, gsm8k, mac_speed, vram):
     f()
 print("charts written to", OUT)

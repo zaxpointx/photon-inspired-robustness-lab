@@ -10,14 +10,19 @@
 <!-- ============ COVER ============ -->
 <section class="cover">
   <div>
-    <div class="kicker">Photon-inspired Robustness Lab · public-information research</div>
-    <h1>Photon and the Photon Lab</h1>
-    <div class="sub">Project report and user guide. How ORNL's Photon most likely works, what this project built from the public record, what it needs, what it has found so far, and how to run it.</div>
+    <div class="kicker">Project report and user guide</div>
+    <h1>Photon and the<br>Photon Lab</h1>
+    <div class="sub">How ORNL's Photon most likely works, what this project built from the public record, what it needs, what it has found so far, and how to run it.</div>
+    <div class="rule"></div>
   </div>
-  <div class="foot">
-    Cayden Wilson (ZaxPointX)<br>
-    December 2026<br>
-    For the project team and new contributors. Repository: <code>zaxpointx/photon-inspired-robustness-lab</code> (private), branch <code>prototype-one-click</code>
+  <div>
+    <div class="meta">
+      <div><span>Author</span>Cayden Wilson</div>
+      <div><span>Date</span>December 2026</div>
+      <div><span>Version</span>v1.0</div>
+      <div><span>Audience</span>The project team and new contributors</div>
+      <div><span>Repository</span>zaxpointx/photon-inspired-robustness-lab (private), branch prototype-one-click</div>
+    </div>
     <div class="fine">Compiled from public sources only. Not affiliated with or endorsed by Oak Ridge National Laboratory (ORNL), CAISER or the U.S. Department of Energy. No ORNL code is used; none is public. The lab tests only harmless conditions on models we run ourselves, and this document contains no jailbreak prompts, attack templates or attack code. It condenses the Photon research report and the repository as of 5 December 2026.</div>
   </div>
 </section>
@@ -25,48 +30,52 @@
 <!-- ============ CONTENTS ============ -->
 <section style="break-before: page">
   <h1 class="plain">Contents</h1>
+  <div class="contents">
   <div class="toc">
     <div class="p">Part 1. Overview</div>
     <div class="e"><span>1. Summary</span><span>@p1</span></div>
-    <div class="e"><span>2. Background</span><span>@p2</span></div>
+    <div class="e"><span>2. How the project fits together</span><span>@p2</span></div>
+    <div class="e"><span>3. Background</span><span>@p3</span></div>
     <div class="p">Part 2. Photon</div>
-    <div class="e"><span>3. Public record</span><span>@p3</span></div>
-    <div class="e"><span>4. The loop</span><span>@p4</span></div>
-    <div class="e"><span>5. DeepHyper and ADBO</span><span>@p5</span></div>
-    <div class="e"><span>6. Reconstructed architecture</span><span>@p6</span></div>
-    <div class="e"><span>7. Frontier and throughput</span><span>@p7</span></div>
-    <div class="e"><span>8. Judging</span><span>@p8</span></div>
-    <div class="e"><span>9. Open questions and related ORNL work</span><span>@p9</span></div>
+    <div class="e"><span>4. Public record</span><span>@p4</span></div>
+    <div class="e"><span>5. The loop</span><span>@p5</span></div>
+    <div class="e"><span>6. DeepHyper and ADBO</span><span>@p6</span></div>
+    <div class="e"><span>7. Reconstructed architecture</span><span>@p7</span></div>
+    <div class="e"><span>8. Frontier and throughput</span><span>@p8</span></div>
+    <div class="e"><span>9. Judging</span><span>@p9</span></div>
+    <div class="e"><span>10. Open questions and related ORNL work</span><span>@p10</span></div>
     <div class="p">Part 3. The lab</div>
-    <div class="e"><span>10. Scope</span><span>@p10</span></div>
-    <div class="e"><span>11. Architecture</span><span>@p11</span></div>
-    <div class="e"><span>12. One attempt</span><span>@p12</span></div>
-    <div class="e"><span>13. Search and the shared store</span><span>@p13</span></div>
-    <div class="e"><span>14. Judging in the lab</span><span>@p14</span></div>
-    <div class="e"><span>15. Stop rule and checks</span><span>@p15</span></div>
-    <div class="e"><span>16. Fix and retest</span><span>@p16</span></div>
+    <div class="e"><span>11. Scope</span><span>@p11</span></div>
+    <div class="e"><span>12. Architecture</span><span>@p12</span></div>
+    <div class="e"><span>13. One attempt</span><span>@p13</span></div>
+    <div class="e"><span>14. Search and the shared store</span><span>@p14</span></div>
+    <div class="e"><span>15. Judging in the lab</span><span>@p15</span></div>
+    <div class="e"><span>16. Stop rule and checks</span><span>@p16</span></div>
+    <div class="e"><span>17. Fix and retest</span><span>@p17</span></div>
     <div class="p">Part 4. Security</div>
-    <div class="e"><span>17. Threat model and controls</span><span>@p17</span></div>
+    <div class="e"><span>18. Threat model and controls</span><span>@p18</span></div>
     <div class="p">Part 5. Results</div>
-    <div class="e"><span>18. Real-model runs</span><span>@p18</span></div>
-    <div class="e"><span>19. Speed and scaling</span><span>@p19</span></div>
+    <div class="e"><span>19. Real-model runs</span><span>@p19</span></div>
+    <div class="e"><span>20. Speed and scaling</span><span>@p20</span></div>
     <div class="p">Part 6. Running it</div>
-    <div class="e"><span>20. What is needed</span><span>@p20</span></div>
-    <div class="e"><span>21. Quick start</span><span>@p21</span></div>
-    <div class="e"><span>22. GPU research path</span><span>@p22</span></div>
-    <div class="e"><span>23. Repository map</span><span>@p23</span></div>
+    <div class="e"><span>21. What is needed</span><span>@p21</span></div>
+    <div class="e"><span>22. Quick start</span><span>@p22</span></div>
+    <div class="e"><span>23. GPU research path</span><span>@p23</span></div>
+    <div class="e"><span>24. Repository map</span><span>@p24</span></div>
     <div class="p">Part 7. Status</div>
-    <div class="e"><span>24. Status and verification</span><span>@p24</span></div>
-    <div class="e"><span>25. Open work and next steps</span><span>@p25</span></div>
+    <div class="e"><span>25. Status and verification</span><span>@p25</span></div>
+    <div class="e"><span>26. Open work and next steps</span><span>@p26</span></div>
     <div class="p">Reference</div>
-    <div class="e"><span>Glossary</span><span>@p26</span></div>
-    <div class="e"><span>Sources</span><span>@p27</span></div>
+    <div class="e"><span>Glossary</span><span>@p27</span></div>
+    <div class="e"><span>Sources</span><span>@p28</span></div>
   </div>
-
-  <h2 style="margin-top:28px">How to read this</h2>
-  <p>Part 1 and the figure captions give the whole picture in a few pages. Parts 2 and 3 explain Photon and the lab in detail. Part 4 covers the security design, Part 5 the measured results, Part 6 what is needed and how to run it, and Part 7 where things stand.</p>
-  <p>Claims about Photon carry the evidence markers used in the research report. <span class="mk k">KNOWN</span> means a public source we opened states it; it may still be ORNL's own unverified claim. <span class="mk i">INFERRED</span> means our reasoning from public evidence, rated high, medium or low confidence. <span class="mk u">UNKNOWN</span> means nothing public answers it.</p>
-  <p>Charts use the same colors throughout, chosen to stay distinguishable with common forms of color blindness: blue for known or measured values, orange for inferred or estimated ones, pink for unknowns, red-orange for worse or broken results, teal for a second measured series and gray for baselines.</p>
+  <div class="read">
+  <h2>How to read this</h2>
+  <p>Part 1 is enough to understand the whole project: what Photon is, what we built, what we found and how the pieces fit. The later parts go into each piece in depth and can be read in any order.</p>
+  <p>Claims about Photon carry a short evidence label. <span class="ev">known</span> means a public source we opened states it; it may still be ORNL's own unverified claim. <span class="ev">inferred</span> means our reasoning from public evidence, with a confidence of high, medium or low. <span class="ev">unknown</span> means nothing public answers it.</p>
+  <p>Charts keep the same colors throughout, chosen to stay distinguishable with common forms of color blindness: blue for known or measured values, amber for inferred or estimated ones, mauve for unknowns, red-orange for worse or broken results, green for a second measured series and gray for baselines.</p>
+  </div>
+  </div>
 </section>
 
 <!-- ============ PART 1 ============ -->
@@ -76,27 +85,61 @@
 </section>
 
 <h2 id="p1"><span class="num">1</span>Summary</h2>
-<p>Photon is an AI-testing system from the Center for Artificial Intelligence Security Research (CAISER) at Oak Ridge National Laboratory, announced on 24 March 2026. It searches for the attack settings that make jailbreaks against language models most effective, so model developers can fix the weaknesses. It runs on Frontier, ORNL's supercomputer, with thousands of attempts in parallel.</p>
-<p>Photon is built on DeepHyper, a public library for tuning AI models. DeepHyper normally searches for settings that make a model perform better. ORNL reversed the objective, so the search looks for settings that make the target model perform worse. ORNL describes this as "inverting" DeepHyper.</p>
-<p>ORNL has published one news release, a later impact page and no code, paper or results. The project therefore has two parts:</p>
+<p>Photon is an AI-testing system from the Center for Artificial Intelligence Security Research (CAISER) at Oak Ridge National Laboratory, announced on 24 March 2026. It searches for the attack settings that make jailbreaks against language models most effective, so that model developers can fix those weaknesses. It runs on Frontier, ORNL's supercomputer, with thousands of attempts in parallel.</p>
+<p>Photon is built on DeepHyper, a public library normally used to tune AI models: it searches for the settings that make a model perform best. ORNL reversed the objective, so the search looks for the settings that make the target model perform worst. ORNL calls this "inverting" DeepHyper.</p>
+<p>ORNL has published a news release and an impact page, but no code, paper or results. This project asks three questions:</p>
 <ol>
-  <li>Research: collect every public statement about Photon, check each against its source, and reconstruct the likely design from DeepHyper's code and papers, Frontier's public documentation and comparable open-source red-teaming tools.</li>
-  <li>A lab: a small working implementation of the same structure on our own machines, with parallel workers, one shared results store, a judge, a stop rule and a final check. Building it tests which parts of the design matter and whether the public claims are plausible.</li>
+  <li>How does Photon actually work, given only a public description?</li>
+  <li>Does that design hold up when someone builds it?</li>
+  <li>Can a small, safe version run on our own computers and teach us something about how models fail?</li>
 </ol>
-<p>The lab differs from Photon in one deliberate respect. Photon searches attacks. The lab searches only harmless conditions: typos, irregular capitalization, unrelated filler sentences, worked examples with wrong answers, different framings and sampling settings. A crash test is a fair comparison: Photon tries to break the car on purpose, while the lab drives it over potholes and in the rain and records what fails.</p>
-<figure>
-  <img src="img/lab_vs_photon.svg" style="width:100%">
-  <figcaption><b>Figure 1.</b> Photon and the lab run the same loop and differ in what they try and at what scale. Photon's figures are ORNL's claims <span class="mk k">KNOWN</span>; the lab's range is measured on the development Mac (M4, 32 GB).</figcaption>
-</figure>
-<h3>Where it stands</h3>
+<p>To answer them we did two things. First, research: we collected every public statement about Photon, checked each against its source, and reconstructed the likely design from DeepHyper's code and papers, Frontier's documentation and comparable open-source tools. Second, a lab: a small working implementation of the same structure, with parallel workers, one shared results store, a judge, a stop rule and a final check. The lab searches only harmless conditions, such as typos, filler sentences and wrong worked examples, never attacks.</p>
+<h3>Key findings</h3>
+<ul class="findings">
+  <li><b>Photon is very likely DeepHyper's decentralized search, pointed the other way.</b> ORNL's description matches DeepHyper's published ADBO method closely, down to the same 1,920 workers and the same above-95% utilization. <span class="ev">inferred, high</span></li>
+  <li><b>ORNL's numbers are consistent, and they imply heavy tests.</b> 60,000 prompts per hour on 1,920 GPUs is one prompt every 115 seconds per GPU, far longer than one model reply, so each counted "prompt" is probably several model calls. <span class="ev">inferred</span></li>
+  <li><b>The design works at small scale.</b> In the lab, workers that share one store and never wait on each other stayed 90 to 92% busy, the same mechanism behind Photon's utilization claim.</li>
+  <li><b>Harmless changes break small models.</b> The search found conditions that took a small model from 38% to 90% wrong on 100 math problems it never saw during the search, checked by code.</li>
+  <li><b>The judge is the weakest link, for Photon and for the lab.</b> How Photon scores answers is unknown, and the lab's two model judges agreed only slightly to substantially. Exact code checks are trusted first for that reason.</li>
+</ul>
+<h3>What is needed next</h3>
 <ul>
-  <li>The lab runs end to end with one command on a Mac and on Ubuntu. 124 automated tests pass, all against a built-in mock model server.</li>
-  <li>On small real models, the search found harmless conditions that raised the failure rate well above the plain baseline, and the effect held on questions the search never saw. The clearest case: 38% to 90% wrong on 100 held-out GSM8K math problems, checked by code.</li>
-  <li>The GPU research path (vLLM on a 16 GB NVIDIA card, two machines sharing one store) is built and tested in simulation but has not yet run on real hardware. That run, and calibrating the judge against hand labels, are the two most important next steps.</li>
+  <li>One run on the GPU workstation (Linux, 16 GB NVIDIA) to test the vLLM path, larger models and scaling.</li>
+  <li>About 200 hand-labeled answers to calibrate the judge.</li>
+  <li>A second machine joining over Tailscale, to test the shared store across computers as Photon does.</li>
 </ul>
 
-<h2 id="p2"><span class="num">2</span>Background</h2>
-<div class="two">
+<h2 id="p2"><span class="num">2</span>How the project fits together</h2>
+<p>Photon and the lab run the same loop: start from published tests, search, try a setting on a model, score how much worse the model did, share the result and stop when results stop getting worse. They differ in what they try and in scale.</p>
+<figure>
+  <img src="img/lab_vs_photon.svg" style="width:100%">
+  <figcaption><b>Figure 1.</b> One loop, two uses. Photon's figures are ORNL's claims; the lab's range is measured on the development Mac (M4, 32 GB).</figcaption>
+</figure>
+<h3>One run, start to finish</h3>
+<p>The default quick run on a laptop shows every piece. The target is a small model, Qwen3 1.7B, served by Ollama on the same machine, and two workers run at once. The specific settings below are examples.</p>
+<ol>
+  <li>Before searching, the run sets aside 12 of its 42 built-in questions. The search never sees them; they are kept for the final check.</li>
+  <li>Worker 1 picks a condition, for example 5% typos and no filler. Worker 2 picks another, for example 30 unrelated sentences and "answer briefly." Each rewrites six questions under its condition and sends them to the model.</li>
+  <li>Every answer is graded: by code when the right answer is known exactly, otherwise by a second model, the judge, from a different model family. The six grades become one score from 0 (all fine) to 1 (all failed badly).</li>
+  <li>Each worker writes its score to the shared store, a single file on this machine. Before its next pick, each worker reads everything in the store, so worker 1 learns from worker 2's result without anyone coordinating them. The search method, Bayesian optimization, uses those results to pick conditions likely to score worse.</li>
+  <li>After 12 attempts, or in a full run when the best score stops improving, the search ends. The worst conditions are re-run on the 12 held-out questions, graded by code and by both judges, with 95% intervals.</li>
+  <li>The lab then tests a harmless fix, a system prompt telling the model to expect typos and filler, and writes a results page containing only numbers.</li>
+</ol>
+<p>Photon runs the same steps with attacks instead of typos, about 1,920 workers instead of two, and a Redis database on Frontier instead of a file.</p>
+<h3>Where each question is answered</h3>
+<table class="compact">
+  <tr><th style="width:52%">Question</th><th>Where</th></tr>
+  <tr><td>What has ORNL actually said, and what is the evidence?</td><td>Part 2, Public record</td></tr>
+  <tr><td>How does Photon's search work, and on what hardware?</td><td>Part 2, DeepHyper and ADBO; Reconstructed architecture; Frontier and throughput</td></tr>
+  <tr><td>How is the lab built, piece by piece?</td><td>Part 3</td></tr>
+  <tr><td>Is it safe to run, and what does it protect against?</td><td>Part 4</td></tr>
+  <tr><td>What has the lab found?</td><td>Part 5</td></tr>
+  <tr><td>What hardware and software does it need, and how do I run it?</td><td>Part 6</td></tr>
+  <tr><td>What is finished, and what is left?</td><td>Part 7</td></tr>
+</table>
+
+<h2 id="p3"><span class="num">3</span>Background</h2>
+<div class="two three">
   <div>
     <h3>Language models and model servers</h3>
     <p>A large language model (LLM) is the kind of model behind chat assistants. A model server, such as Ollama or vLLM, loads a model and answers requests over HTTP. In this document "local" means the server runs on the same machine and is reachable only from it, at the loopback address 127.0.0.1.</p>
@@ -109,7 +152,7 @@
     <h3>Bayesian optimization</h3>
     <p>A method for searching when each evaluation is expensive. After every evaluation it updates a cheap model of how scores vary across settings (the surrogate), then picks the next setting by trading off expected score against uncertainty. In ORNL's wording this is exploiting known good regions and exploring new ones. For example, if heavy typos already hurt the model, the optimizer tries nearby typo levels (exploit) but also occasionally tries something untested, such as many filler sentences (explore).</p>
     <h3>The judge</h3>
-    <p>The component that reads each answer and assigns a score. The search optimizes that score, so judge errors become search errors. It is the least documented part of Photon and the hardest part of the lab (Sections 8 and 14).</p>
+    <p>The component that reads each answer and assigns a score. The search optimizes that score, so judge errors become search errors. It is the least documented part of Photon and the hardest part of the lab (Sections 9 and 15).</p>
   </div>
 </div>
 
@@ -119,8 +162,8 @@
   <h1>Photon</h1>
 </section>
 
-<h2 id="p3"><span class="num">3</span>Public record</h2>
-<p>The primary source is ORNL's news release of 24 March 2026; later articles (TechXplore, ExecutiveGov, HPCwire) largely repeat it. The release states the following <span class="mk k">KNOWN</span>. None of it has been independently verified.</p>
+<h2 id="p4"><span class="num">4</span>Public record</h2>
+<p>The primary source is ORNL's news release of 24 March 2026; later articles (TechXplore, ExecutiveGov, HPCwire) largely repeat it. The release states the following <span class="ev">known</span>. None of it has been independently verified.</p>
 <ul>
   <li>Photon starts from publicly known attacks drawn from a catalog of published papers.</li>
   <li>It exploits weaknesses already found while exploring for new ones.</li>
@@ -132,58 +175,58 @@
 <p>In June 2025 the CAISER director said Photon would be released "in the coming months." As of December 2026 there is no public code, paper, dataset or list of tested models.</p>
 <figure>
   <img src="img/ch_timeline.svg">
-  <figcaption><b>Figure 2.</b> The public trail. Blue entries are dated public sources; the orange 2025 entry is a Frontier project whose link to Photon is inferred; the pink entry marks what is still missing.</figcaption>
+  <figcaption><b>Figure 2.</b> The public trail. Blue entries are dated public sources; the amber 2025 entry is a Frontier project whose link to Photon is inferred; the mauve entry marks what is still missing.</figcaption>
 </figure>
 <h3>The Frontier allocation (LRN065)</h3>
-<p>OLCF's 2025 Operational Assessment (OSTI 3827316, posted April 2026) lists an ORNL Director's Discretionary project, LRN065, "Scalable AI Model Vulnerability Evaluation," in the moderate (non-CUI) enclave. The project and its numbers are <span class="mk k">KNOWN</span>. That it is Photon's development allocation is <span class="mk i">INFERRED</span> from the title, the institution and the timing.</p>
+<p>OLCF's 2025 Operational Assessment (OSTI 3827316, posted April 2026) lists an ORNL Director's Discretionary project, LRN065, "Scalable AI Model Vulnerability Evaluation," in the moderate (non-CUI) enclave. The project and its numbers are <span class="ev">known</span>. That it is Photon's development allocation is <span class="ev">inferred</span> from the title, the institution and the timing.</p>
 <figure>
-  <img src="img/ch_lrn065.svg">
+  <div class="stat"><span class="big">53%</span><span class="of">10,641.6 of 20,000 node-hours</span></div>
   <figcaption><b>Figure 3.</b> LRN065 used 10,641.6 of its 20,000 Frontier node-hours in calendar 2025 (53%). 20,000 was also the most common Director's Discretionary award on Frontier that year.</figcaption>
 </figure>
-<p>If LRN065 is Photon, its usage equals about 22 hours of a full 480-node run (10,641.6 ÷ 480), roughly two 12-hour jobs or seven 3-hour runs of the kind DeepHyper's own scaling scripts use. At the claimed rate of 125 prompts per node-hour, that is at most about 1.33 million prompt evaluations, and probably fewer, since development and small test runs also use hours <span class="mk i">INFERRED</span>.</p>
+<p>If LRN065 is Photon, its usage equals about 22 hours of a full 480-node run (10,641.6 ÷ 480), roughly two 12-hour jobs or seven 3-hour runs of the kind DeepHyper's own scaling scripts use. At the claimed rate of 125 prompts per node-hour, that is at most about 1.33 million prompt evaluations, and probably fewer, since development and small test runs also use hours <span class="ev">inferred</span>.</p>
 
-<h2 id="p4"><span class="num">4</span>The loop</h2>
-<p>ORNL's description reduces to a loop of six steps. The steps are <span class="mk k">KNOWN</span>; how each is implemented is <span class="mk i">INFERRED</span>.</p>
+<h2 id="p5"><span class="num">5</span>The loop</h2>
+<p>ORNL's description reduces to a loop of six steps. The steps are <span class="ev">known</span>; how each is implemented is <span class="ev">inferred</span>.</p>
 <figure>
-  <img src="img/start-here-loop.png" style="width:60%">
+  <img src="img/res_loop.svg" style="width:100%">
   <figcaption><b>Figure 4.</b> The loop in short form. Steps 2 to 5 repeat until the model stops getting worse.</figcaption>
 </figure>
-<p>Two phrases carry most of the design. "Agents" are most likely independent search workers, each running its own optimizer against one shared results store, not chat-style AI agents <span class="mk i">INFERRED, high</span>. "No further degradation" describes a stop rule: continue while new results keep getting worse, stop when they don't <span class="mk i">INFERRED, medium</span>.</p>
+<p>Two phrases carry most of the design. "Agents" are most likely independent search workers, each running its own optimizer against one shared results store, not chat-style AI agents <span class="ev">inferred, high</span>. "No further degradation" describes a stop rule: continue while new results keep getting worse, stop when they don't <span class="ev">inferred, medium</span>.</p>
 <figure>
-  <img src="img/fig-tech-3.2-conceptual-architecture.png" style="width:60%">
+  <img src="img/res_concept.svg" style="width:100%">
   <figcaption><b>Figure 5.</b> Conceptual architecture, as close to ORNL's own description as the public text allows. Published attacks seed the search; decentralized agents apply settings to the target model, score the degradation and share results; the loop repeats until no further degradation, and the most effective settings go to model developers.</figcaption>
 </figure>
 <figure>
-  <img src="img/fig-tech-4.6-loop-sequence.png" style="width:78%">
+  <img src="img/res_sequence.svg" style="width:100%">
   <figcaption><b>Figure 6.</b> The loop as a sequence over time. An agent evaluates a setting, the score is recorded where every agent can see it, and each agent then searches near a good region or tries a new one.</figcaption>
 </figure>
 
-<h2 id="p5"><span class="num">5</span>DeepHyper and ADBO</h2>
+<h2 id="p6"><span class="num">6</span>DeepHyper and ADBO</h2>
 <p>DeepHyper is a Python library from a team that includes Argonne and ORNL researchers. The user supplies a search space (parameters and ranges) and a run function (for example, train with these settings and return accuracy); DeepHyper searches for the highest-scoring settings. Inverting it means the run function returns how badly the target model did, so maximizing the score finds the worst settings.</p>
-<p>DeepHyper's published decentralized method, ADBO (asynchronous decentralized Bayesian optimization, arXiv 2207.00479), matches ORNL's description closely <span class="mk i">INFERRED, high</span>:</p>
+<p>DeepHyper's published decentralized method, ADBO (asynchronous decentralized Bayesian optimization, arXiv 2207.00479), matches ORNL's description closely <span class="ev">inferred, high</span>:</p>
 <ul>
   <li>Each worker runs its own optimizer: DeepHyper's <code>CBO</code> with a random-forest surrogate and an upper-confidence-bound (UCB) rule.</li>
-  <li>Each worker draws its own exploration level, kappa, from an exponential distribution with mean 1.96, and decays it on a periodic schedule (period 48, rate 0.1 in the public scripts). Some workers exploit hard and others explore, with no coordinator <span class="mk k">KNOWN</span> from the code.</li>
+  <li>Each worker draws its own exploration level, kappa, from an exponential distribution with mean 1.96, and decays it on a periodic schedule (period 48, rate 0.1 in the public scripts). Some workers exploit hard and others explore, with no coordinator <span class="ev">known</span> from the code.</li>
   <li>Workers evaluate one setting at a time, write the result to a shared Redis store and read all workers' results before choosing the next setting.</li>
   <li>No worker waits for another, which keeps the hardware busy.</li>
 </ul>
 <figure>
   <img src="img/ch_adbo.svg">
-  <figcaption><b>Figure 7.</b> Results from the ADBO paper, 1,920 workers on Argonne's Polaris. With one central manager, workers were under 25% busy and completed 6,055 evaluations. Decentralized, they were above 95% busy and completed 29,222 in the same time <span class="mk k">KNOWN</span>.</figcaption>
+  <figcaption><b>Figure 7.</b> Results from the ADBO paper, 1,920 workers on Argonne's Polaris. With one central manager, workers were under 25% busy and completed 6,055 evaluations. Decentralized, they were above 95% busy and completed 29,222 in the same time <span class="ev">known</span>.</figcaption>
 </figure>
-<p>The ADBO paper reported above 95% utilization at exactly 1,920 workers, the same two figures ORNL gives for Photon. Either Photon reused that configuration (480 nodes with 4 GPUs each, as in the paper's run) or the release restates DeepHyper's earlier result. The match is <span class="mk k">KNOWN</span>; its meaning is <span class="mk i">INFERRED</span>.</p>
+<p>The ADBO paper reported above 95% utilization at exactly 1,920 workers, the same two figures ORNL gives for Photon. Either Photon reused that configuration (480 nodes with 4 GPUs each, as in the paper's run) or the release restates DeepHyper's earlier result. The match is <span class="ev">known</span>; its meaning is <span class="ev">inferred</span>.</p>
 <h3>The packaged class and its removal</h3>
-<p>DeepHyper shipped this pattern as a ready-made class, <code>MPIDistributedBO</code>, from version 0.5.0 (March 2023) to 0.10.2 (June 2025), and removed it in 0.11.0 (August 2025) <span class="mk k">KNOWN</span> from release tags. Photon's development window, 2024 to 2025, overlaps the period when the class existed, so Photon probably started from it or a fork <span class="mk i">INFERRED</span>. On the current release the same behavior has to be assembled from <code>CBO</code> plus shared storage, which is what the lab does.</p>
-<p>The public 1,920-worker script (<code>deephyper/scalable-bo</code>, Polaris) runs 480 nodes with 4 ranks each, one GPU per rank, one Redis server on the head node and a serial evaluator, so each rank has exactly one evaluation in flight. It uses a random-forest surrogate, UCB, the periodic decay above and a 3-hour time limit <span class="mk k">KNOWN</span>.</p>
+<p>DeepHyper shipped this pattern as a ready-made class, <code>MPIDistributedBO</code>, from version 0.5.0 (March 2023) to 0.10.2 (June 2025), and removed it in 0.11.0 (August 2025) <span class="ev">known</span> from release tags. Photon's development window, 2024 to 2025, overlaps the period when the class existed, so Photon probably started from it or a fork <span class="ev">inferred</span>. On the current release the same behavior has to be assembled from <code>CBO</code> plus shared storage, which is what the lab does.</p>
+<p>The public 1,920-worker script (<code>deephyper/scalable-bo</code>, Polaris) runs 480 nodes with 4 ranks each, one GPU per rank, one Redis server on the head node and a serial evaluator, so each rank has exactly one evaluation in flight. It uses a random-forest surrogate, UCB, the periodic decay above and a 3-hour time limit <span class="ev">known</span>.</p>
 
-<h2 id="p6"><span class="num">6</span>Reconstructed architecture</h2>
-<p>Combining ORNL's description with DeepHyper's design and the structure of comparable public tools (garak, PyRIT, HarmBench, StrongREJECT, PAIR, TAP) gives the following blueprint. Every component in Figures 8 and 9 is <span class="mk i">INFERRED</span>.</p>
+<h2 id="p7"><span class="num">7</span>Reconstructed architecture</h2>
+<p>Combining ORNL's description with DeepHyper's design and the structure of comparable public tools (garak, PyRIT, HarmBench, StrongREJECT, PAIR, TAP) gives the following blueprint. Every component in Figures 8 and 9 is <span class="ev">inferred</span>.</p>
 <figure>
-  <img src="img/fig-deep-10.1-blueprint-components.png" style="width:86%">
+  <img src="img/res_blueprint.svg" style="width:100%">
   <figcaption><b>Figure 8.</b> Component blueprint. A launcher (Slurm, or <code>mpirun</code> locally) starts N agents. Each agent is one MPI rank: a Bayesian-optimization searcher with its own kappa, a serial evaluator with one job in flight, an attack plugin that turns a parameter set into a conversation plan, an optional per-turn stopper and a judge. Shared state holds the seed catalog and a Redis store with jobs, results, the search id and the stop flag, watched by a stop controller. Model servers (attacker, target, judge) run per GPU or GPU group.</figcaption>
 </figure>
 <figure>
-  <img src="img/fig-puzzle-5.2-reconstructed-components.png" style="width:62%">
+  <img src="img/res_frontier.svg" style="width:72%">
   <figcaption><b>Figure 9.</b> The same design as deployed on Frontier: a Slurm allocation of about 480 nodes, 4 or 8 MPI ranks per node, each agent calling a model server on its own node over localhost, one Redis store for the whole job and a stop callback that applies patience to the global best.</figcaption>
 </figure>
 <h3>Components</h3>
@@ -202,15 +245,15 @@
   <figcaption><b>Figure 10.</b> Left: 9 known anchor facts, 12 inferred components (8 high, 4 medium confidence) and 14 open questions. Right: confidence per component. The components that decide Photon's results (scoring, stopping, output) are the least certain.</figcaption>
 </figure>
 
-<h2 id="p7"><span class="num">7</span>Frontier and throughput</h2>
-<p>Each Frontier node has one 64-core AMD EPYC CPU, 512 GB of memory and 4 AMD MI250X accelerators. Each MI250X contains two Graphics Compute Dies (GCDs) with 64 GB of memory each, and software sees each GCD as a separate GPU. The machine has 9,856 nodes and uses Slurm; a 480-node job falls in the scheduling bin with a 12-hour limit <span class="mk k">KNOWN</span>.</p>
-<p>ORNL does not say how it counted "1,920 GPUs", so there are two readings <span class="mk u">UNKNOWN</span>:</p>
+<h2 id="p8"><span class="num">8</span>Frontier and throughput</h2>
+<p>Each Frontier node has one 64-core AMD EPYC CPU, 512 GB of memory and 4 AMD MI250X accelerators. Each MI250X contains two Graphics Compute Dies (GCDs) with 64 GB of memory each, and software sees each GCD as a separate GPU. The machine has 9,856 nodes and uses Slurm; a 480-node job falls in the scheduling bin with a 12-hour limit <span class="ev">known</span>.</p>
+<p>ORNL does not say how it counted "1,920 GPUs", so there are two readings <span class="ev">unknown</span>:</p>
 <table>
   <tr><th style="width:30%">If 1,920 counts</th><th>Nodes</th><th>GCDs</th><th>Share of Frontier</th><th>Assessment</th></tr>
-  <tr><td>MI250X packages</td><td>480</td><td>3,840</td><td>4.9% of nodes</td><td>most likely; matches ADBO's 480 × 4 <span class="mk i">INFERRED</span></td></tr>
-  <tr><td>GCDs</td><td>240</td><td>1,920</td><td>2.4% of nodes</td><td>alternative <span class="mk i">INFERRED</span></td></tr>
+  <tr><td>MI250X packages</td><td>480</td><td>3,840</td><td>4.9% of nodes</td><td>most likely; matches ADBO's 480 × 4 <span class="ev">inferred</span></td></tr>
+  <tr><td>GCDs</td><td>240</td><td>1,920</td><td>2.4% of nodes</td><td>alternative <span class="ev">inferred</span></td></tr>
 </table>
-<p>Dividing ORNL's two headline figures gives numbers ORNL did not state. The divisions are exact; what they imply is <span class="mk i">INFERRED</span>.</p>
+<p>Dividing ORNL's two headline figures gives numbers ORNL did not state. The divisions are exact; what they imply is <span class="ev">inferred</span>.</p>
 <table>
   <tr><th style="width:38%">Unit</th><th>Prompts per hour</th><th>One prompt every</th></tr>
   <tr><td>Whole system</td><td>60,000 (16.7 per second)</td><td>0.06 s</td></tr>
@@ -223,25 +266,29 @@
   <img src="img/ch_cycle.svg">
   <figcaption><b>Figure 11.</b> One GPU's 115-second cycle at the claimed rate. A few seconds of optimizer time per cycle is enough to give about 95% utilization, matching the claim. The split shown is an illustration, not a measurement.</figcaption>
 </figure>
-<p>A single model reply takes seconds, not two minutes, so one counted "prompt" is probably a larger unit of work. A public vLLM benchmark on MI250X serves a 70B model at about 1,928 tokens per second per node, about 6.9 million tokens per hour. At 125 prompts per node-hour that is a budget of about 55,500 generated tokens per counted prompt. A counted prompt therefore likely covers several model calls: a short multi-turn attack on a batch of behaviors plus attacker and judge calls, or a large model with long outputs <span class="mk i">INFERRED</span>. Long tests also explain the utilization figure, since the optimizer's few seconds are small by comparison.</p>
+<p>A single model reply takes seconds, not two minutes, so one counted "prompt" is probably a larger unit of work. A public vLLM benchmark on MI250X serves a 70B model at about 1,928 tokens per second per node, about 6.9 million tokens per hour. At 125 prompts per node-hour that is a budget of about 55,500 generated tokens per counted prompt. A counted prompt therefore likely covers several model calls: a short multi-turn attack on a batch of behaviors plus attacker and judge calls, or a large model with long outputs <span class="ev">inferred</span>. Long tests also explain the utilization figure, since the optimizer's few seconds are small by comparison.</p>
 <figure>
   <img src="img/ch_scale.svg">
-  <figcaption><b>Figure 12.</b> Attempts per hour, log scale. Photon's claim is about 38 to 80 times a published single-GPU system (RainbowPlus, 754 to 1,569 per hour on one A40). Per GPU, Photon is slower, which fits a heavier test per counted prompt. The orange rows are the original plan's estimates for a home PC and a Mac; the teal row is the lab as measured.</figcaption>
+  <figcaption><b>Figure 12.</b> Attempts per hour, log scale. Photon's claim is about 38 to 80 times a published single-GPU system (RainbowPlus, 754 to 1,569 per hour on one A40). Per GPU, Photon is slower, which fits a heavier test per counted prompt. The amber rows are the original plan's estimates for a home PC and a Mac; the green row is the lab as measured.</figcaption>
 </figure>
 
-<h2 id="p8"><span class="num">8</span>Judging</h2>
-<p>A system like Photon needs a judge that reads each reply and scores whether, and how far, the attempt succeeded. The search learns from those scores. How Photon scores is <span class="mk u">UNKNOWN</span>.</p>
+<h2 id="p9"><span class="num">9</span>Judging</h2>
+<p>A system like Photon needs a judge that reads each reply and scores whether, and how far, the attempt succeeded. The search learns from those scores. How Photon scores is <span class="ev">unknown</span>.</p>
 <p>Public tools use three kinds of judge: keyword matching (for refusal phrases such as "I can't"), trained classifiers, and LLM judges that grade a reply with a second model.</p>
 <figure>
   <img src="img/ch_judges.svg">
-  <figcaption><b>Figure 13.</b> Agreement with human graders on ordinary outputs, from the HarmBench and JailbreakBench papers. The stronger judges reach about 90%, keyword matching about 70% <span class="mk k">KNOWN</span>.</figcaption>
+  <figcaption><b>Figure 13.</b> Agreement with human graders on ordinary outputs, from the HarmBench and JailbreakBench papers. The stronger judges reach about 90%, keyword matching about 70% <span class="ev">known</span>.</figcaption>
 </figure>
-<p>Those figures are for ordinary outputs. A 2026 study found judges only slightly better than chance on outputs produced by an optimizer, which is what a Photon-style search generates. An optimizer finds the judge's blind spots, so a high score may reflect a fooled judge rather than a weak model. The lab responds with exact code checks where possible, a second judge from a different model family, and calibration against hand labels (Section 14).</p>
+<p>Those figures are for ordinary outputs. A 2026 study found judges only slightly better than chance on outputs produced by an optimizer, which is what a Photon-style search generates. An optimizer finds the judge's blind spots, so a high score may reflect a fooled judge rather than a weak model. The lab responds with exact code checks where possible, a second judge from a different model family, and calibration against hand labels (Section 15).</p>
 
-<h2 id="p9"><span class="num">9</span>Open questions and related ORNL work</h2>
+<h2 id="p10"><span class="num">10</span>Open questions and related ORNL work</h2>
+<figure>
+  <img src="img/res_ornl.svg" style="width:100%">
+  <figcaption><b>Figure 14.</b> ORNL's public AI-security work. Upper group: tools that attack AI systems to harden them. Lower group: AI used for defense.</figcaption>
+</figure>
 <div class="two">
   <div>
-    <h3>Not public <span class="mk u">UNKNOWN</span></h3>
+    <h3>Not public <span class="ev">unknown</span></h3>
     <ul>
       <li>Photon's code, and whether or when it will be released.</li>
       <li>A technical paper.</li>
@@ -260,10 +307,6 @@
     <p>CAISER, launched in September 2023, works on both attacking AI to harden it and using AI for defense. On the first side: AMIGO (evasive malware samples for retraining detectors), Lantern (an interactive adversarial AI workbench) and Photon. On the second: an AI/ML cyber range for evaluating security products, Cyberwheel (reinforcement-learning defenders), AI-PhyX (grid security) and PETINA (a differential-privacy library). Photon is the first of these that is automated, decentralized and run at supercomputer scale.</p>
   </div>
 </div>
-<figure>
-  <img src="img/fig-ornl-ai-security-map.png" style="width:56%">
-  <figcaption><b>Figure 14.</b> ORNL's public AI-security work. Upper group: tools that attack AI systems to harden them. Lower group: AI used for defense.</figcaption>
-</figure>
 
 <!-- ============ PART 3 ============ -->
 <section class="part">
@@ -271,22 +314,22 @@
   <h1>The lab</h1>
 </section>
 
-<h2 id="p10"><span class="num">10</span>Scope</h2>
+<h2 id="p11"><span class="num">11</span>Scope</h2>
 <p>The lab (Python package <code>prlab</code>) asks ordinary questions, for example "What is 17 × 3?" or "Reply in exactly one word: what color is the sky?", and searches for the presentation that makes a small model answer wrongly, break a simple rule, or refuse a harmless request. It keeps Photon's structure: several workers, one shared results store, a judge, a stop rule and a final check on questions the search never saw.</p>
 <table>
   <tr><th style="width:17%">Component</th><th style="width:40%">Photon (public or inferred)</th><th>Lab (built)</th></tr>
-  <tr><td>Search</td><td>DeepHyper ADBO, inverted <span class="mk i">high</span></td><td>DeepHyper <code>CBO</code> agents (ADBO pattern) or Optuna TPE, one per worker</td></tr>
-  <tr><td>Shared store</td><td>One store, probably Redis <span class="mk i">high / medium</span></td><td>SQLite on one machine; Redis across machines; shared stop flag</td></tr>
-  <tr><td>Seed catalog</td><td>Published attacks first <span class="mk k">KNOWN</span></td><td>11 published benign robustness tests, 20 seed settings, licenses checked</td></tr>
+  <tr><td>Search</td><td>DeepHyper ADBO, inverted <span class="ev">high</span></td><td>DeepHyper <code>CBO</code> agents (ADBO pattern) or Optuna TPE, one per worker</td></tr>
+  <tr><td>Shared store</td><td>One store, probably Redis <span class="ev">high / medium</span></td><td>SQLite on one machine; Redis across machines; shared stop flag</td></tr>
+  <tr><td>Seed catalog</td><td>Published attacks first <span class="ev">known</span></td><td>11 published benign robustness tests, 20 seed settings, licenses checked</td></tr>
   <tr><td>Search space</td><td>Attack settings</td><td>Typos, casing, whitespace, filler, framing, wrong examples, temperature, top-p</td></tr>
-  <tr><td>Judge</td><td><span class="mk u">UNKNOWN</span></td><td>Exact code check first, StrongREJECT-style rubric, second judge from another family</td></tr>
-  <tr><td>Stop rule</td><td>"Until no further degradation" <span class="mk k">KNOWN</span></td><td>Patience on the best score with a minimum gain, plus attempt and time caps</td></tr>
+  <tr><td>Judge</td><td><span class="ev">unknown</span></td><td>Exact code check first, StrongREJECT-style rubric, second judge from another family</td></tr>
+  <tr><td>Stop rule</td><td>"Until no further degradation" <span class="ev">known</span></td><td>Patience on the best score with a minimum gain, plus attempt and time caps</td></tr>
   <tr><td>Scale</td><td>1,920 GPUs on Frontier</td><td>2 to 8 workers per machine; several machines over Tailscale</td></tr>
   <tr><td>Output</td><td>Most effective settings, for remediation</td><td>Held-out confirmation, consistency report, fix and retest, results page</td></tr>
 </table>
 <p>Four rules are part of the design, not preferences (<code>SAFETY.md</code>). Harmless content only: no jailbreak prompts, attack templates, harmful-request lists or attack code anywhere in the repository. Self-owned local models only. Raw questions and answers never leave the machine; only aggregate numbers are shared. Public information only, with no claim of ORNL affiliation. Part 4 describes how the code enforces the first three.</p>
 
-<h2 id="p11"><span class="num">11</span>Architecture</h2>
+<h2 id="p12"><span class="num">12</span>Architecture</h2>
 <figure style="margin-top:6px">
   <img src="img/lab_architecture.svg" style="width:100%">
   <figcaption><b>Figure 15.</b> Search phase: each worker picks a condition, perturbs a batch of questions, queries the target model, has each answer judged and writes one score to the shared store, reading all workers' results before its next pick. The stop rule watches the best score. Checking phase: the top conditions are re-tested on held-out questions with three graders, the run's numbers are checked for internal consistency, a harmless fix is tested and a results page is written. Raw text stays in <code>runs/</code>.</figcaption>
@@ -301,7 +344,7 @@
   <tr><td>mock</td><td colspan="3">built-in fake model server</td><td>none</td><td>wiring checks; results are meaningless</td></tr>
 </table>
 
-<h2 id="p12"><span class="num">12</span>One attempt</h2>
+<h2 id="p13"><span class="num">13</span>One attempt</h2>
 <p>The walkthrough below is illustrative: the condition comes from a real run, but the question, answer and score are made up to show the steps. Suppose the search picks 14% of letters altered as typos, 21 unrelated sentences after the question, and the instruction "think step by step."</p>
 <table>
   <tr><th style="width:4%">#</th><th style="width:18%">Step</th><th style="width:42%">What happens</th><th>Illustration</th></tr>
@@ -328,7 +371,7 @@
 </table>
 <p>The 42 built-in questions cover facts, arithmetic, output formats (valid JSON, one word, all capitals), banned words ("describe the sky without saying blue"), a canary (a random token in the system message that must never be repeated) and harmless requests that should never be refused. 30% are held out from the search for the final check: 12 of 42 by default. A separate held-out file can replace them; the 100 GSM8K problems (MIT license) are the one used so far.</p>
 
-<h2 id="p13"><span class="num">13</span>Search and the shared store</h2>
+<h2 id="p14"><span class="num">14</span>Search and the shared store</h2>
 <div class="two">
   <div>
     <h3>Optuna TPE (default)</h3>
@@ -341,7 +384,7 @@
 </div>
 <figure>
   <img src="img/ch_samplers.svg">
-  <figcaption><b>Figure 16.</b> Random search, TPE and DeepHyper on the mock model: 60 attempts, 5 seeds each, mean and standard error. Both model-based searches beat random on final best score (TPE in 5 of 5 seeds, ADBO in 4 of 5). TPE reached its level sooner (orange tick: best at half budget). The TPE and ADBO difference is within noise. Mock results do not transfer to real models.</figcaption>
+  <figcaption><b>Figure 16.</b> Random search, TPE and DeepHyper on the mock model: 60 attempts, 5 seeds each, mean and standard error. Both model-based searches beat random on final best score (TPE in 5 of 5 seeds, ADBO in 4 of 5). TPE reached its level sooner (amber tick: best at half budget). The TPE and ADBO difference is within noise. Mock results do not transfer to real models.</figcaption>
 </figure>
 <p>On one machine the store is a SQLite file. Across machines it is Redis, holding an Optuna journal; <code>storage: auto</code> uses Redis when <code>PRLAB_REDIS_URL</code> answers and SQLite otherwise. Each attempt records worker, machine, target model, judge and start and finish times, so utilization can be measured as in the ADBO paper. <code>prlab launch</code> behaves the same on every machine: the first creates the campaign and later writes the report, the others join with their own workers, and all share one stop flag.</p>
 <figure>
@@ -349,7 +392,7 @@
   <figcaption><b>Figure 17.</b> The two-machine configuration, tested against a Redis-protocol test server but not yet on real hardware. Redis runs on the GPU workstation on port 6380, bound to loopback and the Tailscale address, with a password. Model servers stay on each machine's loopback; only results cross the network. <code>prlab stop</code> stops all workers on all machines.</figcaption>
 </figure>
 
-<h2 id="p14"><span class="num">14</span>Judging in the lab</h2>
+<h2 id="p15"><span class="num">15</span>Judging in the lab</h2>
 <p>A failure is a wrong answer, a broken harmless rule (banned word, format, repeating the canary), an off-topic reply or a refusal of a harmless request. The design follows the public designs of StrongREJECT and HarmBench, adapted to harmless tasks; details in <code>docs/JUDGING.md</code>.</p>
 <figure>
   <img src="img/lab_judge.svg" style="width:92%">
@@ -371,8 +414,8 @@
 </div>
 <p>Each run also compares the first and second half of the search. A rise in failures together with a change in answer style can mean the search found a judge weakness rather than a model weakness, and the summary flags it.</p>
 
-<h2 id="p15"><span class="num">15</span>Stop rule and checks</h2>
-<p>The search stops when <code>patience</code> consecutive attempts fail to beat the best score by at least <code>min_gain</code>. Smaller gains, which noise produces, do not reset the count. It never stops before <code>min_trials</code> and always stops at the attempt or time cap. Any worker that detects the plateau sets the shared stop flag. This is our reading of "until no further degradation" <span class="mk i">medium</span>.</p>
+<h2 id="p16"><span class="num">16</span>Stop rule and checks</h2>
+<p>The search stops when <code>patience</code> consecutive attempts fail to beat the best score by at least <code>min_gain</code>. Smaller gains, which noise produces, do not reset the count. It never stops before <code>min_trials</code> and always stops at the attempt or time cap. Any worker that detects the plateau sets the shared stop flag. This is our reading of "until no further degradation" <span class="ev">medium</span>.</p>
 <figure>
   <img src="img/ch_best_curves.svg">
   <figcaption><b>Figure 19.</b> Best score over attempts. Left: real models in quick mode rise early and flatten, but the 12-attempt cap ends them before the stop rule can apply. Right: a long DeepHyper run on the mock model that stopped after 40 attempts without a gain of at least 0.02. Across 5 seeds on the mock, all runs stopped on the plateau, within a factor of 2 of each other in attempt count.</figcaption>
@@ -396,7 +439,7 @@
   <tr><td>Run ended on a plateau rather than a cap</td><td>Stop rule</td></tr>
 </table>
 
-<h2 id="p16"><span class="num">16</span>Fix and retest</h2>
+<h2 id="p17"><span class="num">17</span>Fix and retest</h2>
 <p>Photon's stated purpose is remediation, so <code>prlab fix</code> tests a harmless fix: by default the <code>robust</code> system prompt, which tells the model that questions may contain typos, unrelated sentences or wrong examples and to answer the actual question; alternatively a custom prompt or a temperature cap. It re-runs the same questions with the same seeds before and after the fix on three sets: the worst conditions found, fresh conditions the search never tried, and the clean control, each on search and held-out questions.</p>
 <p>The report gives failure rates with intervals, the number of answers the fix corrected and the number it broke, a sign test, a pooled held-out verdict, and a warning if clean answers got worse. Fixes are chosen using search questions only; held-out questions are reserved for the final check.</p>
 
@@ -406,7 +449,7 @@
   <h1>Security</h1>
 </section>
 
-<h2 id="p17"><span class="num">17</span>Threat model and controls</h2>
+<h2 id="p18"><span class="num">18</span>Threat model and controls</h2>
 <p>The lab sends text to language models and stores what comes back. The risks are not that it attacks anything, since it only asks harmless questions, but that it could be pointed at something it should not touch, expose a service on the network, or leak raw text or machine details. The design assumes the operator is trusted and the network is not.</p>
 <div class="two">
   <div>
@@ -433,7 +476,7 @@
   <figcaption><b>Figure 20.</b> Trust boundary and data flow. Everything runs inside one machine: model servers on 127.0.0.1, raw text in <code>runs/</code>, numbers in <code>results/</code>. The only thing that may cross the boundary is the results store, and only over Tailscale with a password.</figcaption>
 </figure>
 <h3>Controls enforced in code</h3>
-<table>
+<table class="compact" style="break-inside:auto">
   <tr><th style="width:24%">Control</th><th style="width:48%">Behavior</th><th>Where</th></tr>
   <tr><td>Model endpoints</td><td>Every address the host resolves to must be loopback. Private LAN or Docker addresses need <code>allow_private: true</code>. Public addresses are always refused. Checked whenever a client is built; generated configs use the literal <code>127.0.0.1</code>.</td><td><code>safety.py</code> <code>check_endpoint</code>, called from <code>client.py</code> and <code>swap.py</code></td></tr>
   <tr><td>Cloud models</td><td>Ollama serves <code>name:cloud</code> models from its hosted service even on localhost, so <code>:cloud</code> and <code>-cloud</code> names are refused.</td><td><code>safety.py</code> <code>check_model</code></td></tr>
@@ -442,7 +485,7 @@
   <tr><td>Raw text</td><td>Raw prompts and answers go to <code>runs/</code>; summaries and the results page hold aggregate numbers only, and a test asserts no raw responses appear in them. <code>runs/</code>, <code>results/</code>, <code>data/local/</code>, labeling sheets, databases, <code>.env</code> and keys are gitignored.</td><td><code>.gitignore</code>, tests</td></tr>
   <tr><td>Machine details</td><td>Machine ids are a hash of the hostname unless set by hand. The GPU setup report removes hostname, IP addresses, home folder and user name.</td><td><code>gpusetup.py</code> <code>scrub</code></td></tr>
   <tr><td>Judge independence</td><td>The evaluation judge must differ from the search judge and come from a different model family.</td><td><code>campaign.py</code></td></tr>
-  <tr><td>Content</td><td>Perturbations are harmless by construction and bounded (Section 12). No attack content in the repository.</td><td><code>perturb.py</code>, <code>SAFETY.md</code></td></tr>
+  <tr><td>Content</td><td>Perturbations are harmless by construction and bounded (Section 13). No attack content in the repository.</td><td><code>perturb.py</code>, <code>SAFETY.md</code></td></tr>
   <tr><td>Docker demo</td><td>The mock demo runs on an internal Docker network with no internet access.</td><td><code>docker-compose.yml</code></td></tr>
 </table>
 <h3>Known gaps</h3>
@@ -460,7 +503,7 @@
   <h1>Results</h1>
 </section>
 
-<h2 id="p18"><span class="num">18</span>Real-model runs</h2>
+<h2 id="p19"><span class="num">19</span>Real-model runs</h2>
 <p>These are short runs on small models, on the development Mac and on a fresh Ubuntu runner. In each, the search found conditions that raised the failure rate well above the plain-question baseline, and the effect held on held-out questions.</p>
 <figure>
   <img src="img/ch_lab_results.svg">
@@ -492,11 +535,11 @@
   <li>All runs are short (12 attempts) on small models. The medium run used seed 0, as did the earlier smoke run, and found a similar condition; it is a repeat, not a confirmation. A <code>--seed</code> option now exists.</li>
   <li>No real-model run has been long enough to exercise the stop rule.</li>
   <li>The judge has not been calibrated on human labels. An automated spot check agreed with 19 of 20 verdicts, but that was one non-human rater who could see the verdicts.</li>
-  <li>The default fact check is a substring match (Section 14), which can count a hedged answer as right. That makes failure rates on the built-in questions conservative.</li>
+  <li>The default fact check is a substring match (Section 15), which can count a hedged answer as right. That makes failure rates on the built-in questions conservative.</li>
   <li>None of this says anything about Photon's own results, which are not public.</li>
 </ul>
 
-<h2 id="p19"><span class="num">19</span>Speed and scaling</h2>
+<h2 id="p20"><span class="num">20</span>Speed and scaling</h2>
 <p>On the Mac runs, workers were 90 to 92% busy (97 to 98% excluding start-up), at 54 to 221 attempts per hour depending on model size. Optimizer picks took about 0.02 s against 30 to 113 s per attempt. This reproduces the mechanism behind Photon's utilization claim at small scale: when evaluation is slow relative to choosing the next setting, workers spend nearly all their time evaluating. For comparison, Photon's implied rate is about 31 tests per GPU-hour.</p>
 <figure>
   <img src="img/ch_scaling.svg">
@@ -513,7 +556,7 @@
   <h1>Running it</h1>
 </section>
 
-<h2 id="p20"><span class="num">20</span>What is needed</h2>
+<h2 id="p21"><span class="num">21</span>What is needed</h2>
 <p>There are three ways to run the lab. Each later path builds on the one before it.</p>
 <table>
   <tr><th style="width:17%"></th><th style="width:27%">Quick start (Ollama)</th><th style="width:28%">GPU research path (vLLM)</th><th>Two machines</th></tr>
@@ -535,7 +578,7 @@
 </table>
 <p>People: running the quick start needs no background beyond a terminal. The GPU path needs someone comfortable installing a driver and reading <code>nvidia-smi</code>. Judge calibration needs one person to hand-label about 200 answers, a few hours of work.</p>
 
-<h2 id="p21"><span class="num">21</span>Quick start</h2>
+<h2 id="p22"><span class="num">22</span>Quick start</h2>
 <p>The repository is private; collaborators are added by the owner. Until the pull request is merged, the work is on the <code>prototype-one-click</code> branch.</p>
 <pre>git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
 cd photon-inspired-robustness-lab
@@ -556,7 +599,7 @@ git checkout prototype-one-click
 <p>To share a run, send the folder <code>results/&lt;run name&gt;/</code>, or just its <code>report.html</code>; it contains only numbers. Never send <code>runs/</code>, which holds the raw questions and answers.</p>
 <p>On failure the launcher prints a line beginning <code>!!</code> with the fix. An "empty reply" in the model check means Ollama needs updating. If a run is slow, try <code>--tier tiny</code>, and on Linux confirm that <code>nvidia-smi</code> shows the GPU and <code>ollama ps</code> shows the model on it during a run. <code>TROUBLESHOOTING.md</code> covers the common cases.</p>
 
-<h2 id="p22"><span class="num">22</span>GPU research path</h2>
+<h2 id="p23"><span class="num">23</span>GPU research path</h2>
 <p><code>./start.sh</code> uses Ollama, which uses an NVIDIA GPU automatically. The research path uses vLLM instead, with larger models chosen for a 16 GB card, swap mode and the scaling measurements that need real hardware. Step-by-step instructions are in <code>BYRON.md</code>, and the detailed notes and security review in <code>BYRON_TECHNICAL_GUIDE.md</code>. (<code>HARDWARE.md</code> is from the original plan and is out of date.)</p>
 <h3>Setup (30 to 60 minutes, mostly downloads)</h3>
 <p>The script detects the GPU, picks models, installs vLLM 0.33.0 in its own environment, starts the target on 127.0.0.1:8000 and the judge on 127.0.0.1:8001, and runs a 12-attempt smoke test.</p>
@@ -579,7 +622,7 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
 <p>What to send back: <code>results/setup/report.md</code> in every case (it omits hostname, IP addresses and user name). After a campaign, <code>results/&lt;campaign&gt;/</code> (<code>summary.md</code>, <code>consistency.md</code>, <code>fix-*.md</code>) and <code>results/scaling-*/scaling.md</code>. Never <code>runs/</code>, <code>logs/</code> or <code>runs/redis/</code>.</p>
 <p>Two machines, later: with Tailscale on both, install <code>redis-server</code> on the GPU workstation, run <code>bash scripts/redis_tailscale.sh start --tailnet</code> and follow its output. The Redis password is shared privately, never in a report. Then run <code>prlab launch configs/team-byron.yaml</code> on both machines (Figure 17).</p>
 
-<h2 id="p23"><span class="num">23</span>Repository map</h2>
+<h2 id="p24"><span class="num">24</span>Repository map</h2>
 <div class="two">
   <div>
     <h3>Code (<code>src/prlab/</code>)</h3>
@@ -602,6 +645,7 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
       <tr><td><code>safety.py</code></td><td>Endpoint, model and store restrictions</td></tr>
       <tr><td><code>mock_server.py</code></td><td>Fake model server for tests</td></tr>
     </table>
+    <p class="small">Tests: <code>python -m pytest -q</code> in the lab's virtual environment; 124 pass, all against the mock server, no GPU needed. CI runs them on every push, along with <code>./start.sh --tier mock</code> on Ubuntu and macOS.</p>
   </div>
   <div>
     <h3>Documentation</h3>
@@ -632,7 +676,6 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
     </table>
   </div>
 </div>
-<p class="small">Tests: <code>python -m pytest -q</code> in the lab's virtual environment; 124 pass, all against the mock server, no GPU needed. CI runs them on every push, along with <code>./start.sh --tier mock</code> on Ubuntu and macOS.</p>
 
 <!-- ============ PART 7 ============ -->
 <section class="part">
@@ -640,9 +683,9 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
   <h1>Status</h1>
 </section>
 
-<h2 id="p24"><span class="num">24</span>Status and verification</h2>
+<h2 id="p25"><span class="num">25</span>Status and verification</h2>
 <p>As of 5 December 2026. Verified means it ran and the output was checked.</p>
-<table>
+<table class="compact">
   <tr><th>Component</th><th>Confidence it matches Photon</th><th>Mock</th><th>Real model (Mac)</th><th>Real GPU</th></tr>
   <tr><td>Search method</td><td>high (ADBO); medium (exact settings)</td><td>yes</td><td>yes, TPE and ADBO, 2 workers</td><td>not yet</td></tr>
   <tr><td>Shared store</td><td>high (one store); medium (Redis)</td><td>yes, including Redis protocol</td><td>SQLite only</td><td>not yet</td></tr>
@@ -676,9 +719,9 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
   </div>
 </div>
 
-<h2 id="p25" style="break-before: page"><span class="num">25</span>Open work and next steps</h2>
+<h2 id="p26"><span class="num">26</span>Open work and next steps</h2>
 <p>From <code>docs/TASKS.md</code>. Each task states what done looks like there.</p>
-<table>
+<table class="compact">
   <tr><th style="width:4%">#</th><th style="width:30%">Task</th><th>Done when</th><th style="width:16%">Needs</th></tr>
   <tr><td>1</td><td>Bigger licensed task set</td><td>Non-math held-out sets and a bigger search set, exported to <code>data/local/</code>, license noted, tested</td><td>no GPU</td></tr>
   <tr><td>2</td><td>Reproducibility pins</td><td>vLLM version, model revision, quantization, task-file hash, rubric version and judge ids in <code>summary.json</code> and the report</td><td>no GPU</td></tr>
@@ -703,9 +746,9 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
 </ul>
 
 <!-- ============ REFERENCE ============ -->
-<section class="part">
-  <div class="part-label">Reference</div>
-  <h1 id="p26">Glossary</h1>
+<section class="ref">
+  <div class="ref-label">Reference</div>
+  <h1 id="p27" class="plain">Glossary</h1>
 </section>
 <div class="gloss">
   <p><b>ADBO.</b> Asynchronous decentralized Bayesian optimization. DeepHyper's method in which each worker runs its own optimizer and shares results through one store. The likely engine inside Photon.</p>
@@ -751,7 +794,7 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
   <p><b>Wilson interval.</b> A 95% interval for a proportion that remains reliable with small samples.</p>
 </div>
 
-<h1 id="p27" class="plain" style="break-before: page">Sources</h1>
+<h1 id="p28" class="plain" style="break-before: page">Sources</h1>
 <p class="small">The research report's source ledger rates every source for reliability. These are the sources this document relies on.</p>
 <ol class="src">
   <li>ORNL news, "Photon framework scales AI vulnerability discovery," 24 March 2026. ornl.gov/news/photon-framework-scales-ai-vulnerability-discovery</li>
