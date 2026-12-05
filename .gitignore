@@ -2,6 +2,8 @@
 runs/
 results/
 data/local/
+# Hand-labeling sheets hold raw model answers: local only (SAFETY.md rule 4)
+docs/LABEL_ME.csv
 *.db
 *.db-journal
 *.sqlite
@@ -17,3 +19,16 @@ dist/
 .env
 *.pem
 *.key
+configs/generated/
+logs/
+.venv-vllm/
+.venv-lab/
+
+# Research dossiers: local only, contain an older attack-testing plan (see SAFETY.md)
+docs/research/
+CLAUDE.local.md
+
+# Only the light manual PDF is committed. The research record is built from the local dossiers: never publish it.
+docs/manual/*.pdf
+!docs/manual/Photon-Lab-Manual.pdf
+docs/manual/_*

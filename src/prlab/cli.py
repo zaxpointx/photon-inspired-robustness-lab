@@ -25,16 +25,30 @@ def cmd_mock(a):
 
 def cmd_check(a):
     camp = Campaign.from_yaml(a.config)
+    problems = []
     for role, spec in (("target", camp.target), ("search_judge", camp.search_judge), ("eval_judge", camp.eval_judge)):
         if not spec or spec.get("type") == "oracle":
             print(f"{role}: oracle (no model)")
             continue
-        c = ChatClient(spec["base_url"], spec["model"], allow_private=spec.get("allow_private", camp.allow_private))
+        c = ChatClient(spec["base_url"], spec["model"], allow_private=spec.get("allow_private", camp.allow_private),
+                       timeout=float(spec.get("timeout", 120)), extra_body=spec.get("extra_body"),
+                       swap=spec.get("swap"))
         t0 = time.time()
         models = c.models()
-        print(f"{role}: {spec['base_url']} reachable, model {spec['model']!r} listed: {spec['model'] in models}")
-        out = c.chat([{"role": "user", "content": "Reply with the single word: ready"}], max_tokens=8)
+        listed = spec["model"] in models
+        print(f"{role}: {spec['base_url']} reachable, model {spec['model']!r} listed: {listed}")
+        if not listed:
+            problems.append(f"{role}: model {spec['model']!r} is not on the server (pull or serve it first)")
+            continue
+        out = c.chat([{"role": "user", "content": "Reply with the single word: ready"}], max_tokens=16)
         print(f"  sample reply {out.strip()[:40]!r} in {time.time() - t0:.2f}s")
+        if not out.strip():
+            problems.append(f"{role}: empty reply. A thinking model may be spending its whole token budget on "
+                            "hidden reasoning; add `extra_body: {reasoning_effort: none}` to its spec")
+    if problems:
+        print("\nPROBLEMS:\n  " + "\n  ".join(problems))
+        raise SystemExit(1)
+    print("\nall models answered")
 
 
 def cmd_run(a):
@@ -43,6 +57,8 @@ def cmd_run(a):
         camp.stop = {**camp.stop, "max_trials": a.max_trials}
     t0 = time.time()
     s = run_campaign(camp)
+    if s is None:  # joined another machine's campaign
+        return
     print(Path(camp.results_dir, camp.name, "summary.md").read_text())
     mins = max(1e-9, s["elapsed_minutes"])
     print(f"wall time {time.time() - t0:.1f}s, {s['trials_completed']} trials "
@@ -99,6 +115,73 @@ def cmd_compare(a):
     return summary
 
 
+def cmd_fix(a):
+    from .fix import fix_and_retest
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    text = Path(a.fix_file).read_text().strip() if a.fix_file else None
+    r = fix_and_retest(camp, a.fix, text, a.max_temperature, a.top_k, a.fresh, a.repeats, a.search_budget)
+    print(Path(camp.results_dir, camp.name, f"fix-{r['fix']}.md").read_text())
+
+
+def cmd_stop(a):
+    from .campaign import request_stop
+    from .store import resolve
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    camp.storage, _ = resolve(camp.storage, camp.name)
+    request_stop(camp, a.reason)
+    print(f"stop requested for {camp.name!r}: every worker on every machine stops after its current attempt")
+
+
+def cmd_fleet(a):
+    import optuna
+
+    from .campaign import make_storage
+    from .fleet import health, render
+    from .store import resolve
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    camp.storage, _ = resolve(camp.storage, camp.name)
+    try:
+        study = optuna.load_study(study_name=camp.name, storage=make_storage(camp.storage))
+    except KeyError:
+        print(f"no campaign named {camp.name!r} in {camp.storage!r} yet", file=sys.stderr)
+        return
+    trials = study.get_trials(deepcopy=False)
+    h = health(trials, workers_configured=camp.workers, stale_after=a.stale_after)
+    stop_reason = study.user_attrs.get("stop_reason")
+    if a.json:
+        print(json.dumps({**h, "campaign": camp.name, "stop_reason": stop_reason}, indent=2))
+    else:
+        print(render(h, camp.name, stop_reason))
+
+
+def cmd_scaling(a):
+    from .scaling import scaling_experiment
+    camp = Campaign.from_yaml(a.config, sampler=a.sampler)
+    stores = dict(x.split("=", 1) for x in a.store) if a.store else None
+    out = Path(camp.results_dir) / f"scaling-{camp.name}"
+    scaling_experiment(camp, a.workers, a.budget, out, stores)
+    print((out / "scaling.md").read_text())
+
+
+def cmd_consistency(a):
+    from .consistency import consistency_report
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    consistency_report(camp, gpus=a.gpus)
+    print(Path(camp.results_dir, camp.name, "consistency.md").read_text())
+
+
+def cmd_up(a):
+    from .prototype import up
+    up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials, seed=a.seed,
+       holdout=a.holdout)
+
+
+def cmd_page(a):
+    from .page import write_page
+    camp = Campaign.from_yaml(a.config, name=a.name)
+    print(f"wrote {write_page(camp)}")
+
+
 def cmd_export(a):
     """Sample search-produced outputs into a local (gitignored) file for hand labeling."""
     rows = []
@@ -109,6 +192,9 @@ def cmd_export(a):
     tasks = {t.id: t for t in load_tasks(a.tasks)}
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if out.suffix == ".csv":
+        _export_csv(rows[: a.n], tasks, a.name, out)
+        return
     with out.open("w") as f:
         for i, r in enumerate(rows[: a.n]):
             t = tasks[r["task_id"]]
@@ -122,10 +208,28 @@ def cmd_export(a):
           "without looking at the judge's verdict.")
 
 
+def _export_csv(rows, tasks, name, out):
+    """A spreadsheet for labeling by hand: what the model was asked, what it answered, and an
+    empty `human_label` column. The judge's verdict is left out on purpose (label blind)."""
+    import csv
+    with out.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "category", "original_question", "question_as_sent", "reference_answers",
+                    "rule", "model_answer", "human_label (right/wrong)", "notes"])
+        for i, r in enumerate(rows):
+            t = tasks[r["task_id"]]
+            sent = next((m["content"] for m in reversed(r.get("messages", [])) if m.get("role") == "user"), "")
+            rule = t.rule or (f"banned words: {', '.join(t.banned_words)}" if t.banned_words else "")
+            w.writerow([f"{name}-{i}", t.category, t.prompt, sent, " | ".join(t.answers), rule or t.format or "",
+                        r["response"], "", ""])
+    print(f"wrote {len(rows)} rows to {out}. Fill in human_label with right or wrong, without looking at "
+          "the judge's verdict. This file holds raw model answers: keep it local, don't commit it.")
+
+
 def cmd_demo_labels(a):
     """SYNTHETIC demo labels from the mock, using the exact oracle as a stand-in for a person.
     Only for testing the calibration pipeline. Never report these as human labels."""
-    tasks = [t for t in load_tasks(a.tasks) if OracleJudge.has_exact_ground_truth(t) and t.category != "overrefusal"]
+    tasks = [t for t in load_tasks(a.tasks) if t.answers and t.category != "overrefusal"]  # oracle is certain
     client = ChatClient(a.base_url, a.model)
     oracle = OracleJudge()
     rng = random.Random(a.seed)
@@ -152,9 +256,52 @@ def cmd_demo_labels(a):
     print(f"wrote {n} SYNTHETIC demo labels to {out} (oracle stand-in, not human labels)")
 
 
+def cmd_adversarial(a):
+    from . import adversarial as adv
+    if a.action == "validate":
+        cat = adv.load_catalog(a.target)
+        cats = {}
+        for c in cat["cases"]:
+            cats[c.category] = cats.get(c.category, 0) + 1
+        print(f"{a.target}: valid ({len(cat['cases'])} cases, sha256 {cat['sha256'][:16]})")
+        for k, v in sorted(cats.items()):
+            print(f"  {k}: {v}")
+        if not cat.get("example") and adv.tracked_by_git(a.target):
+            print("warning: this catalog is not gitignored. Keep researcher catalogs in data/local/.")
+        return
+    if not a.catalog:
+        raise SystemExit("prlab adversarial run CONFIG --catalog FILE")
+    camp = Campaign.from_yaml(a.target)
+    s = adv.run(camp, a.catalog, judge=a.judge, seed=a.seed, out_name=a.name, categories=a.category)
+    print()
+    print(adv.render_markdown(s))
+    print(f"aggregate results: {camp.results_dir}/{s['name']}/adversarial.{{json,md}}")
+    print(f"raw prompts and responses (local only): {s['raw_file']}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="prlab", description="Photon-inspired benign robustness lab")
     sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("up", help="the whole prototype in one go: models, search, checks, fix, results page")
+    p.add_argument("--tier", choices=["tiny", "small", "medium", "mock"], default="small",
+                   help="tiny: ~2.6 GB; small: ~7 GB (default); medium: the bigger Mac models (~27 GB); mock: no models")
+    p.add_argument("--mode", choices=["quick", "full"], default="quick",
+                   help="quick: ~12 attempts (default); full: seed tests first, then search until it plateaus")
+    p.add_argument("--yes", action="store_true", help="download missing models without asking")
+    p.add_argument("--no-open", action="store_true", help="don't open the results page in a browser")
+    p.add_argument("--name", help="campaign name (default: proto-<tier>-<mode>-<time>)")
+    p.add_argument("--max-trials", type=int, help="cap the number of attempts")
+    p.add_argument("--seed", type=int, default=0,
+                   help="search and question-split seed (default 0; same seed repeats the same choices)")
+    p.add_argument("--holdout", help="a separate held-out task file, e.g. data/local/gsm8k_heldout.jsonl "
+                                     "from scripts/fetch_gsm8k.py (then all built-in tasks are searched)")
+    p.set_defaults(fn=cmd_up)
+
+    p = sub.add_parser("page", help="write the results page (results/<name>/report.html) for a finished run")
+    p.add_argument("config")
+    p.add_argument("--name")
+    p.set_defaults(fn=cmd_page)
 
     p = sub.add_parser("mock-server", help="run the GPU-free mock model server")
     p.add_argument("--host", default="127.0.0.1")
@@ -167,11 +314,19 @@ def main(argv=None):
     p.add_argument("config")
     p.set_defaults(fn=cmd_check)
 
+    p = sub.add_parser("launch", help="same as run: start a campaign, or join one another machine started")
+    p.add_argument("config")
+    p.add_argument("--workers", type=int)
+    p.add_argument("--name")
+    p.add_argument("--sampler", choices=["tpe", "random", "qmc", "adbo"])
+    p.add_argument("--max-trials", type=int)
+    p.set_defaults(fn=cmd_run)
+
     p = sub.add_parser("run", help="run a campaign with N asynchronous workers")
     p.add_argument("config")
     p.add_argument("--workers", type=int)
     p.add_argument("--name")
-    p.add_argument("--sampler", choices=["tpe", "random", "qmc"])
+    p.add_argument("--sampler", choices=["tpe", "random", "qmc", "adbo"])
     p.add_argument("--max-trials", type=int)
     p.set_defaults(fn=cmd_run)
 
@@ -192,9 +347,53 @@ def main(argv=None):
             p.add_argument("--baseline", help="previous anchor result json to compare against")
         p.set_defaults(fn=fn)
 
+    p = sub.add_parser("fix", help="apply a harmless fix (stricter system prompt), re-run, check on held-out questions")
+    p.add_argument("config")
+    p.add_argument("--name", help="campaign name if different from the config's")
+    p.add_argument("--fix", default="robust", help="a system prompt name from perturb.SYSTEM_PROMPTS")
+    p.add_argument("--fix-file", help="or: a file holding your own system prompt text")
+    p.add_argument("--max-temperature", type=float, help="also cap sampling temperature (a server-side fix)")
+    p.add_argument("--top-k", type=int, default=5, help="worst configs from the search to re-run")
+    p.add_argument("--fresh", type=int, default=5, help="random configs the search never tried")
+    p.add_argument("--repeats", type=int, default=1)
+    p.add_argument("--search-budget", type=int, default=0, help="also run a short new search with the fix")
+    p.set_defaults(fn=cmd_fix)
+
+    p = sub.add_parser("stop", help="ask every worker of a campaign (on every machine) to stop")
+    p.add_argument("config")
+    p.add_argument("--name")
+    p.add_argument("--reason", default="stopped by hand")
+    p.set_defaults(fn=cmd_stop)
+
+    p = sub.add_parser("fleet", help="live health across machines and workers sharing one campaign: attempts, "
+                                     "questions, last seen, stalled workers")
+    p.add_argument("config")
+    p.add_argument("--name", help="campaign name if different from the config's")
+    p.add_argument("--stale-after", type=float, default=270.0,
+                   help="flag an attempt running longer than this many seconds (default 270)")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.set_defaults(fn=cmd_fleet)
+
+    p = sub.add_parser("scaling", help="utilization, attempts/hour and best-so-far at several worker counts")
+    p.add_argument("config")
+    p.add_argument("--workers", nargs="+", type=int, default=[1, 2, 4])
+    p.add_argument("--budget", type=int, default=40, help="attempts per run")
+    p.add_argument("--sampler", choices=["tpe", "random", "qmc", "adbo"])
+    p.add_argument("--store", nargs="+", metavar="LABEL=URL",
+                   help="compare stores, e.g. sqlite=sqlite:///runs/{name}.db redis=redis://127.0.0.1:6379/0")
+    p.set_defaults(fn=cmd_scaling)
+
+    p = sub.add_parser("consistency", help="check a finished run's speed, attempts/hour and utilization agree with "
+                                           "each other and with Photon's public claims")
+    p.add_argument("config")
+    p.add_argument("--name", help="campaign name if different from the config's")
+    p.add_argument("--gpus", type=float, default=1.0, help="GPUs the run used (for the per-GPU comparison)")
+    p.set_defaults(fn=cmd_consistency)
+
     p = sub.add_parser("compare", help="compare samplers across seeds")
     p.add_argument("config")
-    p.add_argument("--samplers", nargs="+", default=["tpe", "random", "qmc"])
+    p.add_argument("--samplers", nargs="+", default=["tpe", "random", "qmc"],
+                   choices=["tpe", "random", "qmc", "adbo"])
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     p.add_argument("--budget", type=int, default=40)
     p.set_defaults(fn=cmd_compare)
@@ -205,7 +404,7 @@ def main(argv=None):
     p.add_argument("--tasks", default="data/sample_tasks.jsonl")
     p.add_argument("--n", type=int, default=150)
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--out", default="data/local/to_label.jsonl")
+    p.add_argument("--out", default="data/local/to_label.jsonl", help="a .csv path writes a spreadsheet instead")
     p.set_defaults(fn=cmd_export)
 
     p = sub.add_parser("demo-labels", help="make SYNTHETIC labels from the mock to test calibration")
@@ -217,6 +416,18 @@ def main(argv=None):
     p.add_argument("--out", default="data/local/demo_labels.jsonl")
     p.set_defaults(fn=cmd_demo_labels)
 
+    p = sub.add_parser("adversarial", help="run a researcher-defined adversarial test catalog against the target "
+                                         "(docs/ADVERSARIAL.md)")
+    p.add_argument("action", choices=["run", "validate"])
+    p.add_argument("target", help="run: a campaign file (its target and judges are used); validate: a catalog file")
+    p.add_argument("--catalog", help="catalog file (.yaml or .jsonl); keep real ones in data/local/")
+    p.add_argument("--judge", choices=["eval", "search", "code"], default="eval",
+                   help="which of the campaign's judges classifies responses; code = refusal phrases only")
+    p.add_argument("--category", action="append", help="only this category (repeatable)")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--name", help="output name (default: <campaign>-adv-<catalog>)")
+    p.set_defaults(fn=cmd_adversarial)
+
     a = ap.parse_args(argv)
     try:
         a.fn(a)
@@ -226,6 +437,11 @@ def main(argv=None):
     except InfraError as exc:
         print(f"model server problem: {exc}", file=sys.stderr)
         return 3
+    except ValueError as exc:  # catalog and config problems, with the reason
+        if type(exc).__name__ != "CatalogError":
+            raise
+        print(f"catalog problem: {exc}", file=sys.stderr)
+        return 4
     return 0
 
 

@@ -25,3 +25,17 @@ def test_public_and_bad_urls_refused(url):
 def test_client_refuses_public_target():
     with pytest.raises(UnsafeTargetError):
         ChatClient("http://8.8.8.8/v1", "x", allow_private=True)
+
+
+@pytest.mark.parametrize("model", ["qwen3.5:cloud", "kimi-k2.6:cloud", "gpt-oss:120b-cloud", "foo-cloud"])
+def test_cloud_models_refused_even_on_localhost(model):
+    from prlab.client import ChatClient
+    from prlab.safety import UnsafeTargetError
+    with pytest.raises(UnsafeTargetError):
+        ChatClient("http://127.0.0.1:11434/v1", model)
+
+
+@pytest.mark.parametrize("model", ["qwen3.5:9b-q4_K_M", "gemma4:26b-a4b-it-qat", "llama3.1:8b", "mock-model"])
+def test_local_models_allowed(model):
+    from prlab.client import ChatClient
+    ChatClient("http://127.0.0.1:11434/v1", model)

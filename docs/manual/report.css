@@ -1,0 +1,159 @@
+/* The report's design: white pages, near-black Inter text, and one color per part so a reader
+   always knows where they are (after the Anthropic skills guide). Layered over style.css.
+   The cover stays a dark photograph; part openers are flat color pages. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --ink: #1f1f1e; --strong: #111110; --muted: #55544f; --faint: #767570;
+  --line: #e6e4df; --line2: #cfccc5; --gold: #1f6fd1; --gold-light: #6fa8ec; --card: #f5f4f0;
+  --sans: Inter, "Helvetica Neue", sans-serif; --display: Inter, "Helvetica Neue", sans-serif;
+  --serif: Inter, "Helvetica Neue", sans-serif;
+  /* part colors: a flat page color for the opener, a darker step for text on white */
+  --p1: #e2896a; --p1t: #b14d2a;   /* Overview: clay */
+  --p2: #2fbf62; --p2t: #0b7a45;   /* Photon: ORNL-style green (matched by eye, not an official value) */
+  --ornl-bright: #4fe07a; --ornl-deep: #06392b;
+  --p3: #d39ab4; --p3t: #9c4670;   /* The lab: rose */
+  --p4: #a99bd0; --p4t: #6553a6;   /* Security: lavender */
+  --p5: #86aedc; --p5t: #2a64a8;   /* Results: sky */
+  --p6: #e0c06e; --p6t: #82640c;   /* Running it: ochre */
+  --p7: #bdb6a8; --p7t: #625c50;   /* Status: stone */
+}
+@page {
+  @top-left { content: none; } @top-right { content: none; }
+  @bottom-right { font: 500 8pt Inter, sans-serif; color: #767570; }
+}
+@page record { @top-left { content: none; } @top-right { content: none; } }
+body { font-size: 10pt; line-height: 1.62; color: var(--ink); }
+b, strong { font-weight: 600; }
+code { color: #2b2b2a; }
+h1.plain { font: 800 30pt/1.05 var(--display); letter-spacing: -0.9px; }
+h2 { font: 800 18pt/1.15 var(--display); letter-spacing: -0.4px; }
+h3 { font: 600 10.6pt/1.35 var(--sans); color: var(--strong); margin: 18px 0 6px; }
+p { margin: 0 0 10px; }
+.narrow { max-width: 5.8in; }
+.two { column-gap: 0.6in; }
+li::marker { color: var(--faint); }
+
+/* cover: the whole red-lit photo, dark, with a fade behind the text only */
+.cover { background: #0e0f11; padding-left: 0.83in; }
+.cover .photo { left: 0.83in; background-position: 50% 50%; }
+.cover .photo::after { display: none; }
+.cover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6.5in; z-index: 1;
+  background: linear-gradient(90deg, #0e0f11 0%, rgba(14,15,17,0.72) 20%, rgba(14,15,17,0.55) 70%, rgba(14,15,17,0) 100%); }
+.cover > .top, .cover > .bottom, .cover > .credit { z-index: 2; }
+.cover .credit { left: auto; right: 0.3in; color: #d6d6d3; }
+.cover .kicker { font: 700 9pt var(--sans); letter-spacing: 2.4px; text-transform: uppercase; color: #fff; }
+.cover .kicker::before { content: ""; display: block; width: 0.9in; height: 5px; background: var(--ornl-bright); margin-bottom: 16px; }
+.cover h1 { font: 800 44pt/1.0 var(--display); letter-spacing: -1.4px; }
+.cover .sub { font: 400 13pt/1.5 var(--sans); color: #c9c9c6; max-width: 4.6in; }
+.cover .meta { color: #ececea; font-weight: 500; }
+.cover .meta span, .cover .fine { color: #a3a4a1; }
+.cover .fine { border-top-color: #3a3c40; max-width: 5.0in; }
+.cover .bottom { max-width: 5.0in; }
+.cover.research .photo { left: 6.2in; background-image: url(img/photos/frontier_supercomputer_26.jpg); }
+.cover.research::before { width: 7.4in; }
+
+/* part openers: a flat color page, photograph on the left, title in near-black */
+.part { color: #141413; }
+.part[data-part="1"] { background: var(--p1); } .part[data-part="2"] { background: var(--p2); }
+.part[data-part="3"] { background: var(--p3); } .part[data-part="4"] { background: var(--p4); }
+.part[data-part="5"] { background: var(--p5); } .part[data-part="6"] { background: var(--p6); }
+.part[data-part="7"] { background: var(--p7); }
+.part-label { font: 600 9pt var(--sans); letter-spacing: 1.6px; color: #141413; opacity: 0.75; }
+.part h1 { font: 800 50pt/1.0 var(--display); letter-spacing: -1.6px; color: #141413; }
+.part .blurb { font: 400 13pt/1.55 var(--sans); color: #141413; opacity: 0.8; }
+.part .plist { border-top: 1.5px solid rgba(20,20,19,0.55); }
+.part .plist .e { color: #141413; border-bottom-color: rgba(20,20,19,0.18); }
+.part .plist .e span:last-child { color: #141413; }
+.part .credit { color: rgba(20,20,19,0.6); }
+
+/* every numbered section opens a page; its label carries the part's color */
+h2:has(.num) { break-before: page; font: 800 28pt/1.08 var(--display); letter-spacing: -0.8px; margin: 0 0 22px; }
+h2:has(.num) .num { display: block; font: 600 10pt var(--sans); letter-spacing: 1.2px; margin: 0 0 10px; color: var(--faint); }
+h2:has(.num) .num::before { content: "Section "; }
+h2[data-part="1"] .num { color: var(--p1t); } h2[data-part="2"] .num { color: var(--p2t); }
+h2[data-part="3"] .num { color: var(--p3t); } h2[data-part="4"] .num { color: var(--p4t); }
+h2[data-part="5"] .num { color: var(--p5t); } h2[data-part="6"] .num { color: var(--p6t); }
+h2[data-part="7"] .num { color: var(--p7t); }
+h2:has(.num)::after { content: ""; display: block; width: 0.6in; height: 3px; margin-top: 14px; background: var(--line2); }
+h2[data-part="1"]::after { background: var(--p1); } h2[data-part="2"]::after { background: var(--p2); }
+h2[data-part="3"]::after { background: var(--p3); } h2[data-part="4"]::after { background: var(--p4); }
+h2[data-part="5"]::after { background: var(--p5); } h2[data-part="6"]::after { background: var(--p6); }
+h2[data-part="7"]::after { background: var(--p7); }
+
+/* contents: part names in their colors */
+.toc .p { font: 700 8pt var(--sans); letter-spacing: 1.2px; }
+.toc .p[data-part="1"] { color: var(--p1t); } .toc .p[data-part="2"] { color: var(--p2t); }
+.toc .p[data-part="3"] { color: var(--p3t); } .toc .p[data-part="4"] { color: var(--p4t); }
+.toc .p[data-part="5"] { color: var(--p5t); } .toc .p[data-part="6"] { color: var(--p6t); }
+.toc .p[data-part="7"] { color: var(--p7t); }
+.toc .e span:last-child { color: var(--muted); }
+
+/* figures sit plain on the page; findings and code in soft warm-gray boxes */
+figure.side figcaption { border-left: 0; padding: 0; }
+figcaption { font: 8.4pt/1.5 var(--sans); color: var(--muted); }
+.findings li { border: 0; border-radius: 8px; background: var(--card); padding: 10px 14px; }
+.findings li b { font-size: 10pt; color: var(--strong); }
+pre { background: var(--card); color: #2b2b2a; border: 0; border-radius: 8px; }
+.stat .big { font: 800 54pt/1 var(--display); letter-spacing: -1.6px; color: var(--gold); }
+.calc .n { font: 800 19pt/1.1 var(--display); letter-spacing: -0.4px; }
+.calc .n.hi { color: var(--gold); }
+.calc .op { font: 400 15pt/1.2 var(--sans); color: #a9a7a1; }
+
+/* evidence labels: one quiet gray, the word carries the meaning */
+.ev, .ev.known, .ev.inferred, .ev.unknown { color: #767570; font-family: var(--sans); }
+
+/* tables: plain headers */
+table { font-family: var(--sans); }
+th { text-transform: none; letter-spacing: 0; font: 600 8.6pt var(--sans); color: var(--strong); border-bottom: 1.5px solid #1f1f1e; }
+td { font-size: 8.8pt; padding-top: 7px; padding-bottom: 7px; }
+table.compact td { padding-top: 5px; padding-bottom: 5px; }
+.ledger td a, .src a, p a, li a { color: #1f5fb4; text-decoration-color: #b8cde8; }
+h2.ledger-h { font: 800 14pt/1.2 var(--display); }
+
+/* the research record */
+.rec-contents { break-after: page; max-width: 8in; }
+.rec-contents .toc { columns: 1; font-size: 11pt; margin-bottom: 0.4in; }
+.rec-body { columns: 2; column-gap: 0.55in; column-fill: auto; }
+.rec-body h1.appx { column-span: all; break-before: page; margin-bottom: 4px; }
+.rec-body .orig { column-span: all; font: 9pt/1.5 var(--sans); color: var(--faint); margin: 0 0 16px; }
+.rec-body h2.rec { column-span: all; font: 800 15pt/1.2 var(--display); letter-spacing: -0.3px; margin: 20px 0 8px; break-after: avoid; }
+.rec-body table, .rec-body pre, .rec-body figure { column-span: all; }
+.rec-body p, .rec-body li { font-size: 9.6pt; line-height: 1.55; }
+table.rec { font: 8pt/1.45 var(--sans); }
+table.rec td a, .rec-body a { color: #1f5fb4; text-decoration: underline; text-decoration-color: #b8cde8; overflow-wrap: anywhere; }
+.tag { font: 600 6.8pt var(--sans); letter-spacing: 0.7px; color: #767570; }
+.rec-body pre { white-space: pre-wrap; font-size: 7.8pt; }
+@page record { @top-left { content: none; } }
+body.record > .rec-contents, body.record > .rec-body { page: record; }
+
+
+/* A little ORNL in the design: their deep green-to-teal panels, a short bright green bar over
+   bold white type, spaced capitals and a faint field of numbers. Used on Photon's own part
+   (Part 2) and the back cover only; no ORNL logo or wordmark. */
+.part[data-part="2"], .cover.back {
+  background: linear-gradient(135deg, #052e23 0%, var(--ornl-deep) 35%, #0a5a48 75%, #0c6a62 100%); color: #fff; }
+.part[data-part="2"] .text, .cover.back > * { position: relative; z-index: 1; }
+.part[data-part="2"]::after, .cover.back::after { content: var(--digits); position: absolute; inset: -0.2in;
+  z-index: 0; font: 600 15pt/1.5 "SF Mono", Menlo, monospace; letter-spacing: 6px; color: rgba(255,255,255,0.045);
+  word-break: break-all; overflow: hidden; pointer-events: none; }
+:root { --digits: "3.6 0110 1.35 9408 37632 1 2 3 4 5 6 7 8 9 0 2025 64 128 0.65 8.3 21 1.102 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 3.6 0110 1.35 9408 37632 1 2 3 4 5 6 7 8 9 0 2025 64 128 0.65 8.3 21 1.102 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 3.6 0110 1.35 9408 37632 1 2 3 4 5 6 7 8 9 0 2025 64 128 0.65 8.3 21 1.102 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 3.6 0110 1.35 9408 37632 1 2 3 4 5 6 7 8 9 0 2025 64 128 0.65 8.3 21 1.102 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74 2.0 6.5 42 3.14159 2.71828 0110 1011 0.001 65536 1.6 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 3.6 0110 1.35 9408 37632 2025 64 128 0.65 4096 0 1 1 0 2 3 5 8 13 21 34 55 89 144 233 0.90 0.38 100 1000 512 9472 74"; }
+.part[data-part="2"] .photo { position: relative; z-index: 1; }
+.part[data-part="2"] .part-label { color: #fff; opacity: 1; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; }
+.part[data-part="2"] .part-label::before { content: ""; display: block; width: 0.9in; height: 5px; background: var(--ornl-bright); margin-bottom: 16px; }
+.part[data-part="2"] h1 { color: #fff; }
+.part[data-part="2"] .blurb { color: #e3efe9; opacity: 1; }
+.part[data-part="2"] .plist { border-top-color: var(--ornl-bright); }
+.part[data-part="2"] .plist .e, .part[data-part="2"] .plist .e span:last-child { color: #fff; border-bottom-color: rgba(255,255,255,0.18); }
+.part[data-part="2"] .credit { color: rgba(255,255,255,0.6); z-index: 1; }
+.toc .p[data-part="2"] { color: var(--p2t); }
+
+/* back cover */
+.cover.back { padding: 1.3in 1.1in 0.75in; }
+.cover.back::before, .cover.back .photo { display: none; }
+.cover.back .kicker { color: #fff; }
+.cover.back h1 { font: 800 40pt/1.04 var(--display); color: #fff; margin: 0 0 18px; }
+.cover.back .sub { color: #d5e8df; max-width: 6.4in; }
+.cover.back .stat { font: 800 64pt/1 var(--display); color: #fff; letter-spacing: -2px; margin: 0 0 6px; }
+.cover.back .stat-label { font: 700 9pt var(--sans); letter-spacing: 2.4px; text-transform: uppercase; color: var(--ornl-bright); }
+.cover.back .fine { color: #b5cfc4; border-top-color: rgba(255,255,255,0.22); max-width: 8.4in; }

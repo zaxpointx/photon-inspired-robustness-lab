@@ -1,0 +1,4 @@
+# Shared Redis store (step 3). redis is the client; fakeredis + lupa run the tests without a Redis server.
+redis==5.2.1
+fakeredis==2.26.2
+lupa==2.4

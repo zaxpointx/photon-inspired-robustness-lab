@@ -1,0 +1,37 @@
+# Two-machine campaign, Byron's PC side (the head: it starts the campaign and writes the report).
+# Same `name` and `tasks_path` as configs/team-mac.yaml; both point at one Redis store.
+#   bash scripts/redis_tailscale.sh start --tailnet
+#   export PRLAB_REDIS_URL=redis://127.0.0.1:6380/0 PRLAB_REDIS_PASSWORD=$(cat runs/redis/password) PRLAB_MACHINE=byron-pc
+#   .venv/bin/prlab launch configs/team-byron.yaml
+# Model servers stay on this PC (127.0.0.1). Matches the 16 GB plan from `prlab.gpusetup`.
+# UNTESTED on real hardware.
+name: team-llama8b
+tasks_path: data/sample_tasks.jsonl
+target:
+  base_url: http://127.0.0.1:8000/v1
+  model: target                      # vLLM --served-model-name from gpusetup
+  model_digest: hf:hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4
+  family: llama                      # served alias hides it; used by the two-family judge check
+  timeout: 300
+search_judge:
+  type: hybrid
+  base_url: http://127.0.0.1:8001/v1
+  model: judge
+  model_digest: hf:Qwen/Qwen2.5-3B-Instruct-AWQ
+  family: qwen
+eval_judge:                          # third family, Ollama on this PC
+  type: llm
+  base_url: http://127.0.0.1:11434/v1
+  model: gemma3:4b
+  model_digest: fill-in
+storage: auto                        # PRLAB_REDIS_URL if reachable, else a local SQLite file
+sampler: adbo                        # DeepHyper decentralized BO; each worker is its own agent
+catalog: true                        # published benign robustness tests, evaluated first (data/seed_catalog.yaml)
+seed: 0
+workers: 4
+batch_size: 8
+holdout_frac: 0.3
+system_prompt: helpful
+max_tokens: 192
+stop: {min_trials: 50, max_trials: 600, max_minutes: 480, patience: 60, min_gain: 0.02}
+top_k: 5

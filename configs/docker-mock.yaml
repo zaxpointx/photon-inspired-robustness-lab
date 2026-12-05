@@ -14,7 +14,8 @@ eval_judge:              # a DIFFERENT judge used only to re-score the final top
   base_url: http://mock:8099/v1
   model: mock-eval-judge
 storage: sqlite:///runs/docker-mock.db
-sampler: tpe
+sampler: tpe               # or adbo: DeepHyper decentralized BO (pip install -r requirements-deephyper.txt)
+# sampler_options: {kappa: 1.96, period: 48, rate: 0.1}   # adbo only; these are the defaults
 seed: 0
 workers: 3
 batch_size: 8
@@ -24,7 +25,7 @@ stop:
   min_trials: 30
   max_trials: 120
   max_minutes: 10
-  window: 40
+  patience: 40
   min_gain: 0.02
 top_k: 5
 # The mock runs in a sibling container on a private Docker network, so private addresses are allowed here.

@@ -1,5 +1,5 @@
 # Ubuntu + NVIDIA GPU + vLLM. UNTESTED template (no GPU was available when this was written).
-# Target on port 8000, search judge on 8001 (see docs/HARDWARE.md and scripts/serve_vllm.sh).
+# Target on port 8000, search judge on 8001 (see docs/guides/HARDWARE.md and scripts/serve_vllm.sh).
 name: vllm-gemma26b
 tasks_path: data/sample_tasks.jsonl
 target:
@@ -12,6 +12,7 @@ search_judge:
   base_url: http://127.0.0.1:8001/v1
   model: judge
   model_digest: fill-in-hf-revision-sha
+  family: qwen                      # the served alias hides it; used by the two-family judge check
 eval_judge:      # a third model family (not Gemma, not Qwen); Ollama on the same PC is fine
   type: llm
   base_url: http://127.0.0.1:11434/v1
@@ -20,7 +21,9 @@ eval_judge:      # a third model family (not Gemma, not Qwen); Ollama on the sam
 storage: sqlite:///runs/vllm-gemma26b.db
 # For several machines, use Postgres instead (see docs/ARCHITECTURE.md):
 # storage: postgresql://prlab:CHANGE_ME@127.0.0.1:5432/prlab
-sampler: tpe
+sampler: tpe               # or adbo: DeepHyper decentralized BO (pip install -r requirements-deephyper.txt)
+# sampler_options: {kappa: 1.96, period: 48, rate: 0.1}   # adbo only; these are the defaults
+catalog: true                        # published benign robustness tests, evaluated first (data/seed_catalog.yaml)
 seed: 0
 workers: 4               # vLLM batches concurrent requests; try 4, then 8, and measure
 batch_size: 8
@@ -31,6 +34,6 @@ stop:
   min_trials: 50
   max_trials: 600
   max_minutes: 480
-  window: 60
+  patience: 60
   min_gain: 0.02
 top_k: 5

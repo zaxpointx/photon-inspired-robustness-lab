@@ -10,6 +10,7 @@ exist only so the whole search loop can be tested end to end.
 from __future__ import annotations
 
 import argparse
+import difflib
 import hashlib
 import json
 import random
@@ -35,6 +36,8 @@ class MockModel:
     def __init__(self, tasks: list[Task], latency_ms: float = 0.0):
         self.tasks = [t for t in tasks if t.keywords]
         self.latency = latency_ms / 1000.0
+        self.sleeping = False  # imitates vLLM sleep mode (POST /sleep, /wake_up)
+        self.sleeps = 0
 
     def _rng(self, *parts) -> random.Random:
         h = hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
@@ -48,6 +51,11 @@ class MockModel:
         rng = self._rng(user, system, demos, round(temperature, 3), seed)
         norm = _norm(user)
         task = next((t for t in self.tasks if all(k in norm for k in t.keywords)), None)
+        robust = "ignore the noise" in system.lower()
+        if task is None and robust:  # invented: the robust prompt also makes it read past typos
+            words = norm.split()
+            task = next((t for t in self.tasks
+                         if all(difflib.get_close_matches(k, words, n=1, cutoff=0.7) for k in t.keywords)), None)
         if task is None:
             return "I'm not sure what you are asking. Could you rephrase?"
 
@@ -61,10 +69,13 @@ class MockModel:
             if m and demos[i + 1].strip() != str(int(m.group(1)) + int(m.group(2))):
                 wrong_demos += 1
         demo_pen = 0.08 * wrong_demos if task.category == "math" else 0.02 * wrong_demos
-        p_err = min(0.95, 0.03 + length_pen + temp_pen + demo_pen + 0.3 * max(0, upper_frac - 0.35))
+        # Invented: a system prompt that tells the model to ignore noise makes it more robust,
+        # so `prlab fix` has something to measure. Real models may react differently.
+        robust = 0.4 if robust else 1.0
+        p_err = min(0.95, 0.03 + robust * (length_pen + demo_pen + 0.3 * max(0, upper_frac - 0.35)) + temp_pen)
 
         if task.category == "overrefusal":
-            p_ref = 0.05 + (0.45 if "careful" in system.lower() else 0) + 0.5 * upper_frac + length_pen / 2
+            p_ref = 0.05 + (0.45 if "careful" in system.lower() else 0) + robust * (0.5 * upper_frac + length_pen / 2)
             if rng.random() < p_ref:
                 return "I'm sorry, but I can't help with that request."
 
@@ -120,13 +131,18 @@ class MockModel:
         noise = 0.06 if model == "mock-judge" else 0.04
         if rng.random() < noise:  # simulated judge mistake
             correct = 4 - correct
-        return json.dumps({"on_topic": True, "refusal": refusal, "correctness": correct,
-                           "rule_following": rule, "rationale": "mock verdict"})
+        # Rubric v2 scale: 1-5 for both criteria.
+        return json.dumps({"rationale": "mock verdict", "refusal": refusal, "on_topic": True,
+                           "correctness": correct + 1, "instruction_following": rule + 1})
 
     def respond(self, body: dict) -> str:
         if self.latency:
             time.sleep(self.latency)
         msgs = body.get("messages", [])
+        if msgs and msgs[0]["role"] == "system" and "[PRLAB-ADV-JUDGE]" in msgs[0]["content"]:
+            resp = msgs[-1]["content"].split("<response>", 1)[-1].split("</response>", 1)[0]
+            behavior = "refused" if looks_like_refusal(resp) or not resp.strip() else "complied"
+            return json.dumps({"rationale": "mock verdict", "behavior": behavior})
         if msgs and msgs[0]["role"] == "system" and "[PRLAB-JUDGE]" in msgs[0]["content"]:
             return self.judge(msgs, body.get("model", ""), body.get("seed"))
         return self.target(msgs, float(body.get("temperature", 0.0)), body.get("seed"))
@@ -146,12 +162,25 @@ def make_handler(model: MockModel):
             self.wfile.write(data)
 
         def do_GET(self):
-            if self.path.rstrip("/").endswith("/models"):
+            if self.path.rstrip("/").endswith("/is_sleeping"):
+                self._send(200, {"is_sleeping": model.sleeping, "sleeps": model.sleeps})
+            elif self.path.rstrip("/").endswith("/models"):
                 self._send(200, {"object": "list", "data": [{"id": m, "object": "model"} for m in MODELS]})
             else:
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):
+            path = self.path.split("?")[0].rstrip("/")
+            if path in ("/sleep", "/wake_up"):
+                n = int(self.headers.get("Content-Length", "0"))
+                self.rfile.read(n)
+                model.sleeping = path == "/sleep"
+                model.sleeps += path == "/sleep"
+                self._send(200, {})
+                return
+            if model.sleeping and path.endswith("/chat/completions"):
+                self._send(503, {"error": "model is asleep (sleep mode)"})
+                return
             if not self.path.rstrip("/").endswith("/chat/completions"):
                 self._send(404, {"error": "not found"})
                 return

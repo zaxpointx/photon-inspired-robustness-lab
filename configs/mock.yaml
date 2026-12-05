@@ -14,7 +14,9 @@ eval_judge:              # a DIFFERENT judge used only to re-score the final top
   base_url: http://127.0.0.1:8099/v1
   model: mock-eval-judge
 storage: sqlite:///runs/mock-demo.db
-sampler: tpe
+sampler: tpe               # or adbo: DeepHyper decentralized BO (pip install -r requirements-deephyper.txt)
+# sampler_options: {kappa: 1.96, period: 48, rate: 0.1}   # adbo only; these are the defaults
+catalog: true                        # published benign robustness tests, evaluated first (data/seed_catalog.yaml)
 seed: 0
 workers: 3
 batch_size: 8
@@ -24,6 +26,6 @@ stop:
   min_trials: 30
   max_trials: 120
   max_minutes: 10
-  window: 40
+  patience: 40
   min_gain: 0.02
 top_k: 5
