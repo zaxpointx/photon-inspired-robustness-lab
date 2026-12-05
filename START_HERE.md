@@ -13,7 +13,7 @@ This is a Photon-inspired lab built from public information. It is not Photon an
 
 ## Get the code
 
-The repository is private, so ask Cayden to add your GitHub account and accept the invite email. Then:
+The repository is private. Once you've accepted the GitHub invite (the only step that needs Cayden), everything else is on your own machine:
 
 ```bash
 git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
@@ -51,9 +51,13 @@ The first run downloads about 7 GB of models and takes 15 to 30 minutes in all. 
 
 To stop the search early, press Ctrl-C. Workers finish the attempt in progress, then the checks and the results page still run on what was found. A second Ctrl-C quits at once.
 
-## What to send back
+## Reading your results
 
-Send the folder `results/<run name>/` (or just its `report.html`). It holds numbers only. Don't send `runs/`: that's where the raw questions and model answers stay, on your machine.
+You don't need anyone to read them for you. `results/<run name>/report.html` is the full write-up of your run: what it tried, what made the model worse, whether the numbers hold up, and whether the fix helped. `docs/HOW_IT_WORKS.md` explains each section.
+
+To share a run, send the folder `results/<run name>/` (or just its `report.html`). It holds numbers only. Don't send `runs/`: that's where the raw questions and model answers stay, on your machine.
+
+To get the latest code later: `git pull`, then `./start.sh` again (it updates its own packages).
 
 ## If something goes wrong
 
@@ -64,7 +68,7 @@ The launcher stops with a line starting `!!` that says what to do. The usual one
 - "empty reply" in the model check: update Ollama (older versions don't turn off the models' hidden thinking).
 - Slow: try `--tier tiny`, and close other big apps. On Linux, check `nvidia-smi` shows your GPU; without it Ollama uses the CPU.
 
-Still stuck: send Cayden the last 30 lines of the terminal output.
+More fixes: [docs/guides/TROUBLESHOOTING.md](docs/guides/TROUBLESHOOTING.md). Still stuck: open an issue on the GitHub repo with the last 30 lines of the terminal output.
 
 ## For the GPU path (Byron)
 
