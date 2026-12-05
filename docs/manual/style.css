@@ -1,6 +1,6 @@
 /* Photon Lab report. Widescreen 16:10, read on a laptop screen. White pages, near-black text,
    one darkened gold accent, Charter body, Avenir Light display, Helvetica Neue labels.
-   Cover and part dividers are full-bleed slate pages. */
+   Cover and part openers carry photographs of Frontier (ORNL, CC BY 2.0). */
 @page {
   size: 13.333in 8.333in;
   margin: 0.78in 0.95in 0.72in 0.95in;
@@ -29,27 +29,42 @@ a { color: inherit; text-decoration: none; }
 code, pre, td, th, figcaption, .toc, .meta { hyphens: none; }
 code { font-family: var(--mono); font-size: 0.82em; color: #333; overflow-wrap: anywhere; }
 
-/* ---------- full-bleed pages ---------- */
+/* ---------- full-bleed pages: photographs of Frontier (ORNL, CC BY 2.0) ---------- */
 .cover, .part { page: full; break-before: page; break-after: page; width: 13.333in; height: 8.3in;
-  overflow: hidden; position: relative; background: var(--brand); color: #fff; }
-.cover { padding: 1.35in 1.25in 0.9in; display: flex; flex-direction: column; justify-content: space-between; break-before: auto; }
+  overflow: hidden; position: relative; }
+.cover { background: #0d1418; color: #fff; padding: 1.2in 1.1in 0.75in; display: flex; flex-direction: column;
+  justify-content: space-between; break-before: auto; }
+.cover .photo { position: absolute; top: 0; bottom: 0; right: 0; left: 6.5in;
+  background: url(img/photos/frontier_photon_red.jpg) 50% 50% / cover no-repeat; }
+.cover .photo::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, #0d1418 0%, rgba(13,20,24,0.5) 10%, rgba(13,20,24,0) 26%); }
+.cover > .top, .cover > .bottom { position: relative; }
+.cover .bottom { max-width: 5.7in; }
+.cover .credit { left: 1.1in; right: auto; bottom: 0.32in; color: #7f8e98; }
+.cover .meta { grid-template-columns: auto auto auto 1fr; row-gap: 10px; }
+.cover .meta > div:nth-child(4) { white-space: normal; }
+.cover .meta > div:nth-child(5) { grid-column: 1 / -1; }
 .cover .kicker { font: 500 8.5pt var(--sans); letter-spacing: 1.8px; text-transform: uppercase; color: var(--gold-light); }
-.cover h1 { font: 300 50pt/1.04 var(--display); color: #fff; margin: 18px 0 22px; letter-spacing: -0.6px; }
-.cover .sub { font: 300 15pt/1.45 var(--display); color: #c4cdd3; max-width: 7in; }
+.cover h1 { font: 300 46pt/1.04 var(--display); color: #fff; margin: 18px 0 22px; letter-spacing: -0.6px; }
+.cover .sub { font: 300 15pt/1.45 var(--display); color: #d2d9de; max-width: 5.4in; }
 .cover .meta { display: grid; grid-template-columns: auto auto auto auto 1fr; column-gap: 0.5in; font: 9pt/1.5 var(--sans); color: #fff; }
 .cover .meta > div { white-space: nowrap; }
 .cover .meta > div:last-child { white-space: normal; }
-.cover .meta span { display: block; font-size: 7.4pt; letter-spacing: 1.4px; text-transform: uppercase; color: #93a3ae; margin-bottom: 2px; }
-.cover .fine { font: 7.6pt/1.55 var(--sans); color: #93a3ae; max-width: 8.4in; margin-top: 22px; padding-top: 12px; border-top: 1px solid #3b5466; }
-.cover::after { content: ""; position: absolute; right: -1.6in; top: -1.2in; width: 6.4in; height: 6.4in;
-  border-radius: 50%; border: 1.5px solid #3b5466; }
+.cover .meta span { display: block; font-size: 7.4pt; letter-spacing: 1.4px; text-transform: uppercase; color: #a3b0b9; margin-bottom: 2px; }
+.cover .fine { font: 7.6pt/1.55 var(--sans); color: #a3b0b9; max-width: 8.4in; margin-top: 22px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.22); }
+.credit { position: absolute; right: 0.45in; bottom: 0.28in; font: 6.6pt var(--sans); color: rgba(255,255,255,0.62); letter-spacing: 0.2px; }
 
-.part { padding: 2.55in 1.25in 0; }
-.part-label { display: inline-block; font: 600 8.5pt var(--sans); letter-spacing: 1.4px; text-transform: uppercase;
-  color: var(--brand); background: var(--gold-light); border-radius: 999px; padding: 4px 13px 4px; }
-.part h1 { font: 300 54pt/1.05 var(--display); color: #fff; margin: 22px 0 0; letter-spacing: -0.6px; }
-.part::after { content: ""; position: absolute; right: 1.25in; bottom: 1.1in; width: 2.6in; height: 2.6in;
-  border-radius: 50%; background: var(--brand2); }
+/* part openers: photo on the left, title and the sections in this part on the right */
+.part { background: #fff; color: var(--ink); display: flex; }
+.part .photo { flex: 0 0 5.2in; height: 100%; background-size: cover; background-repeat: no-repeat; }
+.part .text { flex: 1; padding: 1.55in 1.1in 0.9in 0.85in; display: flex; flex-direction: column; }
+.part-label { font: 500 8.5pt var(--sans); letter-spacing: 1.8px; text-transform: uppercase; color: var(--gold); }
+.part h1 { font: 300 48pt/1.05 var(--display); color: var(--strong); margin: 14px 0 16px; letter-spacing: -0.6px; }
+.part .blurb { font: 300 13pt/1.5 var(--display); color: var(--muted); max-width: 5.6in; margin: 0 0 0.5in; }
+.part .plist { margin-top: auto; margin-bottom: 0.35in; border-top: 1.5px solid var(--ink); font: 10pt var(--sans); max-width: 5.6in; }
+.part .plist .e { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
+.part .plist .e span:last-child { color: var(--gold); font-variant-numeric: tabular-nums; }
+.part .credit { right: 1.1in; bottom: 0.4in; color: var(--faint); }
 
 /* ---------- headings ---------- */
 h1.plain { font: 300 30pt/1.1 var(--display); color: var(--strong); margin: 0 0 18px; letter-spacing: -0.3px; }
@@ -73,13 +88,12 @@ pre { font-family: var(--mono); font-size: 8.6pt; color: #222; background: #f6f5
   padding: 10px 14px; line-height: 1.55; white-space: pre-wrap; break-inside: avoid; margin: 8px 0 14px; }
 pre .c { color: #7a7a7a; }
 
-/* evidence pills */
-.ev { display: inline-block; font: 600 6.9pt/1 var(--sans); letter-spacing: 0.7px; text-transform: uppercase;
-  border-radius: 999px; padding: 3px 7px 2.5px; white-space: nowrap; vertical-align: 1px;
-  background: #ecebe7; color: #444; }
-.ev.known { background: #e3eef7; color: #0b4f7a; }
-.ev.inferred { background: #f7ecd6; color: #6e4e0a; }
-.ev.unknown { background: #f3e6ee; color: #7a3a62; }
+/* evidence labels: small colored caps, no background */
+.ev { font: 600 6.9pt/1 var(--sans); letter-spacing: 0.9px; text-transform: uppercase; white-space: nowrap;
+  vertical-align: 1px; color: #555; }
+.ev.known { color: #0b5f94; }
+.ev.inferred { color: #8a5a00; }
+.ev.unknown { color: #8a3d6e; }
 
 /* figures: narrow figures get the caption beside them, wide ones below */
 figure { margin: 12px 0 14px; break-inside: avoid; }
@@ -88,6 +102,10 @@ figure.side { display: flex; align-items: flex-end; gap: 0.45in; }
 figure.side img { flex: 0 0 auto; }
 figure.side figcaption { flex: 0 0 2.9in; border-top: 0; border-left: 2px solid var(--gold); padding: 2px 0 2px 12px; margin: 0; }
 figure.wide img { margin: 0 auto; }
+.tp { display: flex; gap: 0.45in; align-items: flex-start; break-inside: avoid; }
+.tp table { flex: 1 1 auto; margin-top: 0; }
+.tp figure.photo { flex: 0 0 4.6in; margin: 0; }
+figure.photo img { width: 100%; height: 3.3in; object-fit: cover; object-position: center 55%; }
 figcaption { font: 8.6pt/1.5 var(--sans); color: var(--muted); margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .stat { flex: 0 0 auto; font-family: var(--display); padding: 6px 0; }
 .stat .big { display: block; font: 300 58pt/1 var(--display); color: var(--gold); letter-spacing: -1px; }
@@ -135,3 +153,23 @@ table.compact { font-size: 8.6pt; }
 .small { font: 8.8pt/1.5 var(--sans); color: var(--muted); }
 .src { font: 8.8pt/1.5 var(--sans); color: var(--muted); columns: 2; column-gap: 0.5in; }
 .src li { margin-bottom: 4px; break-inside: avoid; }
+
+/* worked arithmetic, set as type rather than boxes */
+.calc { display: flex; align-items: flex-start; gap: 0.32in; margin: 8px 0 2px; padding: 8px 0 7px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); break-inside: avoid; }
+.calc .n { display: block; font: 300 19pt/1.1 var(--display); color: var(--strong); font-variant-numeric: tabular-nums; }
+.calc .n.hi { color: var(--gold); }
+.calc .l { display: block; font: 8.4pt/1.4 var(--sans); color: var(--muted); margin-top: 4px; max-width: 1.7in; }
+.calc .op { font: 300 16pt/1.2 var(--display); color: var(--faint); padding-top: 2px; }
+
+/* Part 8: the research record */
+ul ul, ol ul, ul ol { margin: 4px 0 4px; }
+
+/* research source ledger at the back: one compact table, every URL live */
+h2.ledger-h { font: 400 15pt/1.2 var(--display); margin: 22px 0 6px; }
+table.ledger { font: 7.9pt/1.4 var(--sans); margin-top: 6px; }
+table.ledger td, table.ledger th { padding: 4px 12px 4px 0; }
+table.ledger td:first-child { color: var(--gold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.ledger td:last-child { white-space: nowrap; color: var(--muted); }
+table.ledger tr { break-inside: avoid; }
+table.gaps td:first-child, table.gaps td:last-child { white-space: normal; color: var(--ink); }

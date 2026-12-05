@@ -1,6 +1,6 @@
-# Inferences: how we reconstructed Photon's design from public sources
+# Design choices: how each piece follows Photon's public description
 
-This lab is a reverse-engineered, Photon-inspired system. No ORNL code is used or public. Photon's design is inferred from public sources only:
+This lab is our own Photon-inspired system, built from what ORNL has said publicly about how Photon works. It needs no ORNL code (none is public). The public sources it follows:
 
 - **S1**: ORNL's 24 March 2026 news release (the only technical description of Photon).
 - **S8**: the DeepHyper ADBO paper, "Asynchronous Decentralized Bayesian Optimization for Large Scale Hyperparameter Optimization", arXiv 2207.00479.

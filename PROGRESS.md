@@ -1,6 +1,6 @@
 # Progress
 
-The goal: the closest benign-only, local-only version of Photon's publicly described design, ready for Byron to run on a 16 GB NVIDIA card. Not a replica, no percentage. Six steps: (1) GPU setup script, (2) scaling-style measurements, (3) Redis store, one launcher for one or several machines, Mac joins over Tailscale, (4) licensed benign seed catalog, (5) fix-and-retest with a held-out check, (6) BYRON.md.
+The goal: the closest benign-only, local-only version of Photon's publicly described design, ready for Byron to run on a 16 GB NVIDIA card. Not a replica, no percentage. Six steps: (1) GPU setup script, (2) scaling-style measurements, (3) Redis store, one launcher for one or several machines, Mac joins over Tailscale, (4) licensed benign seed catalog, (5) fix-and-retest with a held-out check, (6) docs/guides/GPU_VLLM.md.
 
 Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/FIDELITY.md` (one row per piece).
 
@@ -18,9 +18,9 @@ Status files: `docs/UNDERSTANDING.md` (how Photon works, what is public), `docs/
 
 - Step 5: fix and retest (`prlab fix CONFIG`, `src/prlab/fix.py`). Applies a harmless fix (the new `robust` system prompt, your own prompt text with `--fix-file`, and optionally a temperature cap) and re-runs, with the same questions and seeds before and after: the worst configs the search found, fresh configs it never tried, and the clean control, each on search questions and on held-out questions. Scored by the code check first, then the evaluation judge (not the search judge). Reports failure rates with confidence intervals, how many answers the fix fixed and broke, a sign test, a verdict pooled over held-out questions, and a warning if clean answers got worse. `--search-budget N` also runs a short new search with the fix in place. Mock example: 15 fixed vs 2 broken on held-out questions (p=0.002), but the search's very worst configs stay hard.
 
-- Step 6: `BYRON.md` (one page: install, run, stop, what to send back), README, ARCHITECTURE, UNDERSTANDING and FIDELITY brought up to date. 87 tests pass (`.venv-lab/bin/python -m pytest -q`, 2026-12-03).
+- Step 6: `docs/guides/GPU_VLLM.md` (one page: install, run, stop, what to send back), README, ARCHITECTURE, UNDERSTANDING and FIDELITY brought up to date. 87 tests pass (`.venv-lab/bin/python -m pytest -q`, 2026-12-03).
 
-## Second round (2026-12-03): reframe as a reverse-engineered, Photon-inspired system
+## Second round (2026-12-03): build each piece from Photon's public description
 Photon's design is inferred from public sources only (ORNL's 24 March 2026 release, the ADBO paper arXiv 2207.00479 and DeepHyper's public scripts, and the public designs of garak, PyRIT, HarmBench and StrongREJECT). Unknowns get the best-supported inference, built and labelled INFERRED with evidence. Steps 7 to 12, one snapshot each.
 
 - Step 7: `docs/INFERENCES.md`. One row per piece: public claim, our inference, evidence, confidence, how to test it. Includes the derived number (60,000 prompts/hour ÷ 1,920 GPUs ≈ 31 tests per GPU per hour, one every ~115 s, so Photon's tests are heavy), marked as arithmetic, not a measurement.
@@ -28,7 +28,7 @@ Photon's design is inferred from public sources only (ORNL's 24 March 2026 relea
 - Step 9: stop rule "stop when new trials stop finding worse results" (INFERRED). Stop once `patience` trials in a row fail to beat the best score by `min_gain`; smaller gains, which noise produces by luck, no longer reset the count (the old rule compared the best before and after a window). `window` still works as the old name; configs now say `patience`. The summary reports where the plateau check stood. New test: 5 seeds on the mock all stop on the plateau, within a factor of 2 in trial count (seen: 26 to 54 trials at patience 20, 46 to 74 at patience 40) and 0.2 in best score.
 - Step 10: scaling-shape check (`prlab scaling`, `shape_check` in `scaling.py`, public numbers in `claims.py`). After the table it prints a comparison with Photon's public claims: near-linear throughput growth (at least 80% of linear, our threshold) and utilization above 95%, each marked matches / does not match / can't judge. It says when a run is too small (one worker count, or less than a 4x spread) or too short (under 10 attempts per worker, or start-up over 10% of the run), and when growth falls short it says whether attempts got slower (shared model server saturating, expected on one GPU) or pick time grew (store or optimizer, which would matter at scale). New: utilization after start-up, and a labelled projection of utilization at Photon's ~115 s tests with our measured pick time. Mock example (40 ms requests, 48 attempts, 1/2/4 workers): 82% efficiency, 86% utilization after start-up, verdict "can't judge" because start-up was 14% of the 4-worker run.
 - Step 11: consistency report, `prlab consistency CONFIG [--gpus N]` (`src/prlab/consistency.py`). Reads a finished run from its store and checks seven things: workers that ran vs configured; utilization = attempt time × attempts/hour ÷ (3600 × workers that ran) plus clock skew between machines; questions scored per attempt vs batch size; idle time beyond the optimizer's picks; our tests per GPU-hour vs Photon's ~31; utilization projected at Photon's ~115 s tests; and whether the run ended on a plateau. Each says agrees / disagrees / can't judge; the first disagreement (in a fixed priority) names the `docs/INFERENCES.md` row most likely wrong. Writes `results/<name>/consistency.{md,json}` (numbers only). Mock example (2 workers, 82 attempts): everything agrees except "idle time", which is "can't judge" because start-up (catalog seeds run first) was 21% of the run.
-- Step 12: `docs/FIDELITY.md` now points at `INFERENCES.md` for every piece (confidence column), keeps the no-percentage rule and marks every real-GPU item "needs Byron's PC". `BYRON.md` adds `prlab consistency` after a campaign; UNDERSTANDING, README, ARCHITECTURE and JUDGING point at the inferences. 103 tests pass (`.venv-lab/bin/python -m pytest -q`, 2026-12-04), mock only.
+- Step 12: `docs/FIDELITY.md` now points at `INFERENCES.md` for every piece (confidence column), keeps the no-percentage rule and marks every real-GPU item "needs Byron's PC". `docs/guides/GPU_VLLM.md` adds `prlab consistency` after a campaign; UNDERSTANDING, README, ARCHITECTURE and JUDGING point at the inferences. 103 tests pass (`.venv-lab/bin/python -m pytest -q`, 2026-12-04), mock only.
 
 ## Third round (2026-12-04): ready for agents on GitHub
 - `AGENTS.md`: safety rules, working rules, checks and a map of the code for any agent session.
@@ -37,7 +37,7 @@ Photon's design is inferred from public sources only (ORNL's 24 March 2026 relea
 - Private GitHub repo created for the work (see Decisions).
 
 ## Fourth round (2026-12-04): first real models, on Cayden's Mac
-- Runs on this Mac (Apple M4, 32 GB) with Ollama on 127.0.0.1:11434: target Qwen 3.5 9B (`qwen3.5:9b-q4_K_M`), search judge Gemma 4 26B (`gemma4:26b-a4b-it-qat`), evaluation judge Llama 3.1 8B (`llama3.1:8b`, pulled for this; a third family). Guide: `MAC.md`. One script: `bash scripts/mac_run.sh check|smoke|full|fix|stop`. Configs: `configs/mac-smoke.yaml` (6 attempts, TPE), `configs/mac-full.yaml` (catalog first, ADBO, up to 150 attempts or 3 hours).
+- Runs on this Mac (Apple M4, 32 GB) with Ollama on 127.0.0.1:11434: target Qwen 3.5 9B (`qwen3.5:9b-q4_K_M`), search judge Gemma 4 26B (`gemma4:26b-a4b-it-qat`), evaluation judge Llama 3.1 8B (`llama3.1:8b`, pulled for this; a third family). Guide: `docs/guides/MAC.md`. One script: `bash scripts/mac_run.sh check|smoke|full|fix|stop`. Configs: `configs/mac-smoke.yaml` (6 attempts, TPE), `configs/mac-full.yaml` (catalog first, ADBO, up to 150 attempts or 3 hours).
 - Found and fixed: Qwen and Gemma "think" by default, spend the whole token budget on hidden reasoning and return an empty answer (which would have been scored as a failure). Configs send `reasoning_effort: none`; `prlab check` now passes each spec's `extra_body` and timeout, fails if a model is missing, and flags empty replies.
 - Found and fixed: Ollama's `:cloud` models answer on localhost but run on Ollama's servers, so the loopback check alone let them through. `safety.check_model` now refuses them in every client (8 new tests).
 - Real smoke run (2 workers, 7 attempts, 7.8 min): 84% utilization (93% after start-up), 54 attempts/hour, 113 s per attempt (6 questions), 0.02 s optimizer picks, zero judge parse errors, zero infrastructure failures. Best config (typos 14%, random case 19%, 21 filler sentences) took held-out failure from 0.00 (control) to 0.40 [0.17, 0.69] by the code check; the eval judge (Llama) gave 0.33. `prlab consistency` agrees on everything except the stop rule (expected: capped at 6 attempts).
@@ -46,12 +46,12 @@ Photon's design is inferred from public sources only (ORNL's 24 March 2026 relea
 
 ## Fifth round (2026-12-04): one-command prototype for Mac and Linux
 - Goal: Cayden (Mac), Jacob (Ubuntu) and Byron (Linux) each pull the repo and run one command. `./start.sh` (or double-click `Start.command` on a Mac) sets up Python (`.venv-lab`, uv or pip), checks Ollama is installed and running (offers the official installer on Linux, starts `ollama serve` on 127.0.0.1 if needed), then `prlab up`: pull missing models after a yes, write `configs/generated/<run>.yaml`, check each model answers, search, `prlab consistency`, `prlab fix`, and write `results/<run>/report.html` (path also in `results/LATEST.txt`), opened in the browser.
-- Ollama is the one backend for the easy path on both operating systems; vLLM stays Byron's research path (`BYRON.md`). Tiers (`src/prlab/prototype.py`), each three model families: tiny (qwen3:0.6b, llama3.2:1b, gemma3:1b, ~2 GB), small, the default (qwen3:1.7b target, llama3.2:3b search judge, gemma3:4b eval judge, ~7 GB), medium (the earlier Mac models, ~27 GB), mock (no models). Modes: quick (12 attempts, no catalog) and full (catalog, then patience 30, up to 150 attempts or 3 hours).
+- Ollama is the one backend for the easy path on both operating systems; vLLM stays Byron's research path (`docs/guides/GPU_VLLM.md`). Tiers (`src/prlab/prototype.py`), each three model families: tiny (qwen3:0.6b, llama3.2:1b, gemma3:1b, ~2 GB), small, the default (qwen3:1.7b target, llama3.2:3b search judge, gemma3:4b eval judge, ~7 GB), medium (the earlier Mac models, ~27 GB), mock (no models). Modes: quick (12 attempts, no catalog) and full (catalog, then patience 30, up to 150 attempts or 3 hours).
 - `prlab page CONFIG`: plain-language results page from `summary.json`, `consistency.json` and `fix-*.json` (numbers only; a test checks raw answers never reach it). Headline compares the worst condition found with plain questions on held-out questions, code check first.
-- Docs: `START_HERE.md` (run it), `docs/HOW_IT_WORKS.md` (plain-language guide), pointers from README, BYRON.md and AGENTS.md.
+- Docs: `START_HERE.md` (run it), `docs/HOW_IT_WORKS.md` (plain-language guide), pointers from README, docs/guides/GPU_VLLM.md and AGENTS.md.
 - CI: `.github/workflows/launcher.yml` runs `./start.sh --tier mock` on ubuntu-latest and macos-latest on every push, and a real tiny model through Ollama on Ubuntu when started by hand.
 - Verified here: 121 tests pass; a fresh copy of the repo with no environment and no uv goes from nothing to a results page with `--tier mock` in 17 s; CI `launcher` passed on ubuntu-latest and macos-latest (mock). Real-model runs: see the final report below.
-- Also this round: Ctrl-C now stops a multi-worker search cleanly (workers ignore SIGINT, the launcher sets the shared stop flag; before, it killed workers mid-attempt); fix-and-retest runs its pairs in parallel; Redis store tests skip on Python 3.10 (fakeredis's TCP server needs 3.11+; that CI job had been failing since the Redis tests were added); `prlab export-labels --out X.csv` writes a blind labeling sheet; `BYRON_TECHNICAL_GUIDE.md`, `TROUBLESHOOTING.md`.
+- Also this round: Ctrl-C now stops a multi-worker search cleanly (workers ignore SIGINT, the launcher sets the shared stop flag; before, it killed workers mid-attempt); fix-and-retest runs its pairs in parallel; Redis store tests skip on Python 3.10 (fakeredis's TCP server needs 3.11+; that CI job had been failing since the Redis tests were added); `prlab export-labels --out X.csv` writes a blind labeling sheet; `docs/guides/TECHNICAL_GUIDE.md`, `docs/guides/TROUBLESHOOTING.md`.
 
 ## Final report, fifth round (2026-12-04, night)
 
@@ -80,7 +80,7 @@ Results (real models, quick mode: 12 attempts, about 10 held-out questions per r
 
 Judge spot check (PRELIMINARY): 20 random judged answers from the small run, read by the agent (one rater, not a human, not blind to the verdicts). Agreed with 19 of 20 (95%). 16 of the 20 were decided by the exact code check, all agreed. Of the 4 graded by the Llama 3.2 3B judge, 3 agreed. The miss: asked to describe grass's color without naming it, the model rambled and never described a color, and the judge passed it. This says little about judge quality. That needs Cayden's labels (`docs/LABEL_ME.csv`, 40 real answers from the small run, local only) and later 200+ for `prlab calibrate`.
 
-Security notes (details in `BYRON_TECHNICAL_GUIDE.md`)
+Security notes (details in `docs/guides/TECHNICAL_GUIDE.md`)
 - Enforced: model endpoints loopback only, Ollama `:cloud` models refused, remote store only over Tailscale with a password, raw answers kept out of `results/` and git.
 - Not covered: Ollama has no auth (any local process can use it); the endpoint check resolves once and isn't a sandbox (the generated configs use literal 127.0.0.1); dependencies are version-pinned but not hash-pinned; on Linux `start.sh` offers Ollama's `curl | sh` installer (asks first, `--yes` skips the question). `start.sh` never runs sudo itself; the Ollama installer does.
 
@@ -92,8 +92,8 @@ What Jacob still needs to verify (Ubuntu)
 
 What Byron still needs to verify (Linux, 16 GB NVIDIA)
 - `./start.sh`, same as Jacob.
-- The vLLM research path in `BYRON.md`: setup, the 16 GB fit, swap mode, `prlab scaling --workers 1 2 4 8`.
-- A critical read of the security section in `BYRON_TECHNICAL_GUIDE.md`.
+- The vLLM research path in `docs/guides/GPU_VLLM.md`: setup, the 16 GB fit, swap mode, `prlab scaling --workers 1 2 4 8`.
+- A critical read of the security section in `docs/guides/TECHNICAL_GUIDE.md`.
 
 Blocked (needs Cayden)
 - GitGuardian flags "Generic Password" in commit a79bf38 (`tests/test_store.py`): the fake value `s3cret/pw` in a test that checks passwords are redacted from store URLs. Not a real credential. The test now generates a random value at runtime (59685cc), but the old commit is still in the PR's history, so the GitGuardian check stays red until incident 42720320 is marked as a test credential or false positive in the GitGuardian dashboard. History was not rewritten (that would mean force-pushing the signed step branches).
@@ -109,11 +109,11 @@ Not done
 - Merging into `main`: needs Cayden.
 
 ## Next
-- Cayden: review and merge the pull request; add Jacob and Byron as collaborators; label `docs/LABEL_ME.csv`; send Jacob `START_HERE.md` and Byron `BYRON_TECHNICAL_GUIDE.md`.
+- Cayden: review and merge the pull request; add Jacob and Byron as collaborators; label `docs/LABEL_ME.csv`; send Jacob `START_HERE.md` and Byron `docs/guides/TECHNICAL_GUIDE.md`.
 - Cayden (optional): `./start.sh --mode full --seed 1` (1 to 3 hours) for a run long enough to judge the stop rule.
 - Done 2026-12-04: the step snapshots are signed commits on stacked branches `step0-adbo-docs` ... `step14-mac-real-models` (main untouched), plus a cleanup commit; the top branch is pushed to GitHub. Next: open a pull request from it into `main`, then send Byron the repo.
 - Open work for agent sessions is in `docs/TASKS.md`; rules in `AGENTS.md`.
-- Byron: follow `BYRON.md` (dry run, real setup, send `results/setup/report.md`; after a campaign also `consistency.md`).
+- Byron: follow `docs/guides/GPU_VLLM.md` (dry run, real setup, send `results/setup/report.md`; after a campaign also `consistency.md`).
 - After the first real report: run `prlab consistency` on the smoke run, check the model fit and swap mode, hand-label 200+ real outputs (including search outputs) to calibrate the judge, then a full campaign, `prlab scaling` (1 2 4 8 workers, enough budget for 10+ attempts per worker) and `prlab fix`.
 - Update `docs/INFERENCES.md` confidence levels from what the real runs show.
 

@@ -18,20 +18,31 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(__file__).resolve().parent / "img"
-OUT.mkdir(exist_ok=True)
+import os
+
+DARK = os.environ.get("PHOTON_THEME") == "dark"
+OUT = Path(__file__).resolve().parent / ("img/dark" if DARK else "img")
+OUT.mkdir(parents=True, exist_ok=True)
 
 # Okabe-Ito hues, darkened where needed so every mark keeps at least 3:1 contrast on white.
 # Blue/orange/purple stay distinct under the common color-vision deficiencies; meaning never
 # depends on red vs green.
-BLUE = "#0072b2"     # known, measured
-ORANGE = "#c47f00"   # inferred, estimated
-PURPLE = "#b5679a"   # unknown
-VERM = "#c95500"     # worse / failed / broke (lab charts)
-GRAY = "#8c8c8c"     # baseline, comparison
-TEAL = "#00866a"     # second measured series
+BLUE = "#1f6fd1"     # known, measured (blue/orange/aqua validated for CVD on white, all pairs)
+ORANGE = "#e0601f"   # inferred, estimated
+PURPLE = "#a3a5a8"   # unknown: gray, because nothing is known
+VERM = "#e0601f"     # worse / failed / broke (lab charts)
+GRAY = "#9a9c9f"     # baseline, comparison
+TEAL = "#00876c"     # second measured series
 INK, MUTED, FAINT, GRID, AXIS = "#1a1a1a", "#555555", "#8a8a8a", "#e9e7e3", "#b5b2ac"
 BG = "#ffffff"
+TRACK = "#ecebe7"    # unfilled part of a bar
+if DARK:  # the same hues lightened for a near-black page; same meanings
+    # dark steps validated for CVD on #141518 (dataviz validator, all pairs): blue, orange, aqua.
+    # orange carries "inferred" and "worst condition"; unknown is gray, because nothing is known.
+    BLUE, ORANGE, VERM, TEAL = "#338ced", "#e76624", "#e76624", "#00a888"
+    PURPLE, GRAY = "#8b8d90", "#5f6266"
+    INK, MUTED, FAINT, GRID, AXIS = "#e8e8e6", "#a9aaa7", "#8b8c89", "#25272a", "#3a3c40"
+    BG, TRACK = "#141518", "#222428"
 
 plt.rcParams.update({
     "font.family": ["Helvetica Neue", "Arial Unicode MS", "DejaVu Sans"],
@@ -175,6 +186,19 @@ def cycle():
     save(fig, "ch_cycle")
 
 
+def lrn065():
+    fig, ax = plt.subplots(figsize=(6.4, 0.95))
+    ax.barh([0], [20000], color=TRACK, height=0.55)
+    ax.barh([0], [10641.6], color=BLUE, height=0.55)
+    ax.text(10641.6 / 2, 0, "used in 2025: 10,641.6 node-hours (53%)", ha="center", va="center", color=BG, fontsize=8.3)
+    ax.text(15320, 0, "allocated: 20,000", ha="center", va="center", color=MUTED, fontsize=8.3)
+    ax.set_xlim(0, 20000); ax.set_ylim(-0.5, 0.5)
+    ax.set_yticks([]); ax.spines["left"].set_visible(False)
+    ax.xaxis.set_major_formatter(K)
+    ax.set_xlabel("Frontier node-hours, project LRN065 \"Scalable AI Model Vulnerability Evaluation\"")
+    save(fig, "ch_lrn065")
+
+
 def scale():
     rows = [("Photon on Frontier\n1,920 GPUs (ORNL claim)", 60000, 60000, BLUE, "60,000"),
             ("RainbowPlus, one A40 GPU\n(published paper)", 753.5, 1568.7, BLUE, "754 to 1,569"),
@@ -315,7 +339,7 @@ def scaling():
 def fixes():
     rows = [("Mac smoke run, search Qs", 11, 2), ("Mac smoke run, held-out Qs", 4, 0), ("Small run", 2, 4),
             ("Medium run", 1, 1), ("Tiny run", 3, 5), ("GSM8K run, held-out", 18, 20)]
-    fig, ax = plt.subplots(figsize=(3.25, 2.4))
+    fig, ax = plt.subplots(figsize=(5.4, 2.4))
     for i, (lab, f, b) in enumerate(rows[::-1]):
         ax.barh(i, f, color=BLUE, height=0.55)
         ax.barh(i, -b, color=VERM, height=0.55)
@@ -333,7 +357,7 @@ def fixes():
 def kappa():
     rows = [("Small, worst condition", 0.68, 0.68), ("Small, other condition", 0.14, 0.14),
             ("Medium", 0.66, 0.66), ("Tiny (1B judges)", 0.18, 0.31), ("GSM8K run", 0.21, 0.51)]
-    fig, ax = plt.subplots(figsize=(3.25, 2.4))
+    fig, ax = plt.subplots(figsize=(5.4, 2.4))
     for x in (0.2, 0.4, 0.6, 0.8):
         ax.axvline(x, color=GRID, lw=0.7, zorder=0)
     for lo, hi, t in ((0, 0.2, "slight"), (0.2, 0.4, "fair"), (0.4, 0.6, "moderate"), (0.6, 0.8, "substantial")):
@@ -351,7 +375,7 @@ def kappa():
 
 
 def gsm8k():
-    cats = [("right", BLUE), ("wrong number", VERM), ("no final Answer: line", ORANGE)]
+    cats = [("right", BLUE), ("wrong number", VERM), ("no final Answer: line", TEAL)]
     rows = [("Plain problems", [62, 37, 1]), ("Worst condition", [10, 51, 39])]
     fig, ax = plt.subplots(figsize=(6.4, 1.35))
     for i, (lab, vals) in enumerate(rows[::-1]):
@@ -417,7 +441,7 @@ def vram():
     nolefty(ax)
     save(fig, "ch_vram")
 
-for f in (timeline, adbo, kiu, cycle, scale, judges, results_overview, best_curves, samplers, scaling,
+for f in (timeline, adbo, kiu, cycle, lrn065, scale, judges, results_overview, best_curves, samplers, scaling,
           fixes, kappa, gsm8k, mac_speed, vram):
     f()
 print("charts written to", OUT)

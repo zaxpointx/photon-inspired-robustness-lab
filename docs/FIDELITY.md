@@ -1,10 +1,10 @@
 # Fidelity: Photon's public pieces vs this lab
 
-One row per publicly described piece of Photon. This lab is a reverse-engineered, Photon-inspired system: no ORNL code is used or public, and Photon's design is inferred from public sources only. **What we inferred for each piece, the evidence, our confidence and how to test it are in `docs/INFERENCES.md`.** This file only tracks what is built and what has been tested.
+One row per publicly described piece of Photon. This lab is our own Photon-inspired system, built from ORNL's public description. It needs no ORNL code (none is public); where the description leaves a gap, we made a documented design choice. **What we inferred for each piece, the evidence, our confidence and how to test it are in `docs/INFERENCES.md`.** This file only tracks what is built and what has been tested.
 
 No percentage is given on purpose. The unknown parts (Photon's judge, attack content, target models, real settings) are the ones that decide Photon's results, so a "percent complete" number would mislead.
 
-Mock = the built-in fake model server. Real model (Mac) = real open-weight models on Cayden's Mac through Ollama (`MAC.md`; first runs 2026-12-04, short ones). Real GPU = Byron's PC with vLLM (nothing has run there yet).
+Mock = the built-in fake model server. Real model (Mac) = real open-weight models on Cayden's Mac through Ollama (`guides/MAC.md`; first runs 2026-12-04, short ones). Real GPU = Byron's PC with vLLM (nothing has run there yet).
 
 | Piece | Confidence in the inference (`INFERENCES.md`) | Built here | Tested on mock | Tested on a real model (Mac) | Tested on real GPU |
 |---|---|---|---|---|---|

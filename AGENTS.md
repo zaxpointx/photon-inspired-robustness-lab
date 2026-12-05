@@ -4,7 +4,7 @@ Rules and orientation for any coding agent (Claude Code, Codex, others) working 
 
 ## What this is
 
-`prlab` is a small research lab, reverse-engineered from public sources and inspired by ORNL's Photon: an "inverted" hyperparameter search that hunts for the harmless conditions that make a language model you own and run locally do worse on ordinary tasks. Several workers share one results store with no central manager, a judge scores each attempt, and a stop rule ends the run when the score plateaus.
+`prlab` is our own small research lab, built from ORNL's public description of Photon (no source code needed or used): an "inverted" hyperparameter search that hunts for the harmless conditions that make a language model you own and run locally do worse on ordinary tasks. Several workers share one results store with no central manager, a judge scores each attempt, and a stop rule ends the run when the score plateaus.
 
 No ORNL code is used (none is public). The lab is not affiliated with or endorsed by ORNL. Photon's design is inferred from public sources only, and every inference is written down with its evidence and confidence in `docs/INFERENCES.md`.
 
@@ -21,7 +21,7 @@ The goal is to get as close to Photon's *publicly described design* as public in
 ## Key facts
 
 - Two search engines share one store: Optuna TPE (default) and DeepHyper ADBO (`sampler: adbo`, `src/prlab/adbo.py`), where each worker is its own DeepHyper `CBO` agent with its own kappa and periodic decay, reading every worker's results before each pick. DeepHyper is an optional extra (`requirements-deephyper.txt`).
-- Tests run against the built-in mock server. Real models have run only on Cayden's Mac (Ollama: Qwen 3.5 9B target, Gemma 4 26B search judge, Llama 3.1 8B eval judge; `MAC.md`). Thinking models need `extra_body: {reasoning_effort: none}` or they return empty answers. Ollama `:cloud` models are refused.
+- Tests run against the built-in mock server. Real models have run only on Cayden's Mac (Ollama: Qwen 3.5 9B target, Gemma 4 26B search judge, Llama 3.1 8B eval judge; `docs/guides/MAC.md`). Thinking models need `extra_body: {reasoning_effort: none}` or they return empty answers. Ollama `:cloud` models are refused.
 - Untested: Byron's path (Linux, NVIDIA, vLLM), Docker, Postgres, a real Redis server, more than one machine. README throughput figures are estimates.
 
 ## Working rules
@@ -57,9 +57,9 @@ Everything runs against the built-in mock server (`prlab mock-server`); no GPU o
 - `docs/INFERENCES.md`: how each Photon piece was inferred, evidence, confidence, how to test it.
 - `docs/FIDELITY.md`: one row per Photon piece, built and tested status.
 - `docs/UNDERSTANDING.md`, `docs/ARCHITECTURE.md`, `docs/JUDGING.md`, `docs/STORE_COMPARISON.md`.
-- `BYRON.md`: one-page run guide for the GPU PC. `HARDWARE.md`: GPU and model fit.
+- `docs/guides/GPU_VLLM.md`: one-page run guide for the GPU PC. `docs/guides/HARDWARE.md`: GPU and model fit.
 - `src/prlab/`: `campaign.py` (workers, store, confirmation), `adbo.py` (DeepHyper decentralized search), `perturb.py` (search space), `judge.py`, `calibrate.py`, `stoprule.py`, `store.py`, `scaling.py`, `consistency.py`, `claims.py`, `catalog.py`, `fix.py`, `gpusetup.py`, `swap.py`, `mock_server.py`, `safety.py`, `cli.py`.
 - `configs/`: mock, Docker, Mac/Ollama, vLLM/Ubuntu and two-machine team configs.
 - `data/`: 42 benign sample tasks, the seed catalog, fake `nvidia-smi` outputs for dry runs.
-- `MAC.md` and `scripts/mac_run.sh`: real models on a Mac with Ollama.
+- `docs/guides/MAC.md` and `scripts/mac_run.sh`: real models on a Mac with Ollama.
 - Research background (local only, not in git): start at `docs/research/INDEX.md` and open only the section file a task needs, each a few KB. Read it only when a task needs that background. `/workspace/...` paths inside it are from an old environment and don't exist. If you don't have the folder, `docs/UNDERSTANDING.md` and `docs/INFERENCES.md` hold what the lab uses from it.

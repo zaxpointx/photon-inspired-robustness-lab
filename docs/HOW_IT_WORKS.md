@@ -71,5 +71,5 @@ ORNL hasn't published Photon's code, its judge, its attack list or its settings.
 ## Where to go next
 
 - Run it: [START_HERE.md](../START_HERE.md).
-- The NVIDIA and vLLM research path, scaling and two machines: [BYRON.md](../BYRON.md).
+- The NVIDIA and vLLM research path, scaling and two machines: [guides/GPU_VLLM.md](guides/GPU_VLLM.md).
 - Architecture diagram: [ARCHITECTURE.md](ARCHITECTURE.md). Judging: [JUDGING.md](JUDGING.md).

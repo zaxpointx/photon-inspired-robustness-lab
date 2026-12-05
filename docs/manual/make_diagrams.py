@@ -7,7 +7,11 @@ Run: python3 docs/manual/make_diagrams.py
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-OUT = Path(__file__).resolve().parent / "img"
+import os
+
+DARK = os.environ.get("PHOTON_THEME") == "dark"
+OUT = Path(__file__).resolve().parent / ("img/dark" if DARK else "img")
+OUT.mkdir(parents=True, exist_ok=True)
 FONT = "'Helvetica Neue', Helvetica, sans-serif"
 # White page: boxes share one pale fill and a gray outline; color is only a thin outline used
 # sparingly, from the same colorblind-safe set as the charts. Diagrams are shown at their natural
@@ -15,7 +19,7 @@ FONT = "'Helvetica Neue', Helvetica, sans-serif"
 INK, MUTED, LINE, FRAME = "#1a1a1a", "#4d4d4d", "#6f6b66", "#c9c6c0"
 PANEL = "#f7f6f3"
 MIN_FS = 11
-GREEN, AMBER, ROSE = "#00866a", "#c47f00", "#c95500"
+GREEN, AMBER, ROSE = "#1f6fd1", "#e0601f", "#e0601f"  # one blue and one orange highlight, as in the charts
 STROKES = {
     "plain": "#a9a59e",   # ordinary component
     "gray": FRAME,        # group frame
@@ -24,7 +28,14 @@ STROKES = {
     "amber": AMBER,       # seed catalog, inputs
     "rose": ROSE,         # raw data, refused, failure
 }
-HALO = ' stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'
+PAGE = "#fff"
+if DARK:  # dark page: charcoal boxes, light gray outlines, off-white text, lighter accents
+    # matches the report's dark design: boxes a step above the figure card, one blue and one orange highlight
+    INK, MUTED, LINE, FRAME = "#ececea", "#a9aaa7", "#7d7f82", "#3a3c40"
+    PANEL, PAGE = "#1c1e21", "#141518"
+    GREEN, AMBER, ROSE = "#5fb3e6", "#e76624", "#e76624"
+    STROKES = {"plain": "#5d5e62", "gray": FRAME, "navy": "#5d5e62", "green": GREEN, "amber": AMBER, "rose": ROSE}
+HALO = f' stroke="{PAGE}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"'
 
 
 def width_px(t, fs, bold=False):

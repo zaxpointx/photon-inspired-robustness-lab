@@ -1,5 +1,5 @@
 # Ubuntu + NVIDIA GPU + vLLM. UNTESTED template (no GPU was available when this was written).
-# Target on port 8000, search judge on 8001 (see docs/HARDWARE.md and scripts/serve_vllm.sh).
+# Target on port 8000, search judge on 8001 (see docs/guides/HARDWARE.md and scripts/serve_vllm.sh).
 name: vllm-gemma26b
 tasks_path: data/sample_tasks.jsonl
 target:

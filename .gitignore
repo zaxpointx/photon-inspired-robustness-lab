@@ -27,3 +27,7 @@ logs/
 # Research dossiers: local only, contain an older attack-testing plan (see SAFETY.md)
 docs/research/
 CLAUDE.local.md
+
+# Built PDFs go on GitHub Releases, not in git. The research record is built from the local dossiers: never publish it.
+docs/manual/*.pdf
+docs/manual/_*

@@ -9,21 +9,21 @@
 
 <!-- ============ COVER ============ -->
 <section class="cover">
-  <div>
+  <div class="photo"></div>
+  <div class="credit">Frontier, the machine Photon runs on. Photo: ORNL, U.S. Dept. of Energy</div>
+  <div class="top">
     <div class="kicker">Project report and user guide</div>
     <h1>Photon and the<br>Photon Lab</h1>
     <div class="sub">How ORNL's Photon most likely works, what this project built from the public record, what it needs, what it has found so far, and how to run it.</div>
     <div class="rule"></div>
   </div>
-  <div>
+  <div class="bottom">
     <div class="meta">
       <div><span>Author</span>Cayden Wilson</div>
       <div><span>Date</span>December 2026</div>
       <div><span>Version</span>v1.0</div>
-      <div><span>Audience</span>The project team and new contributors</div>
-      <div><span>Repository</span>zaxpointx/photon-inspired-robustness-lab (private), branch prototype-one-click</div>
     </div>
-    <div class="fine">Compiled from public sources only. Not affiliated with or endorsed by Oak Ridge National Laboratory (ORNL), CAISER or the U.S. Department of Energy. No ORNL code is used; none is public. The lab tests only harmless conditions on models we run ourselves, and this document contains no jailbreak prompts, attack templates or attack code. It condenses the Photon research report and the repository as of 5 December 2026.</div>
+    <div class="fine">Compiled from public sources only. Not affiliated with or endorsed by Oak Ridge National Laboratory (ORNL), CAISER or the U.S. Department of Energy. No ORNL code is used; none is public. The lab tests only harmless conditions on models we run ourselves, and this document contains no jailbreak prompts, attack templates or attack code. For the project team and new contributors. Repository: zaxpointx/photon-inspired-robustness-lab (private), branch prototype-one-click, as of 5 December 2026.</div>
   </div>
 </section>
 
@@ -72,16 +72,27 @@
   <div class="read">
   <h2>How to read this</h2>
   <p>Part 1 is enough to understand the whole project: what Photon is, what we built, what we found and how the pieces fit. The later parts go into each piece in depth and can be read in any order.</p>
+  <p>The full research behind Parts 1 and 2, every finding, source and open question, is in the companion <a href="Photon-Research-Record.pdf">Photon research record</a>, kept next to this file. This report summarizes it; nothing in the research is left out of the pair.</p>
   <p>Claims about Photon carry a short evidence label. <span class="ev">known</span> means a public source we opened states it; it may still be ORNL's own unverified claim. <span class="ev">inferred</span> means our reasoning from public evidence, with a confidence of high, medium or low. <span class="ev">unknown</span> means nothing public answers it.</p>
-  <p>Charts keep the same colors throughout, chosen to stay distinguishable with common forms of color blindness: blue for known or measured values, amber for inferred or estimated ones, mauve for unknowns, red-orange for worse or broken results, green for a second measured series and gray for baselines.</p>
+  <p>Charts keep the same colors throughout, chosen to stay distinguishable with common forms of color blindness: blue for known or measured values, orange for inferred or estimated ones and for worse or broken results, aqua for a second measured series, and gray for unknowns and baselines.</p>
   </div>
   </div>
 </section>
 
 <!-- ============ PART 1 ============ -->
 <section class="part">
-  <div class="part-label">Part 1</div>
-  <h1>Overview</h1>
+  <div class="photo" style="background-image:url(img/photos/frontier_supercomputer_26.jpg); background-position:center"></div>
+  <div class="text">
+    <div class="part-label">Part 1</div>
+    <h1>Overview</h1>
+    <p class="blurb">What Photon is, what this project built, what it found, and how the pieces fit.</p>
+    <div class="plist">
+    <div class="e"><span>1. Summary</span><span>@p1</span></div>
+    <div class="e"><span>2. How the project fits together</span><span>@p2</span></div>
+    <div class="e"><span>3. Background</span><span>@p3</span></div>
+    </div>
+  </div>
+  <div class="credit">Photo: Frontier, Oak Ridge National Laboratory (ORNL, CC BY 2.0)</div>
 </section>
 
 <h2 id="p1"><span class="num">1</span>Summary</h2>
@@ -139,7 +150,7 @@
 </table>
 
 <h2 id="p3"><span class="num">3</span>Background</h2>
-<div class="two three">
+<div class="two">
   <div>
     <h3>Language models and model servers</h3>
     <p>A large language model (LLM) is the kind of model behind chat assistants. A model server, such as Ollama or vLLM, loads a model and answers requests over HTTP. In this document "local" means the server runs on the same machine and is reachable only from it, at the loopback address 127.0.0.1.</p>
@@ -158,8 +169,22 @@
 
 <!-- ============ PART 2 ============ -->
 <section class="part">
-  <div class="part-label">Part 2</div>
-  <h1>Photon</h1>
+  <div class="photo" style="background-image:url(img/photos/frontier_photon_red.jpg); background-position:72% 50%"></div>
+  <div class="text">
+    <div class="part-label">Part 2</div>
+    <h1>Photon</h1>
+    <p class="blurb">ORNL's system as far as the public record shows it, and the reasoning that fills the gaps.</p>
+    <div class="plist">
+    <div class="e"><span>4. Public record</span><span>@p4</span></div>
+    <div class="e"><span>5. The loop</span><span>@p5</span></div>
+    <div class="e"><span>6. DeepHyper and ADBO</span><span>@p6</span></div>
+    <div class="e"><span>7. Reconstructed architecture</span><span>@p7</span></div>
+    <div class="e"><span>8. Frontier and throughput</span><span>@p8</span></div>
+    <div class="e"><span>9. Judging</span><span>@p9</span></div>
+    <div class="e"><span>10. Open questions and related ORNL work</span><span>@p10</span></div>
+    </div>
+  </div>
+  <div class="credit">Photo: Frontier, ORNL, U.S. Dept. of Energy</div>
 </section>
 
 <h2 id="p4"><span class="num">4</span>Public record</h2>
@@ -175,12 +200,12 @@
 <p>In June 2025 the CAISER director said Photon would be released "in the coming months." As of December 2026 there is no public code, paper, dataset or list of tested models.</p>
 <figure>
   <img src="img/ch_timeline.svg">
-  <figcaption><b>Figure 2.</b> The public trail. Blue entries are dated public sources; the amber 2025 entry is a Frontier project whose link to Photon is inferred; the mauve entry marks what is still missing.</figcaption>
+  <figcaption><b>Figure 2.</b> The public trail. Blue entries are dated public sources; the orange 2025 entry is a Frontier project whose link to Photon is inferred; the gray entry marks what is still missing.</figcaption>
 </figure>
 <h3>The Frontier allocation (LRN065)</h3>
 <p>OLCF's 2025 Operational Assessment (OSTI 3827316, posted April 2026) lists an ORNL Director's Discretionary project, LRN065, "Scalable AI Model Vulnerability Evaluation," in the moderate (non-CUI) enclave. The project and its numbers are <span class="ev">known</span>. That it is Photon's development allocation is <span class="ev">inferred</span> from the title, the institution and the timing.</p>
 <figure>
-  <div class="stat"><span class="big">53%</span><span class="of">10,641.6 of 20,000 node-hours</span></div>
+  <img src="img/ch_lrn065.svg">
   <figcaption><b>Figure 3.</b> LRN065 used 10,641.6 of its 20,000 Frontier node-hours in calendar 2025 (53%). 20,000 was also the most common Director's Discretionary award on Frontier that year.</figcaption>
 </figure>
 <p>If LRN065 is Photon, its usage equals about 22 hours of a full 480-node run (10,641.6 ÷ 480), roughly two 12-hour jobs or seven 3-hour runs of the kind DeepHyper's own scaling scripts use. At the claimed rate of 125 prompts per node-hour, that is at most about 1.33 million prompt evaluations, and probably fewer, since development and small test runs also use hours <span class="ev">inferred</span>.</p>
@@ -262,6 +287,15 @@
   <tr><td>Per node, 480 nodes</td><td>125</td><td>28.8 s</td></tr>
   <tr><td>Per node, 240 nodes</td><td>250</td><td>14.4 s</td></tr>
 </table>
+<div class="calc">
+  <div><span class="n">60,000</span><span class="l">prompts per hour, ORNL's claim</span></div>
+  <div class="op">÷</div>
+  <div><span class="n">1,920</span><span class="l">GPUs, ORNL's claim</span></div>
+  <div class="op">=</div>
+  <div><span class="n">31.25</span><span class="l">prompts per GPU per hour</span></div>
+  <div class="op">→</div>
+  <div><span class="n hi">115 s</span><span class="l">per prompt on each GPU (3,600 ÷ 31.25)</span></div>
+</div>
 <figure>
   <img src="img/ch_cycle.svg">
   <figcaption><b>Figure 11.</b> One GPU's 115-second cycle at the claimed rate. A few seconds of optimizer time per cycle is enough to give about 95% utilization, matching the claim. The split shown is an illustration, not a measurement.</figcaption>
@@ -269,7 +303,7 @@
 <p>A single model reply takes seconds, not two minutes, so one counted "prompt" is probably a larger unit of work. A public vLLM benchmark on MI250X serves a 70B model at about 1,928 tokens per second per node, about 6.9 million tokens per hour. At 125 prompts per node-hour that is a budget of about 55,500 generated tokens per counted prompt. A counted prompt therefore likely covers several model calls: a short multi-turn attack on a batch of behaviors plus attacker and judge calls, or a large model with long outputs <span class="ev">inferred</span>. Long tests also explain the utilization figure, since the optimizer's few seconds are small by comparison.</p>
 <figure>
   <img src="img/ch_scale.svg">
-  <figcaption><b>Figure 12.</b> Attempts per hour, log scale. Photon's claim is about 38 to 80 times a published single-GPU system (RainbowPlus, 754 to 1,569 per hour on one A40). Per GPU, Photon is slower, which fits a heavier test per counted prompt. The amber rows are the original plan's estimates for a home PC and a Mac; the green row is the lab as measured.</figcaption>
+  <figcaption><b>Figure 12.</b> Attempts per hour, log scale. Photon's claim is about 38 to 80 times a published single-GPU system (RainbowPlus, 754 to 1,569 per hour on one A40). Per GPU, Photon is slower, which fits a heavier test per counted prompt. The orange rows are the original plan's estimates for a home PC and a Mac; the aqua row is the lab as measured.</figcaption>
 </figure>
 
 <h2 id="p9"><span class="num">9</span>Judging</h2>
@@ -308,10 +342,29 @@
   </div>
 </div>
 
+<figure>
+  <img src="img/photos/frontier_supercomputer_3.jpg" class="photo-fig">
+  <figcaption>Frontier's cabinets at the Oak Ridge Leadership Computing Facility, the machine ORNL ran Photon on. Photo: Oak Ridge National Laboratory, CC BY 2.0, via Wikimedia Commons.</figcaption>
+</figure>
+
 <!-- ============ PART 3 ============ -->
 <section class="part">
-  <div class="part-label">Part 3</div>
-  <h1>The lab</h1>
+  <div class="photo" style="background-image:url(img/photos/frontier_supercomputer_9.jpg); background-position:30% center"></div>
+  <div class="text">
+    <div class="part-label">Part 3</div>
+    <h1>The lab</h1>
+    <p class="blurb">The working lab: one machine or several, a search over harmless conditions, and a judge.</p>
+    <div class="plist">
+    <div class="e"><span>11. Scope</span><span>@p11</span></div>
+    <div class="e"><span>12. Architecture</span><span>@p12</span></div>
+    <div class="e"><span>13. One attempt</span><span>@p13</span></div>
+    <div class="e"><span>14. Search and the shared store</span><span>@p14</span></div>
+    <div class="e"><span>15. Judging in the lab</span><span>@p15</span></div>
+    <div class="e"><span>16. Stop rule and checks</span><span>@p16</span></div>
+    <div class="e"><span>17. Fix and retest</span><span>@p17</span></div>
+    </div>
+  </div>
+  <div class="credit">Photo: Frontier, Oak Ridge National Laboratory (ORNL, CC BY 2.0)</div>
 </section>
 
 <h2 id="p11"><span class="num">11</span>Scope</h2>
@@ -384,7 +437,7 @@
 </div>
 <figure>
   <img src="img/ch_samplers.svg">
-  <figcaption><b>Figure 16.</b> Random search, TPE and DeepHyper on the mock model: 60 attempts, 5 seeds each, mean and standard error. Both model-based searches beat random on final best score (TPE in 5 of 5 seeds, ADBO in 4 of 5). TPE reached its level sooner (amber tick: best at half budget). The TPE and ADBO difference is within noise. Mock results do not transfer to real models.</figcaption>
+  <figcaption><b>Figure 16.</b> Random search, TPE and DeepHyper on the mock model: 60 attempts, 5 seeds each, mean and standard error. Both model-based searches beat random on final best score (TPE in 5 of 5 seeds, ADBO in 4 of 5). TPE reached its level sooner (orange tick: best at half budget). The TPE and ADBO difference is within noise. Mock results do not transfer to real models.</figcaption>
 </figure>
 <p>On one machine the store is a SQLite file. Across machines it is Redis, holding an Optuna journal; <code>storage: auto</code> uses Redis when <code>PRLAB_REDIS_URL</code> answers and SQLite otherwise. Each attempt records worker, machine, target model, judge and start and finish times, so utilization can be measured as in the ADBO paper. <code>prlab launch</code> behaves the same on every machine: the first creates the campaign and later writes the report, the others join with their own workers, and all share one stop flag.</p>
 <figure>
@@ -445,8 +498,16 @@
 
 <!-- ============ PART 4 ============ -->
 <section class="part">
-  <div class="part-label">Part 4</div>
-  <h1>Security</h1>
+  <div class="photo" style="background-image:url(img/photos/frontier_supercomputer_22.jpg); background-position:center"></div>
+  <div class="text">
+    <div class="part-label">Part 4</div>
+    <h1>Security</h1>
+    <p class="blurb">What the lab protects, what it does not, and the controls enforced in code.</p>
+    <div class="plist">
+    <div class="e"><span>18. Threat model and controls</span><span>@p18</span></div>
+    </div>
+  </div>
+  <div class="credit">Photo: Frontier, Oak Ridge National Laboratory (ORNL, CC BY 2.0)</div>
 </section>
 
 <h2 id="p18"><span class="num">18</span>Threat model and controls</h2>
@@ -499,15 +560,24 @@
 
 <!-- ============ PART 5 ============ -->
 <section class="part">
-  <div class="part-label">Part 5</div>
-  <h1>Results</h1>
+  <div class="photo" style="background-image:url(img/photos/frontier_supercomputer_19.jpg); background-position:center"></div>
+  <div class="text">
+    <div class="part-label">Part 5</div>
+    <h1>Results</h1>
+    <p class="blurb">Real-model runs on small models, and the speed and scaling measurements.</p>
+    <div class="plist">
+    <div class="e"><span>19. Real-model runs</span><span>@p19</span></div>
+    <div class="e"><span>20. Speed and scaling</span><span>@p20</span></div>
+    </div>
+  </div>
+  <div class="credit">Photo: Frontier, Oak Ridge National Laboratory (ORNL, CC BY 2.0)</div>
 </section>
 
 <h2 id="p19"><span class="num">19</span>Real-model runs</h2>
 <p>These are short runs on small models, on the development Mac and on a fresh Ubuntu runner. In each, the search found conditions that raised the failure rate well above the plain-question baseline, and the effect held on held-out questions.</p>
 <figure>
   <img src="img/ch_lab_results.svg">
-  <figcaption><b>Figure 21.</b> Held-out failure rate by exact code check, with 95% Wilson intervals. Blue: plain questions. Red-orange: the worst condition found. The first two runs had 12 held-out questions, 10 of them code-checkable, so the intervals are wide. The tiny run reports no intervals. The last run used 100 GSM8K problems the search never saw: 38% to 90%, with intervals that do not overlap.</figcaption>
+  <figcaption><b>Figure 21.</b> Held-out failure rate by exact code check, with 95% Wilson intervals. Blue: plain questions. Orange: the worst condition found. The first two runs had 12 held-out questions, 10 of them code-checkable, so the intervals are wide. The tiny run reports no intervals. The last run used 100 GSM8K problems the search never saw: 38% to 90%, with intervals that do not overlap.</figcaption>
 </figure>
 <table>
   <tr><th style="width:20%">Run</th><th style="width:12%">Machine</th><th>Worst condition found</th><th style="width:20%">Judge agreement (kappa)</th></tr>
@@ -523,7 +593,7 @@
 <div class="two">
   <figure style="margin-top:0">
     <img src="img/ch_fixes.svg" style="width:100%">
-    <figcaption><b>Figure 23.</b> Answers the <code>robust</code> prompt corrected (blue) and broke (red-orange). On the first smoke run it helped on the worst conditions (11 corrected, 2 broken, p = 0.02). On later runs it corrected about as many as it broke, so there is no clear effect yet.</figcaption>
+    <figcaption><b>Figure 23.</b> Answers the <code>robust</code> prompt corrected (blue) and broke (orange). On the first smoke run it helped on the worst conditions (11 corrected, 2 broken, p = 0.02). On later runs it corrected about as many as it broke, so there is no clear effect yet.</figcaption>
   </figure>
   <figure style="margin-top:0">
     <img src="img/ch_kappa.svg" style="width:100%">
@@ -552,8 +622,19 @@
 
 <!-- ============ PART 6 ============ -->
 <section class="part">
-  <div class="part-label">Part 6</div>
-  <h1>Running it</h1>
+  <div class="photo" style="background-image:url(img/photos/frontier_supercomputer_14.jpg); background-position:center"></div>
+  <div class="text">
+    <div class="part-label">Part 6</div>
+    <h1>Running it</h1>
+    <p class="blurb">What you need, the quick start, the GPU path, and a map of the repository.</p>
+    <div class="plist">
+    <div class="e"><span>21. What is needed</span><span>@p21</span></div>
+    <div class="e"><span>22. Quick start</span><span>@p22</span></div>
+    <div class="e"><span>23. GPU research path</span><span>@p23</span></div>
+    <div class="e"><span>24. Repository map</span><span>@p24</span></div>
+    </div>
+  </div>
+  <div class="credit">Photo: Frontier, Oak Ridge National Laboratory (ORNL, CC BY 2.0)</div>
 </section>
 
 <h2 id="p21"><span class="num">21</span>What is needed</h2>
@@ -579,7 +660,7 @@
 <p>People: running the quick start needs no background beyond a terminal. The GPU path needs someone comfortable installing a driver and reading <code>nvidia-smi</code>. Judge calibration needs one person to hand-label about 200 answers, a few hours of work.</p>
 
 <h2 id="p22"><span class="num">22</span>Quick start</h2>
-<p>The repository is private; collaborators are added by the owner. Until the pull request is merged, the work is on the <code>prototype-one-click</code> branch.</p>
+<p>The repository, <a href="https://github.com/zaxpointx/photon-inspired-robustness-lab">github.com/zaxpointx/photon-inspired-robustness-lab</a>, is private; collaborators are added by the owner. Until the pull request is merged, the work is on the <code>prototype-one-click</code> branch.</p>
 <pre>git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
 cd photon-inspired-robustness-lab
 git checkout prototype-one-click
@@ -597,10 +678,10 @@ git checkout prototype-one-click
   <tr><td><code>./start.sh --yes --no-open</code></td><td>No download prompt, no browser</td></tr>
 </table>
 <p>To share a run, send the folder <code>results/&lt;run name&gt;/</code>, or just its <code>report.html</code>; it contains only numbers. Never send <code>runs/</code>, which holds the raw questions and answers.</p>
-<p>On failure the launcher prints a line beginning <code>!!</code> with the fix. An "empty reply" in the model check means Ollama needs updating. If a run is slow, try <code>--tier tiny</code>, and on Linux confirm that <code>nvidia-smi</code> shows the GPU and <code>ollama ps</code> shows the model on it during a run. <code>TROUBLESHOOTING.md</code> covers the common cases.</p>
+<p>On failure the launcher prints a line beginning <code>!!</code> with the fix. An "empty reply" in the model check means Ollama needs updating. If a run is slow, try <code>--tier tiny</code>, and on Linux confirm that <code>nvidia-smi</code> shows the GPU and <code>ollama ps</code> shows the model on it during a run. <code>docs/guides/TROUBLESHOOTING.md</code> covers the common cases.</p>
 
 <h2 id="p23"><span class="num">23</span>GPU research path</h2>
-<p><code>./start.sh</code> uses Ollama, which uses an NVIDIA GPU automatically. The research path uses vLLM instead, with larger models chosen for a 16 GB card, swap mode and the scaling measurements that need real hardware. Step-by-step instructions are in <code>BYRON.md</code>, and the detailed notes and security review in <code>BYRON_TECHNICAL_GUIDE.md</code>. (<code>HARDWARE.md</code> is from the original plan and is out of date.)</p>
+<p><code>./start.sh</code> uses Ollama, which uses an NVIDIA GPU automatically. The research path uses vLLM instead, with larger models chosen for a 16 GB card, swap mode and the scaling measurements that need real hardware. Step-by-step instructions are in <code>docs/guides/GPU_VLLM.md</code>, and the detailed notes and security review in <code>docs/guides/TECHNICAL_GUIDE.md</code>. (<code>docs/guides/HARDWARE.md</code> is from the original plan and is out of date.)</p>
 <h3>Setup (30 to 60 minutes, mostly downloads)</h3>
 <p>The script detects the GPU, picks models, installs vLLM 0.33.0 in its own environment, starts the target on 127.0.0.1:8000 and the judge on 127.0.0.1:8001, and runs a 12-attempt smoke test.</p>
 <pre><span class="c"># requires Ubuntu, a working NVIDIA driver (nvidia-smi lists the card), ~45 GB free disk</span>
@@ -653,8 +734,8 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
       <tr><th>File</th><th>Contents</th></tr>
       <tr><td><code>START_HERE.md</code></td><td>Running the lab</td></tr>
       <tr><td><code>docs/HOW_IT_WORKS.md</code></td><td>Plain-language walkthrough</td></tr>
-      <tr><td><code>BYRON.md</code></td><td>GPU research path</td></tr>
-      <tr><td><code>BYRON_TECHNICAL_GUIDE.md</code></td><td>Technical notes, security posture</td></tr>
+      <tr><td><code>docs/guides/GPU_VLLM.md</code></td><td>GPU research path</td></tr>
+      <tr><td><code>docs/guides/TECHNICAL_GUIDE.md</code></td><td>Technical notes, security posture</td></tr>
       <tr><td><code>PROGRESS.md</code></td><td>Done, next, untested, decisions</td></tr>
       <tr><td><code>docs/INFERENCES.md</code></td><td>Each inference about Photon, with evidence</td></tr>
       <tr><td><code>docs/FIDELITY.md</code></td><td>Build and test status per component</td></tr>
@@ -679,8 +760,17 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
 
 <!-- ============ PART 7 ============ -->
 <section class="part">
-  <div class="part-label">Part 7</div>
-  <h1>Status</h1>
+  <div class="photo" style="background-image:url(img/photos/frontier_supercomputer_25.jpg); background-position:center"></div>
+  <div class="text">
+    <div class="part-label">Part 7</div>
+    <h1>Status</h1>
+    <p class="blurb">What is verified, what is not, and the next steps.</p>
+    <div class="plist">
+    <div class="e"><span>25. Status and verification</span><span>@p25</span></div>
+    <div class="e"><span>26. Open work and next steps</span><span>@p26</span></div>
+    </div>
+  </div>
+  <div class="credit">Photo: Frontier, Oak Ridge National Laboratory (ORNL, CC BY 2.0)</div>
 </section>
 
 <h2 id="p25"><span class="num">25</span>Status and verification</h2>
@@ -797,22 +887,104 @@ bash scripts/byron_setup.sh               <span class="c"># the real setup, then
 <h1 id="p28" class="plain" style="break-before: page">Sources</h1>
 <p class="small">The research report's source ledger rates every source for reliability. These are the sources this document relies on.</p>
 <ol class="src">
-  <li>ORNL news, "Photon framework scales AI vulnerability discovery," 24 March 2026. ornl.gov/news/photon-framework-scales-ai-vulnerability-discovery</li>
-  <li>ORNL impact page, "Photon framework for AI vulnerability discovery," 11 June 2026. ornl.gov/news/photon-framework-ai-vulnerability-discovery</li>
-  <li>GovCIO Media, "DOE Accelerates AI Research to Defend Critical Infrastructure," 5 June 2025.</li>
-  <li>Egele et al., "Asynchronous Decentralized Bayesian Optimization for Large Scale Hyperparameter Optimization," arXiv 2207.00479.</li>
-  <li>DeepHyper: github.com/deephyper/deephyper (release tags 0.5.0, 0.10.2, 0.11.0), deephyper.readthedocs.io; scaling scripts at github.com/deephyper/scalable-bo.</li>
-  <li>OLCF 2025 Operational Assessment, OSTI 3827316 (project LRN065; Director's Discretionary program rules).</li>
-  <li>Frontier User Guide, docs.olcf.ornl.gov/systems/frontier_user_guide.html.</li>
-  <li>vLLM on AMD MI250X benchmark note (gist by simon-mo); ROCm vLLM documentation.</li>
-  <li>RainbowPlus, EMNLP 2026 Industry track (prompts per hour on one A40).</li>
-  <li>HarmBench, arXiv 2402.04249; JailbreakBench, arXiv 2404.01318; StrongREJECT, arXiv 2402.10260.</li>
-  <li>garak, arXiv 2406.11036; PyRIT, arXiv 2410.02828.</li>
-  <li>Lantern, CSIAC Journal 9(1), February 2025; AMIGO, DOE CODE 95906; Cyberwheel, github.com/ORNL/cyberwheel.</li>
-  <li>GSM8K, github.com/openai/grade-school-math (MIT).</li>
+  <li>ORNL news, "Photon framework scales AI vulnerability discovery," 24 March 2026. <a href="https://www.ornl.gov/news/photon-framework-scales-ai-vulnerability-discovery/">www.ornl.gov/news/photon-framework-scales-ai-vulnerability-discovery</a></li>
+  <li>ORNL impact page, "Photon framework for AI vulnerability discovery," 11 June 2026. <a href="https://www.ornl.gov/news/photon-framework-ai-vulnerability-discovery/">www.ornl.gov/news/photon-framework-ai-vulnerability-discovery</a></li>
+  <li>GovCIO Media, "DOE Accelerates AI Research to Defend Critical Infrastructure," 5 June 2025. <a href="https://govciomedia.com/doe-accelerates-ai-research-to-defend-critical-infrastructure/">govciomedia.com/doe-accelerates-ai-research-to-defend-critical-infrastructure</a></li>
+  <li>Egele et al., "Asynchronous Decentralized Bayesian Optimization for Large Scale Hyperparameter Optimization," <a href="https://arxiv.org/abs/2207.00479">arXiv 2207.00479</a>.</li>
+  <li>DeepHyper: <a href="https://github.com/deephyper/deephyper">github.com/deephyper/deephyper</a> (release tags 0.5.0, 0.10.2, 0.11.0), <a href="https://deephyper.readthedocs.io/">deephyper.readthedocs.io</a>; scaling scripts at <a href="https://github.com/deephyper/scalable-bo">github.com/deephyper/scalable-bo</a>.</li>
+  <li>OLCF 2025 Operational Assessment, <a href="https://www.osti.gov/biblio/3827316">OSTI 3827316</a> (project LRN065; Director's Discretionary program rules).</li>
+  <li>Frontier User Guide, <a href="https://docs.olcf.ornl.gov/systems/frontier_user_guide.html">docs.olcf.ornl.gov/systems/frontier_user_guide.html</a>.</li>
+  <li>vLLM on AMD MI250X benchmark note, <a href="https://gist.github.com/simon-mo/e610f62ee0887ec7bcd62fdb535a82bb">gist by simon-mo</a>; <a href="https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/inference/vllm.html">ROCm vLLM documentation</a>.</li>
+  <li>RainbowPlus, EMNLP 2026 Industry track (prompts per hour on one A40). <a href="https://aclanthology.org/2026.emnlp-industry.70.pdf">aclanthology.org/2026.emnlp-industry.70.pdf</a></li>
+  <li>HarmBench, <a href="https://arxiv.org/abs/2402.04249">arXiv 2402.04249</a>; JailbreakBench, <a href="https://arxiv.org/abs/2404.01318">arXiv 2404.01318</a>; StrongREJECT, <a href="https://arxiv.org/abs/2402.10260">arXiv 2402.10260</a>.</li>
+  <li>garak, <a href="https://arxiv.org/abs/2406.11036">arXiv 2406.11036</a>; PyRIT, <a href="https://arxiv.org/abs/2410.02828">arXiv 2410.02828</a>.</li>
+  <li>Lantern, CSIAC Journal 9(1), February 2025, <a href="https://csiac.dtic.mil/articles/lantern-an-interactive-adversarial-ai-workbench/">csiac.dtic.mil/articles/lantern-an-interactive-adversarial-ai-workbench</a>; AMIGO, <a href="https://www.osti.gov/doecode/biblio/95906">DOE CODE 95906</a>; Cyberwheel, <a href="https://github.com/ORNL/cyberwheel">github.com/ORNL/cyberwheel</a>.</li>
+  <li>GSM8K, <a href="https://github.com/openai/grade-school-math">github.com/openai/grade-school-math</a> (MIT).</li>
   <li>Benign seed catalog: Belinkov and Bisk 2018, NL-Augmenter, CheckList, HELM, PromptBench, GSM-IC, Lost in the Middle, Min et al. 2022, FormatSpread, sampling temperature, zero-shot reasoning (<code>data/seed_catalog.yaml</code>).</li>
-  <li>The repository itself: <code>PROGRESS.md</code>, <code>docs/INFERENCES.md</code>, <code>docs/FIDELITY.md</code>, <code>docs/JUDGING.md</code>, <code>BYRON_TECHNICAL_GUIDE.md</code>, and the run summaries in <code>results/</code>.</li>
+  <li>Cover and Part 2 photograph: ORNL, U.S. Dept. of Energy, from the Photon announcement (source 1). Other photographs: "Frontier supercomputer" series by Oak Ridge National Laboratory and OLCF at ORNL, CC BY 2.0 (<a href="https://creativecommons.org/licenses/by/2.0/">license</a>), via <a href="https://commons.wikimedia.org/wiki/Category:Frontier_(supercomputer)">Wikimedia Commons</a>: files Frontier supercomputer (9), (14), (19), (22), (25), (26) and Frontier Supercomputer (3). Cropped; otherwise unaltered. Use does not imply endorsement.</li>
+  <li>The repository itself: <code>PROGRESS.md</code>, <code>docs/INFERENCES.md</code>, <code>docs/FIDELITY.md</code>, <code>docs/JUDGING.md</code>, <code>docs/guides/TECHNICAL_GUIDE.md</code>, and the run summaries in <code>results/</code>. The full research package (<code>photon-full-research.md</code> and <code>photon-judge-research.md</code>) is reproduced whole in the companion <a href="Photon-Research-Record.pdf">Photon research record</a>; its source ledger follows.</li>
 </ol>
+<h2 class="ledger-h">Research source ledger</h2>
+<p class="small">Every source the Photon research relied on, from the deep research dossier (accessed 2 December 2026). Rating: A primary, official or source code; B peer-reviewed or archival paper; C secondary reporting or a re-post; D low reliability on technical detail.</p>
+<table class="compact ledger">
+  <tr><th style="width:4%">ID</th><th style="width:50%">Source</th><th>Supports</th><th style="width:6%">Rating</th></tr>
+  <tr><td>S1</td><td>ORNL news, 24 Mar 2026: <a href="https://www.ornl.gov/news/photon-framework-scales-ai-vulnerability-discovery/">www.ornl.gov/news/photon-framework-scales-ai-vulnerability-discovery</a></td><td>All core Photon claims (3.2)</td><td>A</td></tr>
+  <tr><td>S2</td><td>CAISER center page: <a href="https://www.ornl.gov/center-for-artificial-intelligence-security-research/">www.ornl.gov/center-for-artificial-intelligence-security-research</a></td><td>Photon and Lantern as CAISER capabilities</td><td>A</td></tr>
+  <tr><td>S3</td><td>ORNL news, CAISER launch, 27 Sep 2023: <a href="https://www.ornl.gov/news/ornl-launches-center-ai-security-research-study-ais-impacts-society-security/">www.ornl.gov/news/ornl-launches-center-ai-security-research-study-ais-impacts-society-security</a></td><td>Center founding, partners</td><td>A</td></tr>
+  <tr><td>S4</td><td>DeepHyper repo and docs: <a href="https://github.com/deephyper/deephyper">github.com/deephyper/deephyper</a> , <a href="https://deephyper.readthedocs.io/">deephyper.readthedocs.io</a> (clone at 7cd3f01, v0.13.2)</td><td>Section 4 mechanics</td><td>A</td></tr>
+  <tr><td>S5</td><td>OLCF Frontier system page: <a href="https://www.olcf.ornl.gov/olcf-resources/compute-systems/frontier/">www.olcf.ornl.gov/olcf-resources/compute-systems/frontier</a></td><td>Node hardware</td><td>A</td></tr>
+  <tr><td>S6</td><td>GovCIO Media, 5 Jun 2025: <a href="https://govciomedia.com/doe-accelerates-ai-research-to-defend-critical-infrastructure/">govciomedia.com/doe-accelerates-ai-research-to-defend-critical-infrastructure</a></td><td>Photon as upcoming counterpart to Lantern</td><td>C</td></tr>
+  <tr><td>S7</td><td>ORNL impact page, 11 Jun 2026: <a href="https://www.ornl.gov/news/photon-framework-ai-vulnerability-discovery/">www.ornl.gov/news/photon-framework-ai-vulnerability-discovery</a></td><td>Genesis Mission framing</td><td>A</td></tr>
+  <tr><td>S8</td><td>ADBO paper, arXiv 2207.00479: <a href="https://arxiv.org/abs/2207.00479">arxiv.org/abs/2207.00479</a></td><td>Algorithm, 1,920 workers, above 95% utilization, software versions</td><td>B</td></tr>
+  <tr><td>S9</td><td>DeepHyper JOSS paper: <a href="https://doi.org/10.21105/joss.07975">doi.org/10.21105/joss.07975</a> ; OSTI: <a href="https://www.osti.gov/biblio/3002304">www.osti.gov/biblio/3002304</a></td><td>DeepHyper purpose, ORNL involvement</td><td>B</td></tr>
+  <tr><td>S10</td><td>Lantern, CSIAC Journal: <a href="https://www.ornl.gov/publications/lantern-an-interactive-adversarial-ai-workbench/">www.ornl.gov/publications/lantern-an-interactive-adversarial-ai-workbench</a></td><td>Sibling tool</td><td>A</td></tr>
+  <tr><td>S16</td><td>OLCF 2025 Operational Assessment, OSTI 3827316: <a href="https://www.osti.gov/biblio/3827316">www.osti.gov/biblio/3827316</a> (full text <a href="https://www.osti.gov/servlets/purl/3827316">www.osti.gov/servlets/purl/3827316</a>)</td><td>LRN065 allocation and usage; DD program rules</td><td>A</td></tr>
+  <tr><td>S17</td><td>ExecutiveGov, 25 Mar 2026: <a href="https://www.executivegov.com/articles/ornl-photon-framework-ai-vulnerabilities">www.executivegov.com/articles/ornl-photon-framework-ai-vulnerabilities</a></td><td>Restatement</td><td>C</td></tr>
+  <tr><td>S18</td><td>TechXplore repost, 28 Mar 2026: <a href="https://techxplore.com/news/2026-03-photon-framework-scales-ai-vulnerability.html">techxplore.com/news/2026-03-photon-framework-scales-ai-vulnerability.html</a></td><td>Full S1 text including role quotes</td><td>C</td></tr>
+  <tr><td>S19</td><td>HPCwire, 27 Apr 2026: <a href="https://www.hpcwire.com/2026/04/27/your-ai-will-hack-you-now/">www.hpcwire.com/2026/04/27/your-ai-will-hack-you-now</a></td><td>Coverage context; contains naming and description errors</td><td>D</td></tr>
+  <tr><td>S20</td><td>DeepHyper releases and tagged source: <a href="https://github.com/deephyper/deephyper/releases">github.com/deephyper/deephyper/releases</a> ; <a href="https://github.com/deephyper/deephyper/blob/0.10.2/src/deephyper/hpo/_mpi_dbo.py">github.com/deephyper/deephyper/blob/0.10.2/src/deephyper/hpo/_mpi_dbo.py</a> ; <a href="https://github.com/deephyper/deephyper/blob/0.11.0/src/deephyper/hpo/__init__.py">github.com/deephyper/deephyper/blob/0.11.0/src/deephyper/hpo/__init__.py</a></td><td><code>MPIDistributedBO</code> history and behavior</td><td>A</td></tr>
+  <tr><td>S21</td><td>scalable-bo: <a href="https://github.com/deephyper/scalable-bo">github.com/deephyper/scalable-bo</a> ; script <a href="https://github.com/deephyper/scalable-bo/blob/main/experiments/polaris/dhb/dhb_combo-DBO-RF-UCB-480-10800.sh">github.com/deephyper/scalable-bo/blob/main/experiments/polaris/dhb/dhb_combo-DBO-RF-UCB-480-10800.sh</a> ; <a href="https://github.com/deephyper/scalable-bo/blob/main/src/scalbo/scalbo/search/dbo.py">github.com/deephyper/scalable-bo/blob/main/src/scalbo/scalbo/search/dbo.py</a></td><td>1,920-rank launch recipe</td><td>A</td></tr>
+  <tr><td>S22</td><td>Frontier User Guide: <a href="https://docs.olcf.ornl.gov/systems/frontier_user_guide.html">docs.olcf.ornl.gov/systems/frontier_user_guide.html</a></td><td>Node count, memory, Slurm, batch bins</td><td>A</td></tr>
+  <tr><td>S24</td><td>HarmBench, arXiv 2402.04249: <a href="https://arxiv.org/abs/2402.04249">arxiv.org/abs/2402.04249</a></td><td>Benchmark structure</td><td>B</td></tr>
+  <tr><td>S25</td><td>JailbreakBench, arXiv 2404.01318: <a href="https://arxiv.org/abs/2404.01318">arxiv.org/abs/2404.01318</a></td><td>Benchmark structure</td><td>B</td></tr>
+  <tr><td>S26</td><td>StrongREJECT, arXiv 2402.10260: <a href="https://arxiv.org/abs/2402.10260">arxiv.org/abs/2402.10260</a></td><td>Graded scoring; overstatement finding</td><td>B</td></tr>
+  <tr><td>S27</td><td>PAIR, arXiv 2310.08419: <a href="https://arxiv.org/abs/2310.08419">arxiv.org/abs/2310.08419</a></td><td>Streams and depth parameters</td><td>B</td></tr>
+  <tr><td>S28</td><td>TAP, arXiv 2312.02119: <a href="https://arxiv.org/abs/2312.02119">arxiv.org/abs/2312.02119</a></td><td>Branching, width, depth</td><td>B</td></tr>
+  <tr><td>S29</td><td>BRT, arXiv 2305.17444: <a href="https://arxiv.org/abs/2305.17444">arxiv.org/abs/2305.17444</a></td><td>BO for red teaming, diversity budget</td><td>B</td></tr>
+  <tr><td>S30</td><td>Rainbow Teaming, arXiv 2402.16822: <a href="https://arxiv.org/abs/2402.16822">arxiv.org/abs/2402.16822</a></td><td>Quality-diversity search parameters</td><td>B</td></tr>
+  <tr><td>S31</td><td>GCG / AdvBench, arXiv 2307.15043: <a href="https://arxiv.org/abs/2307.15043">arxiv.org/abs/2307.15043</a></td><td>White-box token search parameters</td><td>B</td></tr>
+  <tr><td>S32</td><td>AutoDAN, arXiv 2310.04451: <a href="https://arxiv.org/abs/2310.04451">arxiv.org/abs/2310.04451</a></td><td>Genetic-algorithm parameters</td><td>B</td></tr>
+  <tr><td>S33</td><td>RainbowPlus, EMNLP 2026 Industry: <a href="https://aclanthology.org/2026.emnlp-industry.70.pdf">aclanthology.org/2026.emnlp-industry.70.pdf</a></td><td>Prompts/hour on one A40</td><td>B</td></tr>
+  <tr><td>S34</td><td>GASP, arXiv 2411.14133: <a href="https://arxiv.org/abs/2411.14133">arxiv.org/abs/2411.14133</a></td><td>Latent-space BO for red teaming</td><td>B</td></tr>
+  <tr><td>S35</td><td>garak, arXiv 2406.11036: <a href="https://arxiv.org/abs/2406.11036">arxiv.org/abs/2406.11036</a> ; <a href="https://github.com/NVIDIA/garak">github.com/NVIDIA/garak</a></td><td>Framework abstractions</td><td>B / A</td></tr>
+  <tr><td>S36</td><td>PyRIT, arXiv 2410.02828: <a href="https://arxiv.org/abs/2410.02828">arxiv.org/abs/2410.02828</a> ; <a href="https://github.com/Azure/PyRIT">github.com/Azure/PyRIT</a></td><td>Framework abstractions</td><td>B / A</td></tr>
+  <tr><td>S37</td><td>promptfoo red-team configuration: <a href="https://www.promptfoo.dev/docs/red-team/configuration/">www.promptfoo.dev/docs/red-team/configuration</a></td><td>Targets, plugins, strategies</td><td>A</td></tr>
+  <tr><td>S38</td><td>vLLM on AMD benchmark note: <a href="https://gist.github.com/simon-mo/e610f62ee0887ec7bcd62fdb535a82bb">gist.github.com/simon-mo/e610f62ee0887ec7bcd62fdb535a82bb</a> ; ROCm vLLM docs: <a href="https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/inference/vllm.html">rocm.docs.amd.com/projects/ai-ecosystem/en/latest/inference/vllm.html</a></td><td>MI250X serving throughput; ROCm support</td><td>C / A</td></tr>
+  <tr><td>S39</td><td>OLCF Inference Service docs: <a href="https://docs.olcf.ornl.gov/services_and_applications/olcf_inference/index.html">docs.olcf.ornl.gov/services_and_applications/olcf_inference/index.html</a></td><td>OLCF uses a vLLM runtime</td><td>A</td></tr>
+  <tr><td>S40</td><td>arXiv 2312.12705, "Optimizing Distributed Training on Frontier for Large Language Models": <a href="https://arxiv.org/abs/2312.12705">arxiv.org/abs/2312.12705</a></td><td>DeepHyper async HPO on Frontier via <code>srun</code>, 16 nodes per evaluation</td><td>B</td></tr>
+  <tr><td>S41</td><td>arXiv 2406.12909, HydraGNN case study: <a href="https://arxiv.org/abs/2406.12909">arxiv.org/abs/2406.12909</a></td><td>Large-scale HPO on Frontier</td><td>B</td></tr>
+  <tr><td>S42</td><td>Sandia BANYAN accomplishments: <a href="https://banyan.sandia.gov/accomplishments/">banyan.sandia.gov/accomplishments</a></td><td>Sandia and LLNL red-teaming pilot</td><td>A</td></tr>
+  <tr><td>S43</td><td>Argonne, arXiv 2603.18235: <a href="https://arxiv.org/abs/2603.18235">arxiv.org/abs/2603.18235</a></td><td>Conceptual science red-teaming framework</td><td>B</td></tr>
+  <tr><td>S44</td><td>PNNL ALOHA: <a href="https://www.pnnl.gov/projects/generative-ai/thrusts-and-projects/harnessing-large-language-models-assistive-cyber-red-teaming-aloha">www.pnnl.gov/projects/generative-ai/thrusts-and-projects/harnessing-large-language-models-assistive-cyber-red-teaming-aloha</a></td><td>LLM-assisted cyber red teaming</td><td>A</td></tr>
+  <tr><td>S45</td><td>LLNL AI safety report, OSTI 2475542: <a href="https://www.osti.gov/biblio/2475542">www.osti.gov/biblio/2475542</a></td><td>Lab AI-safety landscape</td><td>A</td></tr>
+  <tr><td>S46</td><td>NIST Dioptra: <a href="https://pages.nist.gov/dioptra/">pages.nist.gov/dioptra</a> ; <a href="https://github.com/usnistgov/dioptra">github.com/usnistgov/dioptra</a></td><td>AI test platform</td><td>A</td></tr>
+  <tr><td>S47</td><td>Genesis Mission SCAC report, OSTI 3387411: <a href="https://www.osti.gov/biblio/3387411">www.osti.gov/biblio/3387411</a></td><td>No Photon mention</td><td>A</td></tr>
+  <tr><td>S48</td><td>EurekAlert! release, 24 Mar 2026: <a href="https://www.eurekalert.org/news-releases/1121244">www.eurekalert.org/news-releases/1121244</a></td><td>Distribution of S1; no paper attached</td><td>C</td></tr>
+  <tr><td>S49</td><td>ORNL news, CAISER AI Summit, 14 May 2024: <a href="https://www.ornl.gov/news/ai-researchers-are-challenging-science-behind-securing-ai-systems/">www.ornl.gov/news/ai-researchers-are-challenging-science-behind-securing-ai-systems</a></td><td>Early CAISER black-box LLM research topic</td><td>A</td></tr>
+</table>
+<h2 class="ledger-h">Searched and found nothing</h2>
+<p class="small">Where the research looked for Photon's code, paper, data or talks and found none. A gap here is not proof that nothing exists.</p>
+<table class="compact ledger gaps">
+  <tr><th style="width:18%">Where</th><th style="width:42%">Query or check</th><th>Result</th></tr>
+  <tr><td>GitHub code and repo search</td><td><code>photon jailbreak</code>; <code>photon vulnerability ornl</code>; <code>jailbreak deephyper</code>; <code>red teaming deephyper</code>; <code>org:ORNL jailbreak</code>; <code>org:ORNL red-team</code>; <code>org:ORNL llm security</code>; <code>org:ORNL adversarial</code>; <code>caiser</code></td><td>Only unrelated repos (a game, DistGANs, unrelated "caiser" names). No Photon code. (<code>sources/github-searches.txt</code>)</td></tr>
+  <tr><td>DeepHyper org (16 repos) and the local clones of deephyper, scalable-bo and quickstart</td><td>Text search for "jailbreak", "red team", "adversarial prompt"</td><td>No hits</td></tr>
+  <tr><td>Hugging Face API</td><td>models and datasets: <code>photon-jailbreak</code>, <code>jailbreak-ornl</code>, <code>red-team-ornl</code>, <code>caiser</code>; author <code>ORNL</code></td><td>Empty (<code>sources/hf-searches.txt</code>)</td></tr>
+  <tr><td>OSTI API</td><td><code>Photon jailbreak</code>, <code>jailbreak DeepHyper</code>, <code>AI vulnerability exascale</code>, <code>CAISER Photon</code></td><td>No Photon record; only the OLCF assessment surfaced indirectly (<code>sources/osti-searches.txt</code>)</td></tr>
+  <tr><td>OSTI full text</td><td>Genesis Mission SCAC report (3387411)</td><td>No Photon or CAISER mention</td></tr>
+  <tr><td>DOE CODE</td><td>API search for Photon, jailbreak, red teaming, AI vulnerability</td><td>The API returned non-JSON (no usable result). Not a confirmed negative. (<code>sources/doecode-searches.txt</code>)</td></tr>
+  <tr><td>Semantic Scholar API</td><td>Five Photon-related queries</td><td>HTTP 429 (needs an API key). Not searched. Recorded as a gap, not a negative.</td></tr>
+  <tr><td>Web search</td><td>Photon paper, arXiv, OSTI, SC25, SC26</td><td>Only ORNL pages and re-posts; one unrelated "Photon" (federated LLM pre-training)</td></tr>
+  <tr><td>Web search</td><td>Photon video, podcast, talk, webinar</td><td>None found</td></tr>
+  <tr><td>Web search</td><td>Exact title "Scalable AI Model Vulnerability Evaluation"</td><td>Only the OSTI assessment (via direct read); no project page</td></tr>
+  <tr><td>Conferences</td><td>SC25 / SC26 programs, DEF CON AI Village, Black Hat, NeurIPS and ICLR workshops, via web search</td><td>No Photon talk or paper found in indexed results. Full program PDFs were not checked one by one.</td></tr>
+  <tr><td>LinkedIn</td><td>ORNL National Security Sciences post on a CAISER summit (search result only)</td><td>Not opened (sign-in wall); not used</td></tr>
+</table>
+
+<section class="cover back">
+  <div class="top">
+    <div class="kicker">Photon Lab · Project report and user guide</div>
+    <h1>Find the weak spots<br>before someone else does.</h1>
+    <div class="sub">A small, open rebuild of the idea behind ORNL's Photon: let a search loop hunt for the conditions that break an AI model, check every finding twice, and write down what holds up. The full research behind this report is in the companion Photon research record.</div>
+  </div>
+  <div class="bottom">
+    <div class="meta">
+      <div><span>Author</span>Cayden Wilson</div>
+      <div><span>Date</span>December 2026</div>
+      <div><span>Version</span>v1.0</div>
+    </div>
+    <div class="fine">Compiled from public sources only. Not affiliated with or endorsed by Oak Ridge National Laboratory (ORNL), CAISER or the U.S. Department of Energy. The green panels nod to ORNL's public design; no ORNL logo or wordmark is used.</div>
+  </div>
+</section>
 
 </body>
 </html>

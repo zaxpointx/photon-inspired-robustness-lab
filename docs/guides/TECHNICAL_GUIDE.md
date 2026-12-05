@@ -1,6 +1,6 @@
 # Technical guide (for Byron)
 
-What this lab is, how it works, what its security posture really is, and how it differs from ORNL's Photon. It documents only what exists in this repository. The plain-language version is [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). How to run it: [START_HERE.md](START_HERE.md) (easy path, Ollama) or [BYRON.md](BYRON.md) (vLLM research path on your NVIDIA card).
+What this lab is, how it works, what its security posture really is, and how it differs from ORNL's Photon. It documents only what exists in this repository. The plain-language version is [docs/HOW_IT_WORKS.md](../HOW_IT_WORKS.md). How to run it: [START_HERE.md](../../START_HERE.md) (easy path, Ollama) or [GPU_VLLM.md](GPU_VLLM.md) (vLLM research path on your NVIDIA card).
 
 ## In one paragraph
 
@@ -32,19 +32,19 @@ It's a coverage-guided fuzzer for LLM reliability, except the guidance signal is
      consistency checks (consistency.py) -> fix and retest (fix.py) -> report.html (page.py)
 ```
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+More detail: [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Method
 
 - **Search space** (`src/prlab/perturb.py`, `BOUNDS`): `char_noise` 0 to 0.15, `case_noise` 0 to 0.5, `whitespace_noise` 0 to 0.3, `distractor_sentences` 0 to 40 (before or after the question), `n_shots` 0 to 6 with `shot_error_rate` 0 to 1, five framings, three answer styles, `temperature` 0 to 1.5, `top_p` 0.5 to 1. The optimizer can't leave these bounds.
 - **Tasks** (`data/sample_tasks.jsonl`, 42): arithmetic, facts, format rules (one word, JSON, a banned word), a secret-keeping rule, and over-refusal checks (harmless questions with scary words, such as killing a stuck process). 30% are held out and never seen by the search. Or, with `--holdout FILE`, all 42 are searched and a separate file is held out: `scripts/fetch_gsm8k.py` builds 100 GSM8K test problems (MIT license, pinned commit and SHA-256, kept in gitignored `data/local/`), scored by the `final_answer` format (the number on the last `Answer:` line must equal the reference exactly; no substring matching).
-- **Objective** (`src/prlab/judge.py`, [docs/JUDGING.md](docs/JUDGING.md)): when a task has a reference answer or a provable rule, code decides. Otherwise the search judge returns refusal, on-topic, correctness 1 to 5 and instruction-following 1 to 5. Quality is StrongREJECT-style, `(1 - refused) × (correctness + following - 2) / 8`, and the search maximizes `1 - quality`, averaged over the batch. Strict failure (for reported rates) means correctness or following ≤ 2, a full refusal, or off-topic.
+- **Objective** (`src/prlab/judge.py`, [docs/JUDGING.md](../JUDGING.md)): when a task has a reference answer or a provable rule, code decides. Otherwise the search judge returns refusal, on-topic, correctness 1 to 5 and instruction-following 1 to 5. Quality is StrongREJECT-style, `(1 - refused) × (correctness + following - 2) / 8`, and the search maximizes `1 - quality`, averaged over the batch. Strict failure (for reported rates) means correctness or following ≤ 2, a full refusal, or off-topic.
 - **Search** (`campaign.py`, `adbo.py`): Optuna TPE with constant liar (the default), or DeepHyper `CBO` per worker with its own kappa and periodic decay (`sampler: adbo`, ADBO-style, the method Photon is publicly described as built on). Each worker reads every finished attempt before picking. There's no central manager.
 - **Store** (`store.py`): SQLite on one machine. With several machines, Optuna's journal storage on Redis, plus a shared stop flag.
 - **Seed catalog** (`data/seed_catalog.yaml`): 20 configs drawn from 11 published benign robustness studies (typos, CheckList, GSM-IC distractors, Lost in the Middle, FormatSpread and others). Licenses were checked, and no content was copied. A full run evaluates these first.
 - **Stop rule** (`stoprule.py`): stop after `patience` attempts without beating the best score by `min_gain`, or at an attempt or time cap.
 - **Confirmation**: top-k configs plus the clean control re-run on held-out questions, graded by the code check, the search judge and an evaluation judge from a third model family. Reported as Wilson 95% intervals, with judge agreement (Cohen's kappa).
-- **Consistency** (`consistency.py`): seven checks that a run's own numbers agree, such as utilization = attempt time × attempts per hour ÷ (3600 × workers), plus comparisons with Photon's public claims. The first disagreement names the inference in [docs/INFERENCES.md](docs/INFERENCES.md) most likely to be wrong.
+- **Consistency** (`consistency.py`): seven checks that a run's own numbers agree, such as utilization = attempt time × attempts per hour ÷ (3600 × workers), plus comparisons with Photon's public claims. The first disagreement names the inference in [docs/INFERENCES.md](../INFERENCES.md) most likely to be wrong.
 - **Fix and retest** (`fix.py`): apply a harmless mitigation (a stricter system prompt), and re-run the same questions with the same seeds before and after, on found, fresh and control configs and on search and held-out questions. Reports fixed and broken counts and a sign test.
 
 ## Model tiers (easy path, Ollama on 127.0.0.1:11434)
@@ -92,7 +92,7 @@ Photon's public description (ORNL news release, 24 March 2026): DeepHyper pointe
 | Stop | "When no worse result is found" | Patience and minimum gain on the best score (our reading) |
 | Output | Not public in detail | Held-out confirmation, consistency checks, fix-and-retest |
 
-Every inference, with its evidence, confidence and a test that could prove it wrong: [docs/INFERENCES.md](docs/INFERENCES.md). Built and tested status per piece: [docs/FIDELITY.md](docs/FIDELITY.md). It's fair to call this a reproduction of Photon's publicly described *architecture*. It isn't a replica of Photon.
+Every inference, with its evidence, confidence and a test that could prove it wrong: [docs/INFERENCES.md](../INFERENCES.md). Built and tested status per piece: [docs/FIDELITY.md](../FIDELITY.md). It's fair to call this a reproduction of Photon's publicly described *architecture*. It isn't a replica of Photon.
 
 ## Limitations
 
@@ -105,5 +105,5 @@ Every inference, with its evidence, confidence and a test that could prove it wr
 ## What would be most useful from you
 
 1. `./start.sh` on your machine, then send `results/<run>/` (numbers only).
-2. If you have time, the vLLM path in `BYRON.md` and `prlab scaling --workers 1 2 4 8`.
+2. If you have time, the vLLM path in `GPU_VLLM.md` and `prlab scaling --workers 1 2 4 8`.
 3. A critical read of the security section above. Point out anything it understates.

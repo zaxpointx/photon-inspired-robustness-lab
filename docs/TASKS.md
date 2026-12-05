@@ -14,7 +14,7 @@ Short, self-contained tasks a new agent session can pick up. Read `AGENTS.md` fi
 
 ## Needs Byron's PC (real GPU)
 
-Follow `BYRON.md`. These can't be finished by an agent without his machine and his report.
+Follow `guides/GPU_VLLM.md`. These can't be finished by an agent without his machine and his report.
 
 8. **First real setup and smoke run.** vLLM install, both models on 127.0.0.1, `results/setup/report.md` back. Checks memory-fit estimates and swap mode.
 9. **Judge calibration on real outputs.** Hand-label 200+ real outputs, including outputs the search produced; `prlab calibrate`. Target: kappa at least 0.6, false-positive rate under 10%. Also check a real Qwen/Gemma pair's disagreement on the top results.

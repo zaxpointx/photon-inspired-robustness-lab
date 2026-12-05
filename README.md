@@ -6,16 +6,17 @@ By Cayden Wilson (ZaxPointX).
 
 > **Honest label.** This project is *inspired by* public descriptions of ORNL's Photon framework (an ORNL news release from March 2026). It is **not Photon**, it does **not** use any Photon code (none is public), it is **not affiliated with or endorsed by ORNL**, and it is **not official ORNL material**. Everything here was built from public information only.
 
-**Just want to run it?** [START_HERE.md](START_HERE.md): `./start.sh` on a Mac or Linux PC (or double-click `Start.command` on a Mac) downloads small models, runs the whole search and opens a results page. If something breaks: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+**Just want to run it?** [START_HERE.md](START_HERE.md): `./start.sh` on a Mac or Linux PC (or double-click `Start.command` on a Mac) downloads small models, runs the whole search and opens a results page. If something breaks: [docs/guides/TROUBLESHOOTING.md](docs/guides/TROUBLESHOOTING.md).
 
 | Read this | If you want |
 |---|---|
 | [START_HERE.md](START_HERE.md) | To run it (Mac or Ubuntu, one command) |
 | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) | The idea in plain words |
-| [BYRON_TECHNICAL_GUIDE.md](BYRON_TECHNICAL_GUIDE.md) | Architecture, method, security posture, limitations, differences from Photon |
-| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | A fix for an error message |
-| [BYRON.md](BYRON.md) | The vLLM research path on an NVIDIA GPU |
+| [docs/guides/TECHNICAL_GUIDE.md](docs/guides/TECHNICAL_GUIDE.md) | Architecture, method, security posture, limitations, differences from Photon |
+| [docs/guides/TROUBLESHOOTING.md](docs/guides/TROUBLESHOOTING.md) | A fix for an error message |
+| [docs/guides/GPU_VLLM.md](docs/guides/GPU_VLLM.md) | The vLLM research path on an NVIDIA GPU |
 | [PROGRESS.md](PROGRESS.md) | What's done, what's tested, what isn't |
+| [The project report (PDF)](https://github.com/zaxpointx/photon-inspired-robustness-lab/releases/latest) | The whole story in one document: how Photon works, what we built, results, how to run it. Built from `docs/manual/` with `docs/manual/build.sh` |
 
 Working on this repo (person or agent)? Read `AGENTS.md` first; open tasks are in `docs/TASKS.md`.
 
@@ -83,9 +84,9 @@ Results land in `results/<campaign>/summary.md` (aggregate numbers only). Raw pr
 
 ### Quickstart 2: Ubuntu + NVIDIA GPU + vLLM
 
-**One command:** `bash scripts/byron_setup.sh` detects the GPU, picks a target and judge that fit (on 16 GB: both 4-bit models at once, or `--swap` for a bigger target that takes turns with the judge), installs vLLM, runs a real-model smoke test and writes `results/setup/report.md` with no hostname or IP addresses. `--dry-run` tests the whole script with fake `nvidia-smi` output and no installs. Plain-words guide: [BYRON.md](BYRON.md). The manual steps below do the same by hand.
+**One command:** `bash scripts/byron_setup.sh` detects the GPU, picks a target and judge that fit (on 16 GB: both 4-bit models at once, or `--swap` for a bigger target that takes turns with the judge), installs vLLM, runs a real-model smoke test and writes `results/setup/report.md` with no hostname or IP addresses. `--dry-run` tests the whole script with fake `nvidia-smi` output and no installs. Plain-words guide: [docs/guides/GPU_VLLM.md](docs/guides/GPU_VLLM.md). The manual steps below do the same by hand.
 
-Hardware and setup details: [HARDWARE.md](HARDWARE.md). This path is **untested** (no GPU was available when it was written). Expect to adjust memory settings.
+Hardware and setup details: [docs/guides/HARDWARE.md](docs/guides/HARDWARE.md). This path is **untested** (no GPU was available when it was written). Expect to adjust memory settings.
 
 ```bash
 # 0. NVIDIA driver installed, `nvidia-smi` works. Python 3.10-3.12.
@@ -178,7 +179,7 @@ Tasks are JSONL files (format in `src/prlab/tasks.py`). The bundled `data/sample
 - `./start.sh --tier tiny` on a fresh Ubuntu machine in GitHub Actions (CPU only): it installed Ollama with the official installer, pulled the models and finished.
 
 **Not tested:**
-- Ubuntu with an NVIDIA GPU through Ollama (Jacob's and Byron's machines), and the vLLM path (`BYRON.md`, `scripts/serve_vllm.sh`), including swap mode
+- Ubuntu with an NVIDIA GPU through Ollama (Jacob's and Byron's machines), and the vLLM path (`docs/guides/GPU_VLLM.md`, `scripts/serve_vllm.sh`), including swap mode
 - a real Redis server, Redis over Tailscale, and a second real machine joining
 - the Docker setup and the Postgres store
 - the throughput numbers above, which are estimates

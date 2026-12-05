@@ -69,4 +69,4 @@ Still stuck: send Cayden the last 30 lines of the terminal output.
 
 ## For the GPU path (Byron)
 
-`./start.sh` is the easy path and runs through Ollama. The research path with vLLM on an NVIDIA card (bigger models, swap mode, the scaling measurements) is in [BYRON.md](BYRON.md).
+`./start.sh` is the easy path and runs through Ollama. The research path with vLLM on an NVIDIA card (bigger models, swap mode, the scaling measurements) is in [docs/guides/GPU_VLLM.md](docs/guides/GPU_VLLM.md).

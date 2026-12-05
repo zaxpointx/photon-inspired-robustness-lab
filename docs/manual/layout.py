@@ -72,6 +72,8 @@ def svg_size(src_attr):
 
 
 def figure(chunk):
+    if 'class="photo-fig"' in chunk:
+        return chunk.replace("<figure>", '<figure class="photo">', 1)
     chunk = re.sub(r'(<img [^>]*?)\s*style="[^"]*"', r"\1", chunk)
     srcs = re.findall(r'<img src="([^"]+)"', chunk)
     side = 'class="stat"' in chunk or (len(srcs) == 1 and svg_width_in(srcs[0]) <= SIDE[0])
@@ -116,6 +118,23 @@ body = "\n".join(result)
 body = re.sub(r'<span class="ev">([^<]*)</span>',
               lambda m: f'<span class="ev {m.group(1).split(",")[0].split()[0].lower()}">{m.group(1)}</span>', body)
 body = re.sub(r'(<span class="ev[^"]*">[^<]*</span>)([.,;:)])', r'<span class="nw">\1\2</span>', body)
+# Tag each part opener and each numbered section with its part, so every part carries its own color.
+part = [0]
+def tag_part(m):
+    if m.group(0).startswith("<section"):
+        part[0] += 1
+        return f'<section class="part" data-part="{part[0]}">'
+    return f'<h2 data-part="{part[0]}" '
+body = re.sub(r'<div class="p">Part (\d)', r'<div class="p" data-part="\1">Part \1', body)
+body = re.sub(r'<section class="part">|<h2 (?=id="p\d+"><span class="num">)', tag_part, body)
+import os
+if os.environ.get("PHOTON_THEME", "light") != "dark":
+    head = head.replace('<link rel="stylesheet" href="style.css">',
+                        '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="report.css">')
+if os.environ.get("PHOTON_THEME") == "dark":  # dark charts and diagrams, dark stylesheet on top
+    body = re.sub(r'src="img/((?:ch|lab|res)_[^"]+)"', r'src="img/dark/\1"', body)
+    head = head.replace('<link rel="stylesheet" href="style.css">',
+                        '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="dark.css">')
 Path(out).write_text(head + "<body>" + body + "</body>" + tail)
 for line in small:
     print("  scaled:", line)
