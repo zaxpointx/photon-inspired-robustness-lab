@@ -98,6 +98,8 @@ if [ "$TIER" != mock ]; then
     fi
   fi
 
+  # A fresh install (or a service still booting) may need a few seconds before it answers.
+  for _ in $(seq 1 10); do ollama_up && break; sleep 1; done
   if ! ollama_up; then
     say "Starting Ollama"
     mkdir -p runs
