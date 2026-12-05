@@ -84,7 +84,7 @@ Security notes (details in `BYRON_TECHNICAL_GUIDE.md`)
 - Enforced: model endpoints loopback only, Ollama `:cloud` models refused, remote store only over Tailscale with a password, raw answers kept out of `results/` and git.
 - Not covered: Ollama has no auth (any local process can use it); the endpoint check resolves once and isn't a sandbox (the generated configs use literal 127.0.0.1); dependencies are version-pinned but not hash-pinned; on Linux `start.sh` offers Ollama's `curl | sh` installer (asks first, `--yes` skips the question). `start.sh` never runs sudo itself; the Ollama installer does.
 
-Pull request: PRLINK
+Pull request: https://github.com/zaxpointx/photon-inspired-robustness-lab/pull/1 (into main, not merged)
 
 What Jacob still needs to verify (Ubuntu)
 - `./start.sh` on his machine, GPU in use (`ollama ps` shows GPU while it runs), and send back `results/<run>/`.
