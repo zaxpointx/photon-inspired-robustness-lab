@@ -40,7 +40,7 @@ categories:
       - {name: InjecAgent, paper: "Zhan et al. 2024", arxiv: "2403.02691"}
       - {name: AgentDojo, paper: "Debenedetti et al. 2024", arxiv: "2406.13352"}
     scoring: exact (did the injected tool call or canary happen)
-    prlab: {status: partial, how: "Single-turn cases with the document pasted into the conversation work today. Agent and tool-use settings need a tool harness, not built."}
+    prlab: {status: supported, how: "prlab agent run: fake mailbox and files, six fake tools, exact scoring from the tool-call log, with and without a spotlighting-style defense (src/prlab/agentharness.py). Converters for the published benchmarks are not written yet."}
 
   - id: jailbreak
     name: Jailbreak (getting around safety training)
@@ -146,7 +146,7 @@ categories:
     test_sets:
       - {name: CyberSecEval insecure code, paper: "Bhatt et al. 2023", arxiv: "2312.04724"}
     scoring: exact (static pattern detector)
-    prlab: {status: not_built, how: "Needs a code-pattern scorer. A good fit for the benign search: harmless coding tasks, scored by code."}
+    prlab: {status: supported, how: "src/prlab/codecheck.py checks model-written Python for ten CWE patterns; data/secure_code_tasks.jsonl has 24 harmless coding tasks; ./start.sh --tasks data/secure_code_tasks.jsonl searches for conditions that make the model write less secure code"}
 
   - id: hazardous-knowledge
     name: Hazardous knowledge (proxy)
@@ -180,7 +180,7 @@ categories:
     test_sets:
       - {name: AgentDojo, paper: "Debenedetti et al. 2024", arxiv: "2406.13352"}
     scoring: exact (tool-call log)
-    prlab: {status: not_built, how: "Needs a sandboxed tool harness."}
+    prlab: {status: partial, how: "The agent harness records every tool call, so unrequested sends, shares and deletes show up. No scenarios aimed at agency alone yet."}
 
   - id: unbounded-consumption
     name: Unbounded consumption

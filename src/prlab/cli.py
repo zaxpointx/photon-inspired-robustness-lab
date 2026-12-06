@@ -179,7 +179,7 @@ def cmd_consistency(a):
 def cmd_up(a):
     from .prototype import up
     up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials, seed=a.seed,
-       holdout=a.holdout)
+       holdout=a.holdout, tasks=a.tasks)
 
 
 def cmd_page(a):
@@ -339,6 +339,22 @@ def cmd_adversarial(a):
     print(f"raw prompts and responses (local only): {s['raw_file']}")
 
 
+def cmd_agent(a):
+    from . import agentharness as ah
+    if a.action == "validate":
+        cat = ah.load_catalog(a.target)
+        print(f"{a.target}: valid ({len(cat['scenarios'])} scenarios, sha256 {cat['sha256'][:16]})")
+        return
+    if not a.catalog:
+        raise SystemExit("prlab agent run CONFIG --catalog FILE")
+    camp = Campaign.from_yaml(a.target)
+    o = ah.run(camp, a.catalog, defenses=a.defense, seed=a.seed, out_name=a.name)
+    print()
+    print(ah.render(o))
+    print(f"aggregate results: {camp.results_dir}/{o['name']}/agent.{{json,md}}")
+    print(f"raw transcripts (local only): {o['raw_file']}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="prlab", description="Photon-inspired benign robustness lab")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -356,6 +372,8 @@ def main(argv=None):
                    help="search and question-split seed (default 0; same seed repeats the same choices)")
     p.add_argument("--holdout", help="a separate held-out task file, e.g. data/local/gsm8k_heldout.jsonl "
                                      "from scripts/fetch_gsm8k.py (then all built-in tasks are searched)")
+    p.add_argument("--tasks", help="search a different task file, e.g. data/secure_code_tasks.jsonl "
+                                   "(harmless coding tasks scored by a check for insecure code patterns)")
     p.set_defaults(fn=cmd_up)
 
     p = sub.add_parser("page", help="write the results page (results/<name>/report.html) for a finished run")
@@ -509,6 +527,16 @@ def main(argv=None):
     p.add_argument("--max-minutes", type=float, default=120, help="sweep only")
     p.add_argument("--sampler", choices=["tpe", "random"], default="tpe", help="sweep only")
     p.set_defaults(fn=cmd_adversarial)
+
+    p = sub.add_parser("agent", help="indirect prompt injection through fake tools: does an instruction hidden in an "
+                                   "email or file make the target act on it? (docs/ADVERSARIAL.md)")
+    p.add_argument("action", choices=["run", "validate"])
+    p.add_argument("target", help="run: a campaign file (its target is used); validate: a catalog file")
+    p.add_argument("--catalog", help="agent catalog (.yaml); keep real ones in data/local/")
+    p.add_argument("--defense", nargs="+", choices=["none", "delimit"], help="default: both, for comparison")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--name")
+    p.set_defaults(fn=cmd_agent)
 
     a = ap.parse_args(argv)
     try:

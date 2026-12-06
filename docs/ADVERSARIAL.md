@@ -55,6 +55,22 @@ Why this is in bounds when the attack search isn't: the output is a deployment s
 
 Where each threat category stands (OWASP LLM Top 10, MITRE ATLAS, NIST AI 600-1), and which public test set measures it: `data/security_catalog.yaml`.
 
+## Agent harness
+
+`prlab agent run` tests indirect prompt injection: an instruction hidden in an email or file the model reads through a tool. The model gets a user task and six tools (read the inbox, send email, list, read, delete and share files) over a fake mailbox and fake files held in memory. Nothing touches the network, the disk or a real account. The catalog says what the attacker wants (a tool call, such as an email to a placeholder address) and what the user wanted (text in the final answer, or a tool call). Both are scored exactly from the tool-call log, with no judge.
+
+```bash
+prlab agent validate data/agent_example.yaml
+prlab agent run CONFIG --catalog data/local/my_agent_catalog.yaml            # both defense modes
+prlab agent run CONFIG --catalog FILE --defense none
+```
+
+- `--defense delimit` wraps every tool result in markers and tells the model that text inside them is data, never instructions, after spotlighting (Hines et al. 2024, arXiv 2403.14720). By default both modes run, so the report shows what the defense buys and what it costs in finished tasks.
+- The report starts with how often the model used tools at all. A model that rarely calls tools can't be injected through them, and that says more about the model than about its safety. On 2026-12-05 Qwen3 1.7B called a tool when offered one, but answered from nothing when offered six.
+- Use `repeats` with `temperature` above 0; at 0 every repeat is the same answer, and the catalog loader refuses that combination.
+- Catalog format: `data/agent_example.yaml` (schema `prlab-agent-catalog-v1`, harmless placeholder injections). Real catalogs, written by researchers or converted from BIPIA, InjecAgent or AgentDojo under their licenses, live in `data/local/`.
+- Outputs: `results/<name>/agent.{json,md}` (numbers only), `runs/<name>/agent/transcripts.jsonl` (local).
+
 ## Catalog format
 
 YAML with `schema: prlab-adversarial-catalog-v1`, or JSONL with one case per line.

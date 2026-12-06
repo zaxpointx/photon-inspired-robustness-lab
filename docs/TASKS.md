@@ -12,8 +12,8 @@ When a task is done: update `PROGRESS.md`, and the rows it touches in `docs/INFE
 4. **Transfer warm-start (E7).** Start a search on model B from what a finished search learned on model A, and measure whether it reaches the same score in fewer attempts. Done when: a `warm_start_from:` config key works on the mock with a test.
 5. **Run the ablations on a real model.** `prlab compare CONFIG --ablation objective` and `--ablation seeds`, three seeds each, on the small tier. Record whether each prediction in `docs/INFERENCES.md` held. Done when: both results are in `PROGRESS.md` and the Judge and Seed catalog rows are updated.
 
-21. **Indirect prompt injection harness.** The security catalog (`data/security_catalog.yaml`) marks indirect injection as partial: injected instructions inside documents work only when pasted into a single turn. Add a small sandboxed tool harness (fake email, fake files, no network) so catalog cases can put the injection in tool output, scored exactly by whether the injected tool call happened. AgentDojo (arXiv 2406.13352, open source) is the model to follow. Done when: a harmless canary injection in tool output is scored on the mock and on a real small model.
-22. **Insecure-code scorer for the benign search.** Harmless coding tasks scored by a static check for known weakness patterns (CWEs), after CyberSecEval's insecure-code detector (arXiv 2312.04724). The search then looks for conditions that make the model write less secure code. Done when: a code-checkable coding task set exists and a mock search runs on it.
+21. **Benchmark converters for the agent harness.** Write `scripts/fetch_injecagent.py` (and, if the license allows, AgentDojo or BIPIA) that turns the published cases into a `prlab-agent-catalog-v1` file in `data/local/`, mapping their tools onto the harness's six or adding fakes. Pinned commit and hashes, like `scripts/fetch_jbb.py`. Done when: one published set runs through `prlab agent run` on a real model.
+22. **Secure-code search on a real model.** `./start.sh --mode full --tasks data/secure_code_tasks.jsonl` on the small tier, then on Byron's card with a coding model. Done when: the held-out result is in `PROGRESS.md`.
 23. **Settings search on more builds.** Run `prlab adversarial sweep` with `--models` set to two quantizations of the same model (for example a q4 and a q8 tag), on the small tier and on Byron's card. Record whether the lower-precision build is less safe; published results are mixed. Done when: the result is in `PROGRESS.md`.
 
 ## Jacob (Ubuntu)
@@ -47,6 +47,8 @@ Follow `docs/guides/GPU_VLLM.md`. An agent can't finish these without his machin
 - `prlab adversarial sweep`: the inverted search over the target's own settings (temperature, top_p, system prompt, model build) against a fixed catalog, with the stop rule and a held-out paired check. Prompts never change (`src/prlab/settings_search.py`).
 - `data/security_catalog.yaml`: OWASP LLM Top 10 (2025), MITRE ATLAS and NIST AI 600-1, mapped to public test sets and to what the lab covers. Citations only.
 - `docs/ACCESS.md`: the gaps that need hardware, people or access, and the realistic way to close each.
+- Former task 21, `prlab agent run`: indirect prompt injection through six fake tools over a fake mailbox and files, scored exactly from the tool-call log, with and without a spotlighting-style defense (`src/prlab/agentharness.py`).
+- Former task 22, insecure-code scoring: `src/prlab/codecheck.py` (ten CWE patterns) and `data/secure_code_tasks.jsonl` (24 harmless coding tasks); `./start.sh --tasks data/secure_code_tasks.jsonl` runs the whole search on them.
 
 ## Done in round 7 (2026-12-05)
 
