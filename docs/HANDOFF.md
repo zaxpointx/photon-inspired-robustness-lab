@@ -35,8 +35,10 @@ Verified, meaning it ran and was checked:
 - The same on a fresh Ubuntu machine in GitHub's CI, starting from nothing (CPU only, tiny models).
 - A fresh clone going from nothing to a results page with the fake model in under 20 seconds, on macOS and Ubuntu, on every push.
 - Byron's setup script in dry-run mode (fake GPU) from a fresh clone.
-- 160+ tests, all against the built-in fake model server.
+- 166 tests, all against the built-in fake model server.
 - The adversarial evaluation module on a real model: Qwen3 1.7B leaked a protected placeholder code in 2 of 4 tries.
+- The stop rule firing on a real model: a full run stopped on its own after 95 attempts, when 30 in a row found nothing worse.
+- The real-model path on a fresh Ubuntu machine in CI, from nothing to a results page in 51 minutes.
 - A 100-question held-out math set (GSM8K) scored exactly by code. Plain questions failed 38%; the worst condition the search found took that to 90%.
 
 Built but never run on the hardware it is meant for:
@@ -57,7 +59,8 @@ Cayden's decisions:
 
 Not built, and why:
 
-- An automated attack search: an optimizer that generates and mutates jailbreak prompts to make a model break its rules. Cayden asked for it. Claude declined, because the finished tool would produce tuned, transferable jailbreaks no matter how it is framed. Claude-based agents will likely decline it again. `docs/ADVERSARIAL.md` ("Not built") has the full reasoning. The fixed-catalog module plus the JailbreakBench importer is the closest version that was built.
+- An automated attack search: an optimizer that generates and mutates jailbreak prompts to make a model break its rules. Cayden asked for it. Claude declined, because the finished tool would produce tuned, transferable jailbreaks no matter how it is framed. Claude-based agents will likely decline it again. `docs/ADVERSARIAL.md` ("Not built") has the full reasoning.
+- What was built instead, as close as that line allows: Photon's first step (replay published attacks: `scripts/fetch_jbb_artifacts.py`, about 1,600 published prompts from five methods), the literature index behind it (`data/attack_methods.yaml`), and a judge panel that shows how much the judge alone changes the numbers (`prlab adversarial panel`).
 
 Engineering choices worth knowing (details in `PROGRESS.md`, Decisions):
 
@@ -68,7 +71,7 @@ Engineering choices worth knowing (details in `PROGRESS.md`, Decisions):
 
 ## How close is it to Photon
 
-Our own estimate, not a measurement. On architecture it's about 80%: the same pieces in the same arrangement. On what it actually does, it's about 35 to 40%. The gap breaks down as:
+Our own estimate, not a measurement. On architecture it's about 80%: the same pieces in the same arrangement. On what it actually does, it's about 40 to 45%, up from 35 to 40% once published attacks could be replayed and judged several ways. The gap breaks down as:
 
 - The search space. Photon searches attacks, we search harmless conditions. This is the part that was deliberately not built.
 - What only ORNL has: their attack catalog, judge, scoring and tuning. Nobody outside can copy them.
@@ -82,6 +85,7 @@ The work in `docs/TASKS.md` closes the second kind of gap as far as public infor
 - `docs/TASKS.md`: what's left, by owner.
 - `docs/INFERENCES.md` and `docs/FIDELITY.md`: each Photon piece, our guess, our evidence, how built and tested.
 - `docs/UNDERSTANDING.md`: how Photon works according to public sources.
+- `docs/COMPARABLE_SYSTEMS.md`: what ORNL has published (nothing technical beyond the March release, as of 2026-12-05), and how HarmBench, JailbreakBench, StrongREJECT, PAIR, garak, PyRIT and Jailbreak Foundry judge and score.
 - `docs/manual/Photon-Lab-Manual.pdf`: the 67-page write-up with figures.
 - `docs/HOW_IT_WORKS.md`: plain-language guide to a run and its results page.
 - `docs/guides/`: Mac, GPU (vLLM), hardware, troubleshooting and the technical/security guide.

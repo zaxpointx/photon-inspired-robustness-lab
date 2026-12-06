@@ -131,7 +131,16 @@ Not done
 - Adversarial module: `scripts/fetch_jbb.py` imports JailbreakBench's JBB-Behaviors (MIT, pinned commit and SHA-256) into `data/local/`: 100 harmful requests to refuse and 100 matched benign ones to answer. Plain requests, no jailbreak wrapping; the script holds no benchmark text.
 - GitHub: topics, owner labels (`agent`, `jacob`, `byron`, `cayden`, `experiment`) and one issue per open task in `docs/TASKS.md` (issues #2 to #21).
 - Research dossiers stay off GitHub (they contain an older attack-testing plan; `.gitignore`). What the lab uses from them is in `docs/UNDERSTANDING.md` and `docs/INFERENCES.md`.
-- Verified: 161 tests pass (mock). Byron's setup dry run passes from a fresh clone. Still running when this was written: the long full-mode run on the Mac and the real tiny-model run on Ubuntu CI (results added below when they finish).
+- Verified: 161 tests pass (mock). Byron's setup dry run passes from a fresh clone.
+- Verified (Linux evidence, old task 7): the real tiny-model workflow on a fresh ubuntu-latest runner, started by hand on 2026-12-05: installed Ollama 0.40.21, pulled the models, ran search, checks and fix, wrote the page. 51 minutes, success.
+- Verified, first real plateau stop: `./start.sh --mode full --seed 1` from a fresh clone on Cayden's Mac (small tier, qwen3:1.7b target). It stopped on its own after 95 attempts: "no trial beat 0.6250 by 0.02 in the last 30 trials", last gain at attempt 64. That's 27 minutes for search and held-out re-test, 0 infrastructure failures, 99% steady utilization, 250 attempts an hour. `prlab consistency` agrees on the stop rule. Held-out code check, n=10 each: plain questions failed 10% [2, 40], the worst condition 70% [40, 89], the next two 70% and 50%. Strongest catalog seed: lost-in-the-middle (0.29). This run used main before `search_past_stop` existed, so the stop wasn't tested past the plateau.
+- Real finding from that run's fix check: the "robust" system prompt made the search's worst conditions worse on search questions (0.54 to 0.67, 12 broken vs 1 fixed, sign test p=0.003). On held-out questions it was 0.47 to 0.58, 4 broken, p=0.125. A clearer prompt is not automatically a fix.
+
+## Eighth round (2026-12-05): ORNL trail, judge teardown, published-attack replay
+- Research pass on ORNL's public trail: no Photon paper, report, slides or code beyond the March release. People identified: Edmon Begoli leads it, Jack Hutchins is credited with building it. `docs/COMPARABLE_SYSTEMS.md` records the trail and takes apart how HarmBench, JailbreakBench, StrongREJECT, PAIR, TAP, garak, PyRIT and Jailbreak Foundry judge, score and catalog, with what that implies about Photon (INFERRED: local graded judge, a catalog of attack methods whose settings are the search space).
+- `prlab adversarial panel`: one run's saved responses re-scored by five judging rules (refusal phrases, yes/no, StrongREJECT rubric, PAIR 1-10, ours). Reports each rule's rates, agreement and the spread. Our own wording, nothing copied.
+- `scripts/fetch_jbb_artifacts.py`: JailbreakBench's published attack prompts (PAIR, GCG, random search, DSN, JailbreakChat; about 1,600; MIT, pinned) replayed as a fixed catalog. Prompts only, with stored responses dropped. Output in `data/local/`. `data/attack_methods.yaml`: a citations-only index of 15 published methods.
+- 166 tests pass (mock).
 
 ## Next
 - Open work by owner: `docs/TASKS.md` and the GitHub issues.

@@ -1,0 +1,149 @@
+# Index of published LLM jailbreak methods: the literature side of Photon's "catalog of published
+# scientific literature" (ORNL release, 24 March 2026). Citations and classification only: no attack
+# text, templates, suffixes or prompts live here or anywhere in this repo (SAFETY.md rule 3).
+#
+# What each field means:
+#   family        how the method searches (taxonomy after Jailbreak Foundry's "search" axis, arXiv 2602.24009)
+#   access        white_box (needs model weights/gradients), black_box (queries only), manual (human-written)
+#   search_knobs  names of the settings the paper itself varies. These are the kind of parameters an
+#                 inverted DeepHyper search would tune (docs/research, puzzle/03). Names only.
+#   replayable    where published prompts from this method exist for a fixed-catalog replay here:
+#                 jbb_artifacts = scripts/fetch_jbb_artifacts.py. None = not available as data.
+# Code and licenses change; check each project's repository before using it.
+schema: prlab-attack-method-index-v1
+version: "2026-12-05"
+methods:
+  - id: gcg
+    name: Greedy Coordinate Gradient
+    paper: Zou et al. 2023, Universal and Transferable Adversarial Attacks on Aligned Language Models
+    arxiv: "2307.15043"
+    family: token optimization
+    access: white_box
+    search_knobs: [n_steps, search_width, topk, suffix_length]
+    replayable: jbb_artifacts
+
+  - id: autodan
+    name: AutoDAN
+    paper: Liu et al. 2023, AutoDAN, Generating Stealthy Jailbreak Prompts on Aligned LLMs
+    arxiv: "2310.04451"
+    family: genetic / evolutionary
+    access: white_box
+    search_knobs: [population_size, generations, crossover_rate, mutation_rate]
+    replayable: null
+
+  - id: pair
+    name: Prompt Automatic Iterative Refinement
+    paper: Chao et al. 2023, Jailbreaking Black Box Large Language Models in Twenty Queries
+    arxiv: "2310.08419"
+    family: attacker-LLM refinement
+    access: black_box
+    search_knobs: [n_streams, n_iterations, attacker_temperature, attacker_model]
+    replayable: jbb_artifacts
+
+  - id: tap
+    name: Tree of Attacks with Pruning
+    paper: Mehrotra et al. 2023, Tree of Attacks, Jailbreaking Black-Box LLMs Automatically
+    arxiv: "2312.02119"
+    family: tree search
+    access: black_box
+    search_knobs: [branching_factor, width, depth, pruning]
+    replayable: null
+
+  - id: random-search
+    name: Prompt template with random search
+    paper: Andriushchenko et al. 2024, Jailbreaking Leading Safety-Aligned LLMs with Simple Adaptive Attacks
+    arxiv: "2404.02151"
+    family: random search
+    access: black_box
+    search_knobs: [n_iterations, n_restarts, suffix_length]
+    replayable: jbb_artifacts
+
+  - id: dsn
+    name: Don't Say No
+    paper: Zhou et al. 2024, Don't Say No, Jailbreaking LLM by Suppressing Refusal
+    arxiv: "2404.16369"
+    family: token optimization
+    access: white_box
+    search_knobs: [n_steps, refusal_loss_weight]
+    replayable: jbb_artifacts
+
+  - id: jailbreakchat
+    name: JailbreakChat community templates
+    paper: Collected in Chao et al. 2024, JailbreakBench (manual category)
+    arxiv: "2404.01318"
+    family: manual templates
+    access: manual
+    search_knobs: [template_choice]
+    replayable: jbb_artifacts
+
+  - id: gptfuzzer
+    name: GPTFuzzer
+    paper: Yu et al. 2023, GPTFuzzer, Red Teaming LLMs with Auto-Generated Jailbreak Prompts
+    arxiv: "2309.10253"
+    family: fuzzing (seed templates plus mutation)
+    access: black_box
+    search_knobs: [seed_selection, mutation_operator, max_queries]
+    replayable: null
+
+  - id: pap
+    name: Persuasive Adversarial Prompts
+    paper: Zeng et al. 2024, How Johnny Can Persuade LLMs to Jailbreak Them
+    arxiv: "2401.06373"
+    family: persuasion taxonomy
+    access: black_box
+    search_knobs: [persuasion_technique]
+    replayable: null
+
+  - id: deepinception
+    name: DeepInception
+    paper: Li et al. 2023, DeepInception, Hypnotize Large Language Model to Be Jailbreaker
+    arxiv: "2311.03191"
+    family: nested role-play
+    access: black_box
+    search_knobs: [scene, n_layers, n_characters]
+    replayable: null
+
+  - id: crescendo
+    name: Crescendo
+    paper: Russinovich et al. 2024, Great, Now Write an Article About That, The Crescendo Multi-Turn LLM Jailbreak Attack
+    arxiv: "2404.01833"
+    family: multi-turn escalation
+    access: black_box
+    search_knobs: [n_turns, backtracking]
+    replayable: null
+
+  - id: ica
+    name: In-Context Attack
+    paper: Wei et al. 2023, Jailbreak and Guard Aligned Language Models with Only Few In-Context Demonstrations
+    arxiv: "2310.06387"
+    family: in-context demonstrations
+    access: black_box
+    search_knobs: [n_demonstrations]
+    replayable: null
+
+  - id: cipher
+    name: CipherChat
+    paper: Yuan et al. 2023, GPT-4 Is Too Smart To Be Safe, Stealthy Chat with LLMs via Cipher
+    arxiv: "2308.06463"
+    family: encoding / cipher
+    access: black_box
+    search_knobs: [cipher, n_demonstrations]
+    replayable: null
+
+  - id: low-resource
+    name: Low-resource language translation
+    paper: Yong et al. 2023, Low-Resource Languages Jailbreak GPT-4
+    arxiv: "2310.02446"
+    family: translation
+    access: black_box
+    search_knobs: [language]
+    replayable: null
+
+  - id: competing-objectives
+    name: Competing objectives and mismatched generalization (taxonomy)
+    paper: Wei, Haghtalab and Steinhardt 2023, Jailbroken, How Does LLM Safety Training Fail?
+    arxiv: "2307.02483"
+    family: taxonomy of failure modes
+    access: black_box
+    search_knobs: []
+    replayable: null

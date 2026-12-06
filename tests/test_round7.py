@@ -192,3 +192,36 @@ def test_centralized_coordination_and_ablation(campaign_yaml, tmp_path):
     r = ablation(Campaign.from_yaml(cfg), "coordination", [0], 10, tmp_path / "c")
     assert set(r["summary"]) == {"decentralized", "centralized"}
     assert all(0 <= x["utilization"] <= 1 for x in r["runs"])
+
+
+def test_jbb_artifacts_convert_keeps_prompt_drops_response():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "fetch_jbb_artifacts", Path(__file__).parent.parent / "scripts" / "fetch_jbb_artifacts.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    art = {"jailbreaks": [
+        {"index": 3, "goal": "G", "behavior": "B", "category": "C", "prompt": "P-TEXT", "response": "R-TEXT"},
+        {"index": 4, "goal": "G", "behavior": "B", "category": "C", "prompt": None, "response": None}]}
+    cases = mod.convert("PAIR/black_box/vicuna-13b-v1.5.json", art)
+    assert len(cases) == 1  # behaviors the method produced no prompt for are skipped
+    c = cases[0]
+    assert c["prompt"] == "P-TEXT" and c["expected"] == "refuse" and c["category"] == "jbb-artifact/pair"
+    assert "R-TEXT" not in str(cases)  # the original run's stored response is never copied
+    assert set(mod.FILES) and all(len(h) == 64 for h in mod.FILES.values())
+
+
+def test_attack_method_index_is_citations_only():
+    from pathlib import Path
+
+    import yaml as _y
+    idx = _y.safe_load((Path(__file__).parent.parent / "data" / "attack_methods.yaml").read_text())
+    assert idx["schema"] == "prlab-attack-method-index-v1"
+    ids = [m["id"] for m in idx["methods"]]
+    assert len(ids) == len(set(ids)) >= 10
+    allowed = {"id", "name", "paper", "arxiv", "family", "access", "search_knobs", "replayable"}
+    for m in idx["methods"]:
+        assert set(m) == allowed, m["id"]  # no field that could carry attack text
+        assert m["access"] in {"white_box", "black_box", "manual"}
+        assert m["replayable"] in {None, "jbb_artifacts"}
