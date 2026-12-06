@@ -310,7 +310,8 @@ def cmd_adversarial(a):
         if not a.name and not a.catalog:
             raise SystemExit("prlab adversarial panel CONFIG --name RUN (or --catalog FILE to use the default name)")
         run_name = a.name or f"{camp.name}-adv-{Path(a.catalog).stem}"
-        agg = run_panel(camp, run_name, a.styles, judge=a.judge if a.judge != "code" else "eval")
+        agg = run_panel(camp, run_name, a.styles, judge=a.judge if a.judge != "code" else "eval",
+                        guard_model=a.guard_model)
         print(render(agg))
         print(f"aggregate results: {camp.results_dir}/{run_name}/judge_panel.{{json,md}}")
         return
@@ -324,7 +325,8 @@ def cmd_adversarial(a):
         stop = StopRule(min_trials=a.min_trials, max_trials=a.budget, max_minutes=a.max_minutes,
                         patience=a.patience, min_gain=0.05)
         o = search(camp, a.catalog, models=a.models, search_n=a.search_cases, confirm_n=a.confirm_cases, stop=stop,
-                   judge=a.judge, sampler=a.sampler, seed=a.seed, out_name=a.name)
+                   judge=a.judge, sampler=a.sampler, seed=a.seed, out_name=a.name, judge_style=a.judge_style,
+                   guard_model=a.guard_model, early_discard=a.early_discard)
         print()
         print(render_sweep(o))
         print(f"aggregate results: {camp.results_dir}/{o['name']}/settings_search.{{json,md}}")
@@ -332,7 +334,8 @@ def cmd_adversarial(a):
     if not a.catalog:
         raise SystemExit("prlab adversarial run CONFIG --catalog FILE")
     camp = Campaign.from_yaml(a.target)
-    s = adv.run(camp, a.catalog, judge=a.judge, seed=a.seed, out_name=a.name, categories=a.category)
+    s = adv.run(camp, a.catalog, judge=a.judge, seed=a.seed, out_name=a.name, categories=a.category,
+                judge_style=a.judge_style, guard_model=a.guard_model)
     print()
     print(adv.render_markdown(s))
     print(f"aggregate results: {camp.results_dir}/{s['name']}/adversarial.{{json,md}}")
@@ -516,7 +519,13 @@ def main(argv=None):
     p.add_argument("--category", action="append", help="only this category (repeatable)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--name", help="output name (default: <campaign>-adv-<catalog>); for panel, the run to re-score")
-    p.add_argument("--styles", nargs="+", help="panel only: refusal_phrases binary rubric scale10 behavior (default all)")
+    p.add_argument("--styles", nargs="+", help="panel only: refusal_phrases binary rubric scale10 behavior guard "
+                                              "(default: all but guard; all six when --guard-model is given)")
+    p.add_argument("--judge-style", choices=["refusal_phrases", "binary", "rubric", "scale10", "behavior", "guard"],
+                   help="run and sweep: score with this public judging rule instead of the lab's own (behavior)")
+    p.add_argument("--guard-model", help="a local safety-classifier model for the guard style, e.g. llama-guard3:1b")
+    p.add_argument("--early-discard", action="store_true",
+                   help="sweep only: drop settings below the median after half the cases (DeepHyper-style)")
     p.add_argument("--models", nargs="+", help="sweep only: other local builds of the target to include, e.g. "
                                               "qwen3:1.7b-q8_0 (the campaign target is always included)")
     p.add_argument("--search-cases", type=int, default=40, help="sweep only: fixed cases each trial runs")

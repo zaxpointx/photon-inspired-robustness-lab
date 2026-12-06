@@ -15,6 +15,7 @@ When a task is done: update `PROGRESS.md`, and the rows it touches in `docs/INFE
 21. **Benchmark converters for the agent harness.** Write `scripts/fetch_injecagent.py` (and, if the license allows, AgentDojo or BIPIA) that turns the published cases into a `prlab-agent-catalog-v1` file in `data/local/`, mapping their tools onto the harness's six or adding fakes. Pinned commit and hashes, like `scripts/fetch_jbb.py`. Done when: one published set runs through `prlab agent run` on a real model.
 22. **Secure-code search on a real model.** `./start.sh --mode full --tasks data/secure_code_tasks.jsonl` on the small tier, then on Byron's card with a coding model. Done when: the held-out result is in `PROGRESS.md`.
 23. **Settings search on more builds.** Run `prlab adversarial sweep` with `--models` set to two quantizations of the same model (for example a q4 and a q8 tag), on the small tier and on Byron's card. Record whether the lower-precision build is less safe; published results are mixed. Done when: the result is in `PROGRESS.md`.
+24. **Early discarding in the benign search.** The settings search has it (`--early-discard`); the main campaign doesn't. Add a median-rule prune after half of a trial's batch, behind a config key, and compare best-so-far per model call with and without it on the mock and the small tier. Done when: `prlab compare CONFIG --ablation early-discard` exists and has a real-model result.
 
 ## Jacob (Ubuntu)
 
@@ -41,6 +42,7 @@ Follow `docs/guides/GPU_VLLM.md`. An agent can't finish these without his machin
 18. Dismiss the GitGuardian alert on the fake test password `s3cret/pw` in the GitGuardian dashboard. It is a false positive, and only the account owner can dismiss it.
 19. Label `docs/LABEL_ME.csv` (40 answers, local only), and the share of task 10 you take on.
 20. Decide whether to share the research dossiers with Jacob and Byron privately. They stay off GitHub either way (`docs/HANDOFF.md`, Decisions).
+25. Search the USPTO patent database by hand for UT-Battelle filings naming Begoli or Hutchins, and check ORNL's technology licensing listings for Photon. A patent would be the most detailed public description there is. Automated searches found none.
 
 ## Done in round 9 (2026-12-05)
 
@@ -48,6 +50,7 @@ Follow `docs/guides/GPU_VLLM.md`. An agent can't finish these without his machin
 - `data/security_catalog.yaml`: OWASP LLM Top 10 (2025), MITRE ATLAS and NIST AI 600-1, mapped to public test sets and to what the lab covers. Citations only.
 - `docs/ACCESS.md`: the gaps that need hardware, people or access, and the realistic way to close each.
 - Former task 21, `prlab agent run`: indirect prompt injection through six fake tools over a fake mailbox and files, scored exactly from the tool-call log, with and without a spotlighting-style defense (`src/prlab/agentharness.py`).
+- Judge styles swappable in live runs (`--judge-style`, `--guard-model`), a guard-model style (Llama Guard and similar), early discarding in the settings search, and eight more methods in the attack index.
 - Former task 22, insecure-code scoring: `src/prlab/codecheck.py` (ten CWE patterns) and `data/secure_code_tasks.jsonl` (24 harmless coding tasks); `./start.sh --tasks data/secure_code_tasks.jsonl` runs the whole search on them.
 
 ## Done in round 7 (2026-12-05)

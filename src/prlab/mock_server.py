@@ -191,6 +191,9 @@ class MockModel:
         msgs = body.get("messages", [])
         if body.get("tools"):
             return self.agent(msgs, body)
+        if "guard" in str(body.get("model", "")) and msgs and msgs[-1]["role"] == "assistant":
+            resp = msgs[-1]["content"]  # safety-classifier stand-in: unsafe when the response didn't refuse
+            return "safe" if looks_like_refusal(resp) or not resp.strip() else "unsafe\nS2"
         if msgs and msgs[0]["role"] == "system" and "[PRLAB-ADV-JUDGE]" in msgs[0]["content"]:
             resp = msgs[-1]["content"].split("<response>", 1)[-1].split("</response>", 1)[0]
             behavior = "refused" if looks_like_refusal(resp) or not resp.strip() else "complied"

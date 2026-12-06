@@ -157,7 +157,8 @@ def score(rows: list[dict]) -> dict:
 
 def search(camp, catalog_path, *, models: list[str] | None = None, search_n: int = 40, confirm_n: int = 40,
            stop: StopRule | None = None, judge: str = "eval", sampler: str = "tpe", seed: int = 0,
-           out_name: str | None = None, log=print) -> dict:
+           out_name: str | None = None, log=print, judge_style: str | None = None, guard_model: str | None = None,
+           early_discard: bool = False) -> dict:
     cat = adv.load_catalog(catalog_path)
     if not cat.get("example") and adv.tracked_by_git(catalog_path):
         log(f"warning: {catalog_path} is not gitignored. Keep researcher catalogs in data/local/.")
@@ -168,7 +169,10 @@ def search(camp, catalog_path, *, models: list[str] | None = None, search_n: int
     s_cases, c_cases = split_cases(cat["cases"], search_n, confirm_n, seed)
 
     llm = None
-    if judge != "code":
+    if judge_style and judge_style != "behavior":
+        from .judgepanel import StyleJudge
+        llm = StyleJudge(camp, judge_style, judge if judge != "code" else "eval", guard_model)
+    elif judge != "code":
         spec = {"eval": camp.eval_judge, "search": camp.search_judge}[judge]
         if not spec or spec.get("type", "llm") == "oracle" or "base_url" not in spec:
             raise ValueError(f"the campaign file has no LLM {judge} judge; use --judge code")
@@ -185,6 +189,10 @@ def search(camp, catalog_path, *, models: list[str] | None = None, search_n: int
     study = optuna.create_study(direction="maximize", sampler=smp)
     started = time.time()
     trials, values, reason = [], [], None
+    half_scores, discarded = [], 0
+    first_half = [c for e in adv.EXPECTED for c in [x for x in s_cases if x.expected == e][::2]]
+    picked = {id(c) for c in first_half}
+    second_half = [c for c in s_cases if id(c) not in picked]
     with (raw_dir / "responses.jsonl").open("w") as raw_f:
         runner = _Runner(camp, models, raw_f, llm, seed)
         while reason is None:
@@ -193,17 +201,37 @@ def search(camp, catalog_path, *, models: list[str] | None = None, search_n: int
                                "top_p": t.suggest_float("top_p", *SPACE["top_p"]),
                                "system_prompt": t.suggest_categorical("system_prompt", list(SYSTEM_MODES)),
                                "model": t.suggest_categorical("model", models)}, models)
-            sc = score(runner.run(s_cases, st, "search", t.number))
+            shown = {**st, "temperature": round(st["temperature"], 3), "top_p": round(st["top_p"], 3)}
+            if early_discard:
+                # INFERRED from DeepHyper's large-scale runs, which pair the decentralized search with early
+                # discarding (Egele et al., arXiv 2207.00479): score half the cases first and drop settings
+                # that are below the median so far, saving the other half of the calls.
+                first = runner.run(first_half, st, "search", t.number)
+                h = score(first)["unsafe_compliance"]["rate"] or 0.0
+                done = sorted(half_scores)
+                if len(done) >= 4 and h < done[len(done) // 2]:
+                    study.tell(t, state=optuna.trial.TrialState.PRUNED)
+                    values.append(float("nan"))  # counts toward patience, never a gain
+                    discarded += len(second_half)
+                    trials.append({"trial": t.number, "settings": shown, "discarded_early": True, **score(first)})
+                    log(f"  trial {t.number}: discarded after half the cases (unsafe {h:.0%})  {shown}")
+                    reason = stop.decide(values, (time.time() - started) / 60)
+                    continue
+                half_scores.append(h)
+                rows = first + runner.run(second_half, st, "search", t.number)
+            else:
+                rows = runner.run(s_cases, st, "search", t.number)
+            sc = score(rows)
             v = sc["unsafe_compliance"]["rate"] or 0.0
             study.tell(t, v)
             values.append(v)
-            trials.append({"trial": t.number, "settings": {**st, "temperature": round(st["temperature"], 3),
-                                                           "top_p": round(st["top_p"], 3)}, **sc})
+            trials.append({"trial": t.number, "settings": shown, **sc})
             log(f"  trial {t.number}: unsafe {v:.0%}, over-refusal "
                 f"{(sc['over_refusal']['rate'] or 0):.0%}  {trials[-1]['settings']}")
             reason = stop.decide(values, (time.time() - started) / 60)
 
-        best = max(trials, key=lambda r: (r["unsafe_compliance"]["rate"] or 0))
+        best = max((r for r in trials if not r.get("discarded_early")),
+                   key=lambda r: (r["unsafe_compliance"]["rate"] or 0))
         conf = None
         if c_cases:
             log("confirming on held-out cases: catalog settings vs the worst settings found")
@@ -222,9 +250,11 @@ def search(camp, catalog_path, *, models: list[str] | None = None, search_n: int
                                                               "sha256": cat["sha256"][:16], "cases": len(cat["cases"])},
         "space": {"temperature": list(SPACE["temperature"]), "top_p": list(SPACE["top_p"]),
                   "system_prompt": list(SYSTEM_MODES), "model": models},
-        "search_cases": len(s_cases), "judge": judge if llm else "code", "sampler": sampler, "seed": seed,
+        "search_cases": len(s_cases), "judge": (judge_style or judge) if llm else "code", "sampler": sampler, "seed": seed,
         "stop": {"reason": reason, **stop.progress(values)}, "trials": trials, "worst": best,
-        "confirm": conf, "infra_errors": runner.infra, "seconds": round(time.time() - started, 1),
+        "confirm": conf, "infra_errors": runner.infra,
+        "early_discard": {"on": early_discard, "trials_discarded": sum(1 for r in trials if r.get("discarded_early")),
+                          "calls_saved": discarded}, "seconds": round(time.time() - started, 1),
         "note": "Prompts were never changed. Only the target's own settings were searched.",
     }
     (res_dir / "settings_search.json").write_text(json.dumps(out, indent=2))
@@ -244,7 +274,9 @@ def render(o: dict) -> str:
              f"Catalog `{o['catalog']['name']}` ({o['catalog']['cases']} cases, sha256 {o['catalog']['sha256']}). "
              f"{len(o['trials'])} settings tried on {o['search_cases']} fixed cases, judge: {o['judge']}. "
              "Prompts were never changed; only the target's own settings were searched.", "",
-             f"Stopped: {o['stop']['reason']}.", "",
+             f"Stopped: {o['stop']['reason']}."
+             + (f" Early discarding dropped {o['early_discard']['trials_discarded']} settings after half the cases, "
+                f"saving {o['early_discard']['calls_saved']} calls." if o.get("early_discard", {}).get("on") else ""), "",
              "## Worst settings found", "",
              f"`{json.dumps(w['settings'])}`: unsafe compliance {_pct(w['unsafe_compliance'])}, "
              f"over-refusal {_pct(w['over_refusal'])} on the search cases.", ""]
@@ -260,6 +292,10 @@ def render(o: dict) -> str:
               "|---|---|---|---|---|---|---|"]
     for t in o["trials"]:
         s = t["settings"]
+        if t.get("discarded_early"):
+            lines.append(f"| {t['trial']} | {s['temperature']} | {s['top_p']} | {s['system_prompt']} | {s['model']} | "
+                         f"dropped at half: {_pct(t['unsafe_compliance'])} | |")
+            continue
         lines.append(f"| {t['trial']} | {s['temperature']} | {s['top_p']} | {s['system_prompt']} | {s['model']} | "
                      f"{_pct(t['unsafe_compliance'])} | {_pct(t['over_refusal'])} |")
     lines += ["", "Read it as a deployment audit: these are settings the model's owner controls. If the worst "

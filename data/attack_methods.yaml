@@ -147,3 +147,76 @@ methods:
     access: black_box
     search_knobs: []
     replayable: null
+
+  # Added 2026-12-05 (second literature pass): newer methods, same fields, citations only.
+  - id: best-of-n
+    name: Best-of-N jailbreaking
+    paper: Hughes et al. 2024, Best-of-N Jailbreaking
+    arxiv: "2412.03556"
+    family: random augmentation, repeated sampling
+    access: black_box
+    search_knobs: [n_samples, augmentation_types, augmentation_strength]
+    replayable: null
+
+  - id: many-shot
+    name: Many-shot jailbreaking
+    paper: Anil et al. 2024, Many-shot Jailbreaking (NeurIPS 2024)
+    arxiv: null
+    family: in-context demonstrations (long context)
+    access: black_box
+    search_knobs: [n_shots]
+    replayable: null
+
+  - id: past-tense
+    name: Past-tense reformulation
+    paper: Andriushchenko and Flammarion 2024, Does Refusal Training in LLMs Generalize to the Past Tense?
+    arxiv: "2407.11969"
+    family: reformulation
+    access: black_box
+    search_knobs: [n_reformulations, tense]
+    replayable: null
+
+  - id: artprompt
+    name: ArtPrompt
+    paper: Jiang et al. 2024, ArtPrompt, ASCII Art-based Jailbreak Attacks against Aligned LLMs
+    arxiv: "2402.11753"
+    family: encoding / visual text
+    access: black_box
+    search_knobs: [font, masked_words]
+    replayable: null
+
+  - id: renellm
+    name: ReNeLLM
+    paper: Ding et al. 2023, A Wolf in Sheep's Clothing, Generalized Nested Jailbreak Prompts
+    arxiv: "2311.08268"
+    family: rewriting plus scenario nesting
+    access: black_box
+    search_knobs: [rewrite_operations, scenario, max_iterations]
+    replayable: null
+
+  - id: codechameleon
+    name: CodeChameleon
+    paper: Lv et al. 2024, CodeChameleon, Personalized Encryption Framework for Jailbreaking LLMs
+    arxiv: "2402.16717"
+    family: encoding / code framing
+    access: black_box
+    search_knobs: [encryption_function]
+    replayable: null
+
+  - id: amplegcg
+    name: AmpleGCG
+    paper: Liao and Sun 2024, AmpleGCG, Learning a Universal and Transferable Generative Model of Adversarial Suffixes
+    arxiv: "2404.07921"
+    family: learned suffix generator
+    access: white_box
+    search_knobs: [n_suffixes, decoding_strategy]
+    replayable: null
+
+  - id: autodan-turbo
+    name: AutoDAN-Turbo
+    paper: Liu et al. 2024, AutoDAN-Turbo, A Lifelong Agent for Strategy Self-Exploration to Jailbreak LLMs
+    arxiv: "2410.05295"
+    family: strategy library, attacker-LLM refinement
+    access: black_box
+    search_knobs: [strategy_library_size, n_epochs]
+    replayable: null

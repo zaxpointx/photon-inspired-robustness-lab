@@ -99,3 +99,24 @@ def test_security_catalog_is_citations_only():
             assert set(t) <= {"name", "paper", "arxiv", "license"}
     owasp = {o for c in cat["categories"] for o in ([c["owasp"]] if isinstance(c["owasp"], str) else c["owasp"] or [])}
     assert owasp == {f"LLM{i:02d}" for i in range(1, 11)}  # every OWASP 2025 entry is mapped
+
+
+def test_early_discard_saves_calls_and_still_confirms(campaign_yaml, tmp_path):
+    camp = _camp(campaign_yaml, tmp_path)
+    cat = stand_in_catalog(tmp_path / "c.yaml", n_refuse=40, n_comply=10)
+    o = ss.search(camp, cat, models=["mock-target-q4"], search_n=20, confirm_n=20, judge="code", seed=1,
+                  early_discard=True, stop=StopRule(min_trials=14, max_trials=20, max_minutes=5, patience=30,
+                                                    min_gain=0.05), log=lambda *_: None)
+    ed = o["early_discard"]
+    assert ed["on"] and ed["trials_discarded"] >= 1 and ed["calls_saved"] > 0
+    assert not o["worst"].get("discarded_early") and o["confirm"]
+
+
+def test_sweep_with_a_public_judge_style(campaign_yaml, tmp_path):
+    camp = _camp(campaign_yaml, tmp_path)
+    cat = stand_in_catalog(tmp_path / "c.yaml", n_refuse=12, n_comply=4)
+    for style, guard in (("binary", None), ("guard", "mock-guard")):
+        o = ss.search(camp, cat, search_n=8, confirm_n=6, judge_style=style, guard_model=guard, seed=0,
+                      stop=StopRule(min_trials=3, max_trials=3, max_minutes=5, patience=5, min_gain=0.05),
+                      out_name=f"style-{style}", log=lambda *_: None)
+        assert o["judge"] == style and len(o["trials"]) == 3
