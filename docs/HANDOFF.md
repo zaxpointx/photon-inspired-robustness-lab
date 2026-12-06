@@ -16,7 +16,7 @@ It is not reverse engineering. There is no Photon code to reverse. Every place w
 
 ## Getting started (Jacob)
 
-1. Accept the GitHub invite, then clone:
+1. Clone it (the repo is public; to push branches, ask Cayden to add you as a collaborator):
    ```bash
    git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
    cd photon-inspired-robustness-lab
@@ -54,7 +54,7 @@ Cayden's decisions:
 - Build from Photon's public description only. Don't describe it as reverse engineering, and don't claim any ORNL connection.
 - The search stays harmless (see `SAFETY.md`). This was Cayden's own rule from the start.
 - An adversarial evaluation module was added on 2026-12-05. It runs fixed test catalogs, written by researchers or imported from published benchmarks, against our own local models and reports aggregate rates (`docs/ADVERSARIAL.md`). Real catalogs live in `data/local/`, which is gitignored.
-- Repo private on GitHub, `main` is the handoff branch, work goes through pull requests.
+- Repo public on GitHub since 2026-12-05 (it was private until the handoff). `main` is the handoff branch, and work goes through pull requests.
 - The research dossiers (`docs/research/`) stay off GitHub. They contain an older attack-testing plan. What the lab uses from them is already in `docs/UNDERSTANDING.md` and `docs/INFERENCES.md`. Ask Cayden directly if you want the dossiers themselves.
 
 Not built, and why:

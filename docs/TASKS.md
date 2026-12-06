@@ -33,7 +33,7 @@ Follow `docs/guides/GPU_VLLM.md`. An agent can't finish these without his machin
 
 ## Cayden
 
-17. Add Byron and Jacob as collaborators on GitHub.
+17. Add Byron and Jacob as collaborators on GitHub, so they can push branches and open pull requests (the repo is public, so they can already clone it).
 18. Dismiss the GitGuardian alert on the fake test password `s3cret/pw` in the GitGuardian dashboard. It is a false positive, and only the account owner can dismiss it.
 19. Label `docs/LABEL_ME.csv` (40 answers, local only), and the share of task 10 you take on.
 20. Decide whether to share the research dossiers with Jacob and Byron privately. They stay off GitHub either way (`docs/HANDOFF.md`, Decisions).

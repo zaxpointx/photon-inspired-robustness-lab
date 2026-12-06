@@ -10,7 +10,7 @@ Everything below is the research path: vLLM, bigger models picked for your 16 GB
 ## You need
 - Ubuntu with the NVIDIA driver working (`nvidia-smi` prints your card). If not: `sudo ubuntu-drivers install`, then reboot.
 - About 45 GB of free disk and an internet connection for the first run.
-- The code: `git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git`, then `cd photon-inspired-robustness-lab`. (The repo is private, so accept the GitHub invite first.)
+- The code: `git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git`, then `cd photon-inspired-robustness-lab`.
 - No Hugging Face account: every model it picks is ungated.
 
 ## Install and test (about 30 to 60 minutes, mostly downloads)

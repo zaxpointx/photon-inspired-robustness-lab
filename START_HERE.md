@@ -13,7 +13,7 @@ This is a Photon-inspired lab built from public information. It is not Photon an
 
 ## Get the code
 
-The repository is private. Once you've accepted the GitHub invite (the only step that needs Cayden), everything else is on your own machine:
+The repository is public, so anyone can clone it. Everything else happens on your own machine:
 
 ```bash
 git clone https://github.com/zaxpointx/photon-inspired-robustness-lab.git
