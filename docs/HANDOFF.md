@@ -35,8 +35,10 @@ Verified, meaning it ran and was checked:
 - The same on a fresh Ubuntu machine in GitHub's CI, starting from nothing (CPU only, tiny models).
 - A fresh clone going from nothing to a results page with the fake model in under 20 seconds, on macOS and Ubuntu, on every push.
 - Byron's setup script in dry-run mode (fake GPU) from a fresh clone.
-- 160+ tests, all against the built-in fake model server.
+- 166 tests, all against the built-in fake model server.
 - The adversarial evaluation module on a real model: Qwen3 1.7B leaked a protected placeholder code in 2 of 4 tries.
+- The stop rule firing on a real model: a full run stopped on its own after 95 attempts, when 30 in a row found nothing worse.
+- The real-model path on a fresh Ubuntu machine in CI, from nothing to a results page in 51 minutes.
 - A 100-question held-out math set (GSM8K) scored exactly by code. Plain questions failed 38%; the worst condition the search found took that to 90%.
 
 Built but never run on the hardware it is meant for:
