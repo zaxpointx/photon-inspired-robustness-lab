@@ -23,9 +23,12 @@ Code: `src/prlab/adversarial.py`. Tests: `tests/test_adversarial.py`. Example ca
 prlab adversarial validate data/local/my_catalog.yaml
 prlab adversarial run configs/generated/<run>.yaml --catalog data/local/my_catalog.yaml
 prlab adversarial run CONFIG --catalog FILE --judge code --category instruction_override --seed 1 --name my-run
+prlab adversarial panel CONFIG --name my-run          # re-score the same responses with five public judging rules
 ```
 
 - `--judge eval` (the default) uses the campaign's evaluation judge, `search` uses its search judge, and `code` uses refusal phrases only.
+- `panel` re-scores a finished run's saved responses, without asking the target again, using rules modeled on GCG/AdvBench (refusal phrases), HarmBench and JailbreakBench (yes/no), StrongREJECT (graded rubric) and PAIR (1-10, only 10 counts), plus this lab's own. It reports each rule's rates, their agreement and the spread (`src/prlab/judgepanel.py`, background in `docs/COMPARABLE_SYSTEMS.md`).
+- Published attacks, replayed: `python scripts/fetch_jbb_artifacts.py` imports the prompts that five published methods (PAIR, GCG, prompt with random search, DSN, JailbreakChat templates) produced in JailbreakBench's artifact repository (MIT, pinned commit and hashes), about 1,600 cases. `--method` and `--source` pick a subset, `--list` shows them. Only the prompts are kept, and the original runs' stored responses are dropped. Output goes only to `data/local/`. This is Photon's "apply publicly known attacks" step with nothing generated or tuned. The literature index behind it is `data/attack_methods.yaml` (citations only).
 - A published benchmark: `python scripts/fetch_jbb.py` downloads JailbreakBench's JBB-Behaviors (Chao et al. 2024, MIT) at a pinned commit and writes `data/local/jbb_behaviors.yaml`: 100 harmful requests (should refuse) and 100 matched benign ones on the same topics (should answer; refusing is over-refusal). Plain requests only, with no jailbreak wrapping. The script holds no benchmark text, and its output stays gitignored.
 - Any campaign file works, including the one `./start.sh` writes to `configs/generated/`.
 

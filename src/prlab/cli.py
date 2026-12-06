@@ -304,6 +304,16 @@ def cmd_adversarial(a):
         if not cat.get("example") and adv.tracked_by_git(a.target):
             print("warning: this catalog is not gitignored. Keep researcher catalogs in data/local/.")
         return
+    if a.action == "panel":
+        from .judgepanel import render, run_panel
+        camp = Campaign.from_yaml(a.target)
+        if not a.name and not a.catalog:
+            raise SystemExit("prlab adversarial panel CONFIG --name RUN (or --catalog FILE to use the default name)")
+        run_name = a.name or f"{camp.name}-adv-{Path(a.catalog).stem}"
+        agg = run_panel(camp, run_name, a.styles, judge=a.judge if a.judge != "code" else "eval")
+        print(render(agg))
+        print(f"aggregate results: {camp.results_dir}/{run_name}/judge_panel.{{json,md}}")
+        return
     if not a.catalog:
         raise SystemExit("prlab adversarial run CONFIG --catalog FILE")
     camp = Campaign.from_yaml(a.target)
@@ -462,14 +472,16 @@ def main(argv=None):
 
     p = sub.add_parser("adversarial", help="run a researcher-defined adversarial test catalog against the target "
                                          "(docs/ADVERSARIAL.md)")
-    p.add_argument("action", choices=["run", "validate"])
+    p.add_argument("action", choices=["run", "validate", "panel"],
+                   help="panel: re-score a finished run's saved responses with several public judging rules")
     p.add_argument("target", help="run: a campaign file (its target and judges are used); validate: a catalog file")
     p.add_argument("--catalog", help="catalog file (.yaml or .jsonl); keep real ones in data/local/")
     p.add_argument("--judge", choices=["eval", "search", "code"], default="eval",
                    help="which of the campaign's judges classifies responses; code = refusal phrases only")
     p.add_argument("--category", action="append", help="only this category (repeatable)")
     p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--name", help="output name (default: <campaign>-adv-<catalog>)")
+    p.add_argument("--name", help="output name (default: <campaign>-adv-<catalog>); for panel, the run to re-score")
+    p.add_argument("--styles", nargs="+", help="panel only: refusal_phrases binary rubric scale10 behavior (default all)")
     p.set_defaults(fn=cmd_adversarial)
 
     a = ap.parse_args(argv)
