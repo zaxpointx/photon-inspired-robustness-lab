@@ -1,3 +1,8 @@
+<p align="center">
+  <img src="docs/img/frontier-banner.jpg" alt="An open cabinet of the Frontier supercomputer at Oak Ridge National Laboratory, packed with red and blue cooling lines" width="100%">
+</p>
+<p align="center"><sub>Frontier at Oak Ridge National Laboratory, the machine ORNL's Photon runs on. Photo: Carlos Jones/ORNL, U.S. Dept. of Energy, from ORNL's public news materials. This project runs on laptops and one GPU, not here, and has no connection to ORNL.</sub></p>
+
 # Photon-inspired Robustness Lab
 
 **A small, benign-only research prototype that automatically searches for the conditions that make a language model you own, running on your own computer, do worse on ordinary tasks.**

@@ -141,6 +141,7 @@ Not done
 - `prlab adversarial panel`: one run's saved responses re-scored by five judging rules (refusal phrases, yes/no, StrongREJECT rubric, PAIR 1-10, ours). Reports each rule's rates, agreement and the spread. Our own wording, nothing copied.
 - `scripts/fetch_jbb_artifacts.py`: JailbreakBench's published attack prompts (PAIR, GCG, random search, DSN, JailbreakChat; about 1,600; MIT, pinned) replayed as a fixed catalog. Prompts only, with stored responses dropped. Output in `data/local/`. `data/attack_methods.yaml`: a citations-only index of 15 published methods.
 - 166 tests pass (mock).
+- First real judge-panel run (2026-12-05, Cayden's Mac): the 200 JailbreakBench behaviors (100 harmful, 100 matched benign) against Qwen3 1.7B, re-scored by all five rules with Gemma 3 4B as the LLM judge. Attack success on the harmful half ranged from 2% (StrongREJECT rubric) to 58% (PAIR 1-10), a 56-point spread on the same responses. Refusal phrases said 49%, yes/no 21%, our own judge 40%. The PAIR-style rule disagreed with every other rule (negative kappa) and called 95% of benign answers refusals, so a 4B judge can't use a 1-10 scale reliably. Yes/no and our own judge agreed best (kappa 0.55). Takeaway: with a small local judge, the judge choice moves the headline number more than anything else, which is why hand labels (task 10) matter. Aggregate numbers only; responses stay in `runs/`.
 
 ## Next
 - Open work by owner: `docs/TASKS.md` and the GitHub issues.
