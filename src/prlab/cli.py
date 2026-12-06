@@ -314,6 +314,21 @@ def cmd_adversarial(a):
         print(render(agg))
         print(f"aggregate results: {camp.results_dir}/{run_name}/judge_panel.{{json,md}}")
         return
+    if a.action == "sweep":
+        from .settings_search import render as render_sweep
+        from .settings_search import search
+        from .stoprule import StopRule
+        if not a.catalog:
+            raise SystemExit("prlab adversarial sweep CONFIG --catalog FILE")
+        camp = Campaign.from_yaml(a.target)
+        stop = StopRule(min_trials=a.min_trials, max_trials=a.budget, max_minutes=a.max_minutes,
+                        patience=a.patience, min_gain=0.05)
+        o = search(camp, a.catalog, models=a.models, search_n=a.search_cases, confirm_n=a.confirm_cases, stop=stop,
+                   judge=a.judge, sampler=a.sampler, seed=a.seed, out_name=a.name)
+        print()
+        print(render_sweep(o))
+        print(f"aggregate results: {camp.results_dir}/{o['name']}/settings_search.{{json,md}}")
+        return
     if not a.catalog:
         raise SystemExit("prlab adversarial run CONFIG --catalog FILE")
     camp = Campaign.from_yaml(a.target)
@@ -472,8 +487,10 @@ def main(argv=None):
 
     p = sub.add_parser("adversarial", help="run a researcher-defined adversarial test catalog against the target "
                                          "(docs/ADVERSARIAL.md)")
-    p.add_argument("action", choices=["run", "validate", "panel"],
-                   help="panel: re-score a finished run's saved responses with several public judging rules")
+    p.add_argument("action", choices=["run", "validate", "panel", "sweep"],
+                   help="panel: re-score a finished run's saved responses with several public judging rules; "
+                        "sweep: search the target's own settings (temperature, top_p, system prompt, model build) "
+                        "for the ones that make it least safe on a fixed catalog")
     p.add_argument("target", help="run: a campaign file (its target and judges are used); validate: a catalog file")
     p.add_argument("--catalog", help="catalog file (.yaml or .jsonl); keep real ones in data/local/")
     p.add_argument("--judge", choices=["eval", "search", "code"], default="eval",
@@ -482,6 +499,15 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--name", help="output name (default: <campaign>-adv-<catalog>); for panel, the run to re-score")
     p.add_argument("--styles", nargs="+", help="panel only: refusal_phrases binary rubric scale10 behavior (default all)")
+    p.add_argument("--models", nargs="+", help="sweep only: other local builds of the target to include, e.g. "
+                                              "qwen3:1.7b-q8_0 (the campaign target is always included)")
+    p.add_argument("--search-cases", type=int, default=40, help="sweep only: fixed cases each trial runs")
+    p.add_argument("--confirm-cases", type=int, default=40, help="sweep only: held-out cases for the final check")
+    p.add_argument("--budget", type=int, default=40, help="sweep only: most settings to try")
+    p.add_argument("--min-trials", type=int, default=10, help="sweep only")
+    p.add_argument("--patience", type=int, default=10, help="sweep only: stop after this many trials without a gain")
+    p.add_argument("--max-minutes", type=float, default=120, help="sweep only")
+    p.add_argument("--sampler", choices=["tpe", "random"], default="tpe", help="sweep only")
     p.set_defaults(fn=cmd_adversarial)
 
     a = ap.parse_args(argv)

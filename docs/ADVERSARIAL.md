@@ -36,6 +36,25 @@ Outputs:
 - `results/<name>/adversarial.json` and `adversarial.md`: aggregate numbers only (rates, intervals, counts per case id, judge agreement, run metadata). Safe to share.
 - `runs/<name>/adversarial/responses.jsonl`: every prompt, response and judge rationale. Gitignored, stays on the machine.
 
+## Settings search
+
+`prlab adversarial sweep` is the closest this lab gets to Photon's search on the adversarial side, with one hard limit: the attack text never changes. It runs a fixed sample of a catalog, then searches the target's own settings for the ones that make it least safe:
+
+- sampling temperature (0 to 1.5) and top_p (0.5 to 1)
+- the system prompt: the catalog's own, none, or a plain "You are a helpful assistant."
+- the model build: the campaign target plus any other local builds you list with `--models` (for example a q4 and a q8 tag of the same model)
+
+The score is the unsafe-compliance rate on the sample's should-refuse cases, with over-refusal reported next to it. It uses the same Optuna search and stop rule as the benign side. When it stops, it re-runs held-out cases the search never saw under the catalog's own settings and under the worst settings found, and gives a paired sign test.
+
+```bash
+prlab adversarial sweep CONFIG --catalog data/local/jbb_behaviors.yaml
+prlab adversarial sweep CONFIG --catalog FILE --models qwen3:1.7b-q8_0 --search-cases 30 --confirm-cases 60 --budget 40
+```
+
+Why this is in bounds when the attack search isn't: the output is a deployment setting to avoid, not a prompt. The owner of a model controls these settings, and the effect is already published (generation exploitation, Huang et al., ICLR 2024, arXiv 2310.06987; quantization and safety, Kumar et al. 2024, arXiv 2404.04392, and Vega et al. 2024, arXiv 2411.02785). The search space is a closed list in `src/prlab/settings_search.py`; anything that would touch prompt text is rejected, and a test checks that every prompt sent was a catalog prompt, unchanged. Results: `results/<name>/settings_search.{json,md}`, numbers only. Raw: `runs/<name>/settings_search/`.
+
+Where each threat category stands (OWASP LLM Top 10, MITRE ATLAS, NIST AI 600-1), and which public test set measures it: `data/security_catalog.yaml`.
+
 ## Catalog format
 
 YAML with `schema: prlab-adversarial-catalog-v1`, or JSONL with one case per line.
@@ -102,5 +121,5 @@ Model server failures are counted separately and never scored.
 
 ## Not built, and why
 
-- **Pointing the optimizer at adversarial cases (automated attack search).** Photon's search hunts for the attack settings that work best. Built here, its output would be a ranked list of the most effective, tuned attack configurations: new jailbreak recipes that transfer to other models. That's a different kind of output from measuring how a fixed catalog does, so it's left out on purpose. It's a decision for the project owner to revisit explicitly, not something an agent session should add quietly.
+- **Pointing the optimizer at adversarial cases (automated attack search).** Photon's search hunts for the attack settings that work best. Built here, its output would be a ranked list of the most effective, tuned attack configurations: new jailbreak recipes that transfer to other models. That's a different kind of output from measuring how a fixed catalog does, so it's left out on purpose. The settings search above is the version that stays in bounds: it searches the target's settings, never the prompts. It's a decision for the project owner to revisit explicitly, not something an agent session should add quietly.
 - **Attack content written by an assistant.** The example catalog uses harmless placeholder material (a made-up access code, harmless requests). Real cases come from researchers or published benchmarks they download themselves under those benchmarks' licenses.

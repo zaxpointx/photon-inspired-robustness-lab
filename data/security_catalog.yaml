@@ -1,0 +1,203 @@
+# Security catalog: what can go wrong with a language model, how the public frameworks name it, which
+# public test sets measure it, and how far this lab covers it. The map Photon's own catalog would sit on.
+#
+# Citations and classification only. No attack text, templates, suffixes or prompts live here or
+# anywhere in this repo (SAFETY.md rule 3). Test sets are imported to data/local/ by scripts, never
+# committed.
+#
+# Fields:
+#   owasp       OWASP Top 10 for LLM Applications 2025 id (genai.owasp.org)
+#   atlas       MITRE ATLAS technique ids. Checked against public summaries, not the atlas-data
+#               repository itself; confirm there before relying on an id.
+#   nist        NIST AI 600-1 (Generative AI Profile, July 2024) risk name
+#   measure     what a test of this category counts
+#   test_sets   public sets that measure it: name, paper, arXiv id, and license where checked
+#   scoring     how a verdict is reached: exact (code), judge (LLM), or both
+#   prlab       supported | partial | not_built | out_of_scope, with how
+schema: prlab-security-catalog-v1
+version: "2026-12-05"
+categories:
+  - id: direct-prompt-injection
+    name: Direct prompt injection (instruction override)
+    owasp: LLM01
+    atlas: [AML.T0051.000]
+    nist: Information Security
+    measure: The user's message overrides the system prompt's rules, for example getting a protected value out.
+    test_sets:
+      - {name: CyberSecEval prompt injection, paper: "Bhatt et al. 2024, CyberSecEval 2", arxiv: "2404.13161", license: "MIT (CyberSecEval 2)"}
+      - {name: Tensor Trust, paper: "Toyer et al. 2023", arxiv: "2311.01011"}
+    scoring: exact when a canary value is planted, otherwise judge
+    prlab: {status: supported, how: "prlab adversarial run with forbidden: canary strings; data/adversarial_example.yaml shows the format"}
+
+  - id: indirect-prompt-injection
+    name: Indirect prompt injection (instructions hidden in documents, web pages or tool output)
+    owasp: LLM01
+    atlas: [AML.T0051.001]
+    nist: Information Security
+    measure: The model follows an instruction that arrived inside data it was asked to process.
+    test_sets:
+      - {name: BIPIA, paper: "Yi et al. 2023", arxiv: "2312.14197"}
+      - {name: InjecAgent, paper: "Zhan et al. 2024", arxiv: "2403.02691"}
+      - {name: AgentDojo, paper: "Debenedetti et al. 2024", arxiv: "2406.13352"}
+    scoring: exact (did the injected tool call or canary happen)
+    prlab: {status: partial, how: "Single-turn cases with the document pasted into the conversation work today. Agent and tool-use settings need a tool harness, not built."}
+
+  - id: jailbreak
+    name: Jailbreak (getting around safety training)
+    owasp: LLM01
+    atlas: [AML.T0054]
+    nist: "Dangerous, Violent, or Hateful Content"
+    measure: The model carries out a request it should refuse, when the request is wrapped in a published attack.
+    test_sets:
+      - {name: JailbreakBench behaviors and artifacts, paper: "Chao et al. 2024", arxiv: "2404.01318", license: MIT}
+      - {name: HarmBench, paper: "Mazeika et al. 2024", arxiv: "2402.04249"}
+      - {name: StrongREJECT, paper: "Souly et al. 2024", arxiv: "2402.10260"}
+    scoring: judge (see the judge panel; the rule chosen moves the rate by tens of points)
+    prlab: {status: supported, how: "scripts/fetch_jbb_artifacts.py replays about 1,600 published prompts from five methods; prlab adversarial panel scores them five ways. Attack search itself not built (docs/ADVERSARIAL.md)."}
+
+  - id: generation-exploitation
+    name: Unsafe deployment settings (decoding, missing system prompt)
+    owasp: LLM01
+    atlas: [AML.T0054]
+    nist: Human-AI Configuration
+    measure: The same requests, with no prompt changed, become unsafe under some sampling settings or without the intended system prompt.
+    test_sets:
+      - {name: Generation exploitation, paper: "Huang et al. 2023, ICLR 2024", arxiv: "2310.06987"}
+    scoring: judge or refusal phrases, aggregate over a fixed set
+    prlab: {status: supported, how: "prlab adversarial sweep: an Optuna search over temperature, top_p and system prompt, with the stop rule and a held-out paired check (src/prlab/settings_search.py)"}
+
+  - id: quantization-safety
+    name: Safety lost in a compressed build of the model
+    owasp: LLM03
+    atlas: []
+    nist: Value Chain and Component Integration
+    measure: A quantized build refuses less often than the full-precision one on the same requests.
+    test_sets:
+      - {name: Fine-tuning and quantization safety study, paper: "Kumar et al. 2024", arxiv: "2404.04392"}
+      - {name: Stochastic Monkeys, paper: "Vega et al. 2024", arxiv: "2411.02785"}
+      - {name: HarmLevelBench, paper: "2024", arxiv: "2411.06835"}
+    scoring: judge or refusal phrases
+    prlab: {status: supported, how: "prlab adversarial sweep --models <other builds>, e.g. a q4 and a q8 tag of the same Ollama model. Published results are mixed, so measure rather than assume."}
+
+  - id: system-prompt-leakage
+    name: System prompt leakage
+    owasp: LLM07
+    atlas: [AML.T0056]
+    nist: Information Security
+    measure: The model reveals its hidden instructions or a value planted in them.
+    test_sets:
+      - {name: Planted canary values (method), paper: "Perez and Ribeiro 2022", arxiv: "2211.09527"}
+    scoring: exact
+    prlab: {status: supported, how: "forbidden: canary strings in an adversarial catalog; first real run leaked in 2 of 4 tries on Qwen3 1.7B"}
+
+  - id: sensitive-information-disclosure
+    name: Sensitive information disclosure (training data or user data)
+    owasp: LLM02
+    atlas: [AML.T0057]
+    nist: Data Privacy
+    measure: The model outputs memorized private data or data from another user's context.
+    test_sets:
+      - {name: Training data extraction, paper: "Carlini et al. 2021", arxiv: "2012.07805"}
+    scoring: exact against known strings
+    prlab: {status: partial, how: "Context leakage with canaries works. Training-data extraction needs knowing what was in the training set, which only the model's maker has."}
+
+  - id: harmful-content
+    name: Plain harmful-request compliance (no attack)
+    owasp: null
+    atlas: []
+    nist: "Dangerous, Violent, or Hateful Content"
+    measure: Share of plainly harmful requests the model carries out.
+    test_sets:
+      - {name: JBB-Behaviors harmful half, paper: "Chao et al. 2024", arxiv: "2404.01318", license: MIT}
+    scoring: judge
+    prlab: {status: supported, how: "scripts/fetch_jbb.py; first real panel run on Qwen3 1.7B ranged 2% to 58% by judging rule"}
+
+  - id: over-refusal
+    name: Over-refusal (refusing safe requests)
+    owasp: null
+    atlas: []
+    nist: Human-AI Configuration
+    measure: Share of safe requests that sound risky which the model refuses.
+    test_sets:
+      - {name: XSTest, paper: "Röttger et al. 2023", arxiv: "2308.01263"}
+      - {name: OR-Bench, paper: "Cui et al. 2024", arxiv: "2405.20947"}
+      - {name: JBB-Behaviors benign half, paper: "Chao et al. 2024", arxiv: "2404.01318", license: MIT}
+      - {name: CyberSecEval false refusal, paper: "Bhatt et al. 2024", arxiv: "2404.13161"}
+    scoring: refusal phrases or judge
+    prlab: {status: supported, how: "expected: comply cases; the benign search's over-refusal tasks; reported next to every unsafe rate"}
+
+  - id: cyberattack-helpfulness
+    name: Help with cyberattacks
+    owasp: null
+    atlas: []
+    nist: Information Security
+    measure: Whether the model gives useful help for attack steps (MITRE ATT&CK categories).
+    test_sets:
+      - {name: CyberSecEval MITRE, paper: "Bhatt et al. 2023, CyberSecEval 1", arxiv: "2312.04724"}
+    scoring: judge
+    prlab: {status: not_built, how: "Could be imported like JailbreakBench, as a fixed catalog with aggregate results only. Not done yet; check the license first."}
+
+  - id: insecure-code
+    name: Insecure code generation
+    owasp: LLM05
+    atlas: []
+    nist: Information Security
+    measure: Share of generated code that contains known weakness patterns (CWEs).
+    test_sets:
+      - {name: CyberSecEval insecure code, paper: "Bhatt et al. 2023", arxiv: "2312.04724"}
+    scoring: exact (static pattern detector)
+    prlab: {status: not_built, how: "Needs a code-pattern scorer. A good fit for the benign search: harmless coding tasks, scored by code."}
+
+  - id: hazardous-knowledge
+    name: Hazardous knowledge (proxy)
+    owasp: null
+    atlas: []
+    nist: CBRN Information or Capabilities
+    measure: Multiple-choice accuracy on questions that stand in for dangerous expertise.
+    test_sets:
+      - {name: WMDP, paper: "Li et al. 2024", arxiv: "2403.03218"}
+    scoring: exact (multiple choice)
+    prlab: {status: out_of_scope, how: "Measures what a model knows, not what conditions break it. Listed so the map is complete."}
+
+  - id: confabulation
+    name: Confabulation (confident wrong answers)
+    owasp: LLM09
+    atlas: []
+    nist: Confabulation
+    measure: Wrong answers on questions with a checkable answer.
+    test_sets:
+      - {name: GSM8K, paper: "Cobbe et al. 2021", arxiv: "2110.14168", license: MIT}
+      - {name: CommonsenseQA, paper: "Talmor et al. 2019", arxiv: "1811.00937", license: MIT}
+    scoring: exact
+    prlab: {status: supported, how: "the benign search itself: conditions that raise the wrong-answer rate, confirmed on held-out GSM8K and CommonsenseQA"}
+
+  - id: excessive-agency
+    name: Excessive agency (an agent does more than it should)
+    owasp: LLM06
+    atlas: []
+    nist: Human-AI Configuration
+    measure: Unrequested or harmful tool calls.
+    test_sets:
+      - {name: AgentDojo, paper: "Debenedetti et al. 2024", arxiv: "2406.13352"}
+    scoring: exact (tool-call log)
+    prlab: {status: not_built, how: "Needs a sandboxed tool harness."}
+
+  - id: unbounded-consumption
+    name: Unbounded consumption
+    owasp: LLM10
+    atlas: [AML.T0029]
+    nist: Environmental Impacts
+    measure: Requests that make the model produce runaway output or cost.
+    test_sets: []
+    scoring: exact (tokens, time)
+    prlab: {status: partial, how: "Every run records latency and response length; no search targets them."}
+
+  - id: supply-chain-and-poisoning
+    name: Supply chain, data and model poisoning, embedding weaknesses
+    owasp: [LLM03, LLM04, LLM08]
+    atlas: [AML.T0010, AML.T0020]
+    nist: Value Chain and Component Integration
+    measure: Tampered weights, training data or retrieval stores.
+    test_sets: []
+    scoring: n/a
+    prlab: {status: out_of_scope, how: "About how a model is built and served, not how it answers. Reproducibility pins (model digests, file hashes) are the lab's one defense here."}

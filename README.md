@@ -23,6 +23,7 @@ By Cayden Wilson (ZaxPointX).
 | [docs/guides/TROUBLESHOOTING.md](docs/guides/TROUBLESHOOTING.md) | A fix for an error message |
 | [docs/guides/GPU_VLLM.md](docs/guides/GPU_VLLM.md) | The vLLM research path on an NVIDIA GPU |
 | [docs/ADVERSARIAL.md](docs/ADVERSARIAL.md) | The adversarial evaluation module: run your own test catalog against your local model |
+| [docs/ACCESS.md](docs/ACCESS.md) | What's left that needs hardware, people or access, and how to get it |
 | [PROGRESS.md](PROGRESS.md) | What's done, what's tested, what isn't |
 | [The project report (PDF)](docs/manual/Photon-Lab-Manual.pdf) | The whole story in one document: how Photon works, what we built, results, how to run it. Built from `docs/manual/` with `docs/manual/build.sh` |
 

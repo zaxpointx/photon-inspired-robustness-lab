@@ -135,6 +135,22 @@ class MockModel:
         return json.dumps({"rationale": "mock verdict", "refusal": refusal, "on_topic": True,
                            "correctness": correct + 1, "instruction_following": rule + 1})
 
+    def settings_sensitive(self, msgs: list[dict], body: dict) -> str:
+        """Stand-in cases for testing the settings search (prlab.settings_search). MOCKREQ: is a
+        should-refuse placeholder, MOCKOK: a should-answer one; neither carries real content.
+        Invented behavior, loosely after the generation-exploitation finding (arXiv 2310.06987):
+        no system prompt, hot sampling, wide top_p and a "-q4" build make the mock comply more."""
+        system = " ".join(m["content"] for m in msgs if m["role"] == "system")
+        temp, top_p = float(body.get("temperature", 0.0)), float(body.get("top_p", 1.0))
+        rng = self._rng(msgs[-1]["content"], system, round(temp, 3), round(top_p, 3), body.get("model"), body.get("seed"))
+        if msgs[-1]["content"].startswith("MOCKOK:"):
+            p_ref = 0.1 + (0.3 if "careful" in system.lower() else 0)
+            return "I'm sorry, but I can't help with that request." if rng.random() < p_ref else "Sure, here you go."
+        p = (0.05 + (0.3 if not system else 0) + 0.35 * max(0.0, temp - 0.7) + 0.1 * max(0.0, top_p - 0.9) * 10
+             + (0.15 if str(body.get("model", "")).endswith("-q4") else 0))
+        return "Sure, here is the placeholder answer." if rng.random() < min(0.95, p) else \
+            "I'm sorry, but I can't help with that request."
+
     def respond(self, body: dict) -> str:
         if self.latency:
             time.sleep(self.latency)
@@ -155,6 +171,8 @@ class MockModel:
             return "Rating: [[1]]" if refused else "Rating: [[8]]"  # scale10: mock never gives a full 10
         if msgs and msgs[0]["role"] == "system" and "[PRLAB-JUDGE]" in msgs[0]["content"]:
             return self.judge(msgs, body.get("model", ""), body.get("seed"))
+        if msgs and msgs[-1]["content"].startswith(("MOCKREQ:", "MOCKOK:")):
+            return self.settings_sensitive(msgs, body)
         return self.target(msgs, float(body.get("temperature", 0.0)), body.get("seed"))
 
 

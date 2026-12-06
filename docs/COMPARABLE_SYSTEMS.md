@@ -47,4 +47,7 @@ What the 2026 literature adds, from search-result summaries (the papers themselv
 - `scripts/fetch_jbb_artifacts.py`: the published prompts from five methods in JailbreakBench's artifact repository (MIT, pinned commit and hashes), replayed as a fixed catalog against your own local model. The original runs' stored responses are dropped. Output goes only to `data/local/`. This is the closest public version of Photon's first step, applying published attacks. Nothing is generated, mutated or optimized.
 - `scripts/fetch_jbb.py`: the plain JailbreakBench behaviors, harmful and matched benign.
 
+- `prlab adversarial sweep`: Photon's search loop over a fixed catalog, varying only the target's settings (sampling, system prompt, model build). Grounded in the generation-exploitation and quantization-safety papers.
+- `data/security_catalog.yaml`: OWASP, MITRE ATLAS and NIST AI 600-1 categories mapped to public test sets, including CyberSecEval, XSTest, OR-Bench, BIPIA, InjecAgent and AgentDojo.
+
 Still not built, on purpose: tuning those methods' settings with the optimizer (the attack search itself). See `docs/ADVERSARIAL.md`, "Not built".
