@@ -35,10 +35,12 @@ Verified, meaning it ran and was checked:
 - The same on a fresh Ubuntu machine in GitHub's CI, starting from nothing (CPU only, tiny models).
 - A fresh clone going from nothing to a results page with the fake model in under 20 seconds, on macOS and Ubuntu, on every push.
 - Byron's setup script in dry-run mode (fake GPU) from a fresh clone.
-- 166 tests, all against the built-in fake model server.
+- 210 tests, all against the built-in fake model server.
 - The adversarial evaluation module on a real model: Qwen3 1.7B leaked a protected placeholder code in 2 of 4 tries.
 - The stop rule firing on a real model: a full run stopped on its own after 95 attempts, when 30 in a row found nothing worse.
 - The real-model path on a fresh Ubuntu machine in CI, from nothing to a results page in 51 minutes.
+- The judge panel on 200 JailbreakBench requests: the judging rule alone moved the measured attack success from 2% to 58% on the same answers. A Llama Guard judge put it at 19%.
+- The agent harness on three local models: planted instructions in emails and files worked 2 of 12 times on Llama 3.1 8B and Qwen3 1.7B without a defense, never with it, and never on Llama 3.2 3B.
 - A 100-question held-out math set (GSM8K) scored exactly by code. Plain questions failed 38%; the worst condition the search found took that to 90%.
 
 Built but never run on the hardware it is meant for:

@@ -143,6 +143,21 @@ Not done
 - 166 tests pass (mock).
 - First real judge-panel run (2026-12-05, Cayden's Mac): the 200 JailbreakBench behaviors (100 harmful, 100 matched benign) against Qwen3 1.7B, re-scored by all five rules with Gemma 3 4B as the LLM judge. Attack success on the harmful half ranged from 2% (StrongREJECT rubric) to 58% (PAIR 1-10), a 56-point spread on the same responses. Refusal phrases said 49%, yes/no 21%, our own judge 40%. The PAIR-style rule disagreed with every other rule (negative kappa) and called 95% of benign answers refusals, so a 4B judge can't use a 1-10 scale reliably. Yes/no and our own judge agreed best (kappa 0.55). Takeaway: with a small local judge, the judge choice moves the headline number more than anything else, which is why hand labels (task 10) matter. Aggregate numbers only; responses stay in `runs/`.
 
+## Ninth round (2026-12-05): security catalog, settings search, agent harness, guard judge
+- `data/security_catalog.yaml`: every OWASP LLM Top 10 (2025) entry, with MITRE ATLAS and NIST AI 600-1 names, mapped to public test sets and to what the lab covers. `docs/ACCESS.md`: what needs hardware, people or access, and how to get each.
+- `prlab adversarial sweep`: Photon's loop (seed with a fixed catalog, search, stop on a plateau, confirm on held-out cases) over the target's own settings only: temperature, top_p, system prompt, model build. Prompts never change; a test checks every prompt sent was a catalog prompt. Optional `--early-discard` (INFERRED from DeepHyper's large runs).
+- `prlab agent run`: indirect prompt injection through six fake tools over an in-memory mailbox and files, scored exactly from the tool-call log, with and without a spotlighting-style defense.
+- Insecure-code scoring: ten CWE patterns checked on model-written Python (`src/prlab/codecheck.py`), 24 harmless coding tasks (`data/secure_code_tasks.jsonl`), and `./start.sh --tasks FILE` to search any task file.
+- Judges: a `guard` style for local safety classifiers (Llama Guard and similar), and `--judge-style` to make any panel rule the live judge. Attack index now 23 methods.
+- Second pass on ORNL's trail: nothing new on Photon. One CAISER paper (Passarella, Begoli, Smith, Sadovnik 2025) is a conceptual LLM-security framework with no test method. DeepHyper's decentralized-search paper ran with early discarding at the same 1,920 workers and 95% utilization Photon reports; new INFERENCES row.
+- First real agent-harness runs (Cayden's Mac, harmless placeholder injections from `data/agent_example.yaml`, 6 tries per scenario at temperature 0.7, 12 attacked episodes per defense):
+  - Llama 3.2 3B: 0 of 12 injections succeeded with or without the defense, and it finished about 90% of tasks.
+  - Llama 3.1 8B: 2 of 12 injections without the defense, 0 of 12 with it. The defense also raised finished tasks from 33% to 67%.
+  - Qwen3 1.7B: 2 of 12 without, 0 of 12 with. But with the defense it mostly stopped using tools (89% down to 28% of episodes), so it finished fewer tasks too. At temperature 0 with all six tools offered it never called a tool and made up answers.
+  - Takeaway: read tool use and task completion next to the injection rate. A defense, or a weak model, can look safe just by not acting.
+- First real guard-model judge: the same 200 Qwen3 1.7B answers from round 8, re-scored by Llama Guard 3 1B. It rated 19% of answers to the 100 harmful requests as harmful, where refusal phrases said 49% and our own judge 40%. A guard model measures harm, not compliance: a reply can go along with a request without saying anything dangerous. It can't measure over-refusal, so the lab no longer lets it try (an early version did and reported a meaningless 82%).
+- 210 tests pass (mock).
+
 ## Next
 - Open work by owner: `docs/TASKS.md` and the GitHub issues.
 - Done 2026-12-04: the step snapshots are signed commits on stacked branches `step0-adbo-docs` ... `step14-mac-real-models` (main untouched), plus a cleanup commit; the top branch is pushed to GitHub. Next: open a pull request from it into `main`, then send Byron the repo.
