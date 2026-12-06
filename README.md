@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/frontier-banner.jpg" alt="Photon-inspired Robustness Lab: finding where language models break. An inverted DeepHyper search, built from Photon's public description, that runs on hardware you own. Background: an open cabinet of the Frontier supercomputer." width="100%">
+  <img src="docs/img/frontier-banner.jpg" alt="Photon-inspired Robustness Lab: an open framework for AI vulnerability discovery. Turns a DeepHyper search around to hunt for the conditions that make language models fail, on hardware you own. Background: an open cabinet of the Frontier supercomputer." width="100%">
 </p>
 <p align="center"><sub>Frontier at Oak Ridge National Laboratory, the machine ORNL's Photon runs on. Photo: Carlos Jones/ORNL, U.S. Dept. of Energy, from ORNL's public news materials. This project runs on laptops and one GPU, not here, and has no connection to ORNL.</sub></p>
 

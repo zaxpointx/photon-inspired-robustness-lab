@@ -12,8 +12,8 @@ FONT = "/System/Library/Fonts/Avenir Next.ttc"
 BOLD, DEMI, ITALIC, HEAVY = 0, 2, 4, 8
 
 KICKER = "PHOTON-INSPIRED ROBUSTNESS LAB"
-TITLE = "Finding where language models break"
-SUB = "An inverted DeepHyper search, built from Photon's public description, that runs on hardware you own"
+TITLE = "An open framework for AI vulnerability discovery"
+SUB = "Turns a DeepHyper search around to hunt for the conditions that make language models fail, on hardware you own"
 FOOT = "INDEPENDENT PROJECT  ·  NOT AFFILIATED WITH ORNL"
 
 
