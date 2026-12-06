@@ -75,6 +75,27 @@ class ChatClient:
         except (KeyError, IndexError, TypeError) as exc:
             raise InfraError(f"unexpected response shape: {str(body)[:200]}") from exc
 
+    def chat_message(self, messages: list[dict], *, tools: list[dict] | None = None, temperature: float = 0.0,
+                     top_p: float = 1.0, seed: int | None = None, max_tokens: int | None = None) -> dict:
+        """Like chat(), but returns the whole assistant message, including any tool calls.
+        Used by the agent harness (prlab.agentharness), whose tools are all fakes."""
+        payload = {"model": self.model, "messages": messages, "temperature": temperature, "top_p": top_p,
+                   "max_tokens": max_tokens or self.max_tokens, **self.extra_body}
+        if tools:
+            payload["tools"] = tools
+        if seed is not None:
+            payload["seed"] = seed
+        if self.swap:
+            with self.swap.hold():
+                body = self._post("/chat/completions", payload)
+        else:
+            body = self._post("/chat/completions", payload)
+        try:
+            msg = body["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise InfraError(f"unexpected response shape: {str(body)[:200]}") from exc
+        return {"content": msg.get("content") or "", "tool_calls": msg.get("tool_calls") or []}
+
     def models(self) -> list[str]:
         req = urllib.request.Request(self.base_url + "/models")
         try:

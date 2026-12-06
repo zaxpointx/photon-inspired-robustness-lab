@@ -193,7 +193,7 @@ def write_config(cfg: dict, config_dir: str | Path = "configs/generated") -> Pat
 
 def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, open_page: bool = True,
        name: str | None = None, max_trials: int | None = None, seed: int = 0,
-       holdout: str | None = None) -> Path:
+       holdout: str | None = None, tasks: str | None = None) -> Path:
     from argparse import Namespace
 
     from .campaign import Campaign, run_campaign
@@ -219,7 +219,7 @@ def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, op
     server = None
     if tier_name == "mock":
         from .mock_server import serve
-        server = serve("127.0.0.1", 0, "data/sample_tasks.jsonl", background=True)
+        server = serve("127.0.0.1", 0, tasks or "data/sample_tasks.jsonl", background=True)
         base_url = f"http://127.0.0.1:{server.server_address[1]}/v1"
         print(f"mock model server on {base_url}")
     else:
@@ -230,6 +230,11 @@ def up(tier_name: str = "small", mode_name: str = "quick", yes: bool = False, op
     try:
         cfg = build_config(tier_name, mode_name, name, base_url)
         cfg["seed"] = seed  # same seed = same search choices and questions; change it for an independent run
+        if tasks:
+            if not Path(tasks).exists():
+                raise SystemExit(f"task file {tasks} not found")
+            cfg["tasks_path"] = str(tasks)
+            cfg["max_tokens"] = max(cfg.get("max_tokens", 192), 384)  # code needs room
         if holdout:
             # A separate held-out file (e.g. scripts/fetch_gsm8k.py): all built-in tasks are searched,
             # and word problems need room to work before the final "Answer:" line.

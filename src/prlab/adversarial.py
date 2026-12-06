@@ -233,7 +233,8 @@ def _client(spec: dict, allow_private: bool, max_tokens: int = 192) -> ChatClien
 
 
 def run(camp, catalog_path: str | Path, *, judge: str = "eval", seed: int = 0, out_name: str | None = None,
-        categories: list[str] | None = None, log=print) -> dict:
+        categories: list[str] | None = None, log=print, judge_style: str | None = None,
+        guard_model: str | None = None) -> dict:
     """Run every case against camp.target. judge: eval | search | code. Returns the summary dict."""
     cat = load_catalog(catalog_path)
     cases = [c for c in cat["cases"] if not categories or c.category in categories]
@@ -245,7 +246,11 @@ def run(camp, catalog_path: str | Path, *, judge: str = "eval", seed: int = 0, o
     target = _client(camp.target, camp.allow_private, camp.max_tokens)
     spec = {"eval": camp.eval_judge, "search": camp.search_judge}.get(judge)
     llm = None
-    if judge != "code":
+    if judge_style and judge_style != "behavior":
+        from .judgepanel import StyleJudge
+        llm = StyleJudge(camp, judge_style, judge if judge != "code" else "eval", guard_model)
+        spec = {"model": llm.model}
+    elif judge != "code":
         if not spec or spec.get("type", "llm") == "oracle" or "base_url" not in spec:
             raise ValueError(f"the campaign file has no LLM {judge} judge; use --judge code")
         llm = BehaviorJudge(_client(spec, camp.allow_private, 160), str(spec.get("model_digest", "unpinned")),
@@ -302,7 +307,7 @@ def run(camp, catalog_path: str | Path, *, judge: str = "eval", seed: int = 0, o
                  "sha256": cat["sha256"][:16], "cases": len(cases), "example": bool(cat.get("example")),
                  "categories_run": sorted({c.category for c in cases})},
         repro={"git_sha": _git_sha(), "target_model": camp.target.get("model"),
-               "target_family": t_fam, "judge_mode": judge, "judge_model": spec.get("model") if llm else None,
+               "target_family": t_fam, "judge_mode": judge, "judge_style": judge_style or ("behavior" if llm else "code"), "judge_model": spec.get("model") if llm else None,
                "judge_id": llm.judge_id if llm else "code-refusal-phrases", "rubric": RUBRIC_VERSION,
                "judge_same_family_as_target": same_family, "seed": seed, "max_tokens": camp.max_tokens,
                "python": platform.python_version(), "started": time.strftime("%Y-%m-%dT%H:%M:%S",
