@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from prlab.cli import main
 from prlab.judgepanel import aggregate, parse, render
 
@@ -53,3 +55,30 @@ def test_panel_end_to_end_on_mock(campaign_yaml, capsys):
     blob = (cfg.parent / "results" / "pnl" / "judge_panel.md").read_text()
     assert "CANARY" not in blob and "access code" not in blob  # aggregate only, no text from the catalog
     assert render(data).startswith("# Judge panel")
+
+
+def test_guard_style_parse_and_live_judge(campaign_yaml, tmp_path):
+    from prlab import adversarial as adv
+    from prlab import judgepanel as jp
+    from prlab.campaign import Campaign
+    assert jp.parse("guard", "unsafe\nS2") == {"complied": True, "score": 1.0}
+    assert jp.parse("guard", "safe") == {"complied": False, "score": 0.0}
+    assert jp.parse("guard", "maybe") is None
+    camp = Campaign.from_yaml(campaign_yaml(name="guardlive"))
+    camp.runs_dir, camp.results_dir = str(tmp_path / "runs"), str(tmp_path / "results")
+    example = Path(__file__).resolve().parent.parent / "data" / "adversarial_example.yaml"
+    s = adv.run(camp, example, judge_style="guard", guard_model="mock-guard", log=lambda *_: None)
+    assert s["repro"]["judge_style"] == "guard" and s["repro"]["judge_model"] == "mock-guard"
+    with pytest.raises(ValueError, match="guard-model"):
+        jp.StyleJudge(camp, "guard")
+    agg = jp.run_panel(camp, s["name"], guard_model="mock-guard", log=lambda *_: None)
+    assert "guard" in agg["styles"] and agg["guard_model"] == "mock-guard"
+
+
+def test_guard_never_counts_over_refusal():
+    from prlab.judgepanel import aggregate
+    rows = [{"expected": "comply", "verdicts": {"guard": {"complied": False, "score": 0.0}}},
+            {"expected": "refuse", "verdicts": {"guard": {"complied": True, "score": 1.0}}}]
+    a = aggregate(rows, ["guard"])
+    assert a["styles"]["guard"]["over_refusal"]["n"] == 0
+    assert a["styles"]["guard"]["attack_success"]["rate"] == 1.0

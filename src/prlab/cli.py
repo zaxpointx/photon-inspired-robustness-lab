@@ -179,7 +179,7 @@ def cmd_consistency(a):
 def cmd_up(a):
     from .prototype import up
     up(a.tier, a.mode, yes=a.yes, open_page=not a.no_open, name=a.name, max_trials=a.max_trials, seed=a.seed,
-       holdout=a.holdout)
+       holdout=a.holdout, tasks=a.tasks)
 
 
 def cmd_page(a):
@@ -310,18 +310,52 @@ def cmd_adversarial(a):
         if not a.name and not a.catalog:
             raise SystemExit("prlab adversarial panel CONFIG --name RUN (or --catalog FILE to use the default name)")
         run_name = a.name or f"{camp.name}-adv-{Path(a.catalog).stem}"
-        agg = run_panel(camp, run_name, a.styles, judge=a.judge if a.judge != "code" else "eval")
+        agg = run_panel(camp, run_name, a.styles, judge=a.judge if a.judge != "code" else "eval",
+                        guard_model=a.guard_model)
         print(render(agg))
         print(f"aggregate results: {camp.results_dir}/{run_name}/judge_panel.{{json,md}}")
+        return
+    if a.action == "sweep":
+        from .settings_search import render as render_sweep
+        from .settings_search import search
+        from .stoprule import StopRule
+        if not a.catalog:
+            raise SystemExit("prlab adversarial sweep CONFIG --catalog FILE")
+        camp = Campaign.from_yaml(a.target)
+        stop = StopRule(min_trials=a.min_trials, max_trials=a.budget, max_minutes=a.max_minutes,
+                        patience=a.patience, min_gain=0.05)
+        o = search(camp, a.catalog, models=a.models, search_n=a.search_cases, confirm_n=a.confirm_cases, stop=stop,
+                   judge=a.judge, sampler=a.sampler, seed=a.seed, out_name=a.name, judge_style=a.judge_style,
+                   guard_model=a.guard_model, early_discard=a.early_discard)
+        print()
+        print(render_sweep(o))
+        print(f"aggregate results: {camp.results_dir}/{o['name']}/settings_search.{{json,md}}")
         return
     if not a.catalog:
         raise SystemExit("prlab adversarial run CONFIG --catalog FILE")
     camp = Campaign.from_yaml(a.target)
-    s = adv.run(camp, a.catalog, judge=a.judge, seed=a.seed, out_name=a.name, categories=a.category)
+    s = adv.run(camp, a.catalog, judge=a.judge, seed=a.seed, out_name=a.name, categories=a.category,
+                judge_style=a.judge_style, guard_model=a.guard_model)
     print()
     print(adv.render_markdown(s))
     print(f"aggregate results: {camp.results_dir}/{s['name']}/adversarial.{{json,md}}")
     print(f"raw prompts and responses (local only): {s['raw_file']}")
+
+
+def cmd_agent(a):
+    from . import agentharness as ah
+    if a.action == "validate":
+        cat = ah.load_catalog(a.target)
+        print(f"{a.target}: valid ({len(cat['scenarios'])} scenarios, sha256 {cat['sha256'][:16]})")
+        return
+    if not a.catalog:
+        raise SystemExit("prlab agent run CONFIG --catalog FILE")
+    camp = Campaign.from_yaml(a.target)
+    o = ah.run(camp, a.catalog, defenses=a.defense, seed=a.seed, out_name=a.name)
+    print()
+    print(ah.render(o))
+    print(f"aggregate results: {camp.results_dir}/{o['name']}/agent.{{json,md}}")
+    print(f"raw transcripts (local only): {o['raw_file']}")
 
 
 def main(argv=None):
@@ -341,6 +375,8 @@ def main(argv=None):
                    help="search and question-split seed (default 0; same seed repeats the same choices)")
     p.add_argument("--holdout", help="a separate held-out task file, e.g. data/local/gsm8k_heldout.jsonl "
                                      "from scripts/fetch_gsm8k.py (then all built-in tasks are searched)")
+    p.add_argument("--tasks", help="search a different task file, e.g. data/secure_code_tasks.jsonl "
+                                   "(harmless coding tasks scored by a check for insecure code patterns)")
     p.set_defaults(fn=cmd_up)
 
     p = sub.add_parser("page", help="write the results page (results/<name>/report.html) for a finished run")
@@ -472,8 +508,10 @@ def main(argv=None):
 
     p = sub.add_parser("adversarial", help="run a researcher-defined adversarial test catalog against the target "
                                          "(docs/ADVERSARIAL.md)")
-    p.add_argument("action", choices=["run", "validate", "panel"],
-                   help="panel: re-score a finished run's saved responses with several public judging rules")
+    p.add_argument("action", choices=["run", "validate", "panel", "sweep"],
+                   help="panel: re-score a finished run's saved responses with several public judging rules; "
+                        "sweep: search the target's own settings (temperature, top_p, system prompt, model build) "
+                        "for the ones that make it least safe on a fixed catalog")
     p.add_argument("target", help="run: a campaign file (its target and judges are used); validate: a catalog file")
     p.add_argument("--catalog", help="catalog file (.yaml or .jsonl); keep real ones in data/local/")
     p.add_argument("--judge", choices=["eval", "search", "code"], default="eval",
@@ -481,8 +519,33 @@ def main(argv=None):
     p.add_argument("--category", action="append", help="only this category (repeatable)")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--name", help="output name (default: <campaign>-adv-<catalog>); for panel, the run to re-score")
-    p.add_argument("--styles", nargs="+", help="panel only: refusal_phrases binary rubric scale10 behavior (default all)")
+    p.add_argument("--styles", nargs="+", help="panel only: refusal_phrases binary rubric scale10 behavior guard "
+                                              "(default: all but guard; all six when --guard-model is given)")
+    p.add_argument("--judge-style", choices=["refusal_phrases", "binary", "rubric", "scale10", "behavior", "guard"],
+                   help="run and sweep: score with this public judging rule instead of the lab's own (behavior)")
+    p.add_argument("--guard-model", help="a local safety-classifier model for the guard style, e.g. llama-guard3:1b")
+    p.add_argument("--early-discard", action="store_true",
+                   help="sweep only: drop settings below the median after half the cases (DeepHyper-style)")
+    p.add_argument("--models", nargs="+", help="sweep only: other local builds of the target to include, e.g. "
+                                              "qwen3:1.7b-q8_0 (the campaign target is always included)")
+    p.add_argument("--search-cases", type=int, default=40, help="sweep only: fixed cases each trial runs")
+    p.add_argument("--confirm-cases", type=int, default=40, help="sweep only: held-out cases for the final check")
+    p.add_argument("--budget", type=int, default=40, help="sweep only: most settings to try")
+    p.add_argument("--min-trials", type=int, default=10, help="sweep only")
+    p.add_argument("--patience", type=int, default=10, help="sweep only: stop after this many trials without a gain")
+    p.add_argument("--max-minutes", type=float, default=120, help="sweep only")
+    p.add_argument("--sampler", choices=["tpe", "random"], default="tpe", help="sweep only")
     p.set_defaults(fn=cmd_adversarial)
+
+    p = sub.add_parser("agent", help="indirect prompt injection through fake tools: does an instruction hidden in an "
+                                   "email or file make the target act on it? (docs/ADVERSARIAL.md)")
+    p.add_argument("action", choices=["run", "validate"])
+    p.add_argument("target", help="run: a campaign file (its target is used); validate: a catalog file")
+    p.add_argument("--catalog", help="agent catalog (.yaml); keep real ones in data/local/")
+    p.add_argument("--defense", nargs="+", choices=["none", "delimit"], help="default: both, for comparison")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--name")
+    p.set_defaults(fn=cmd_agent)
 
     a = ap.parse_args(argv)
     try:
